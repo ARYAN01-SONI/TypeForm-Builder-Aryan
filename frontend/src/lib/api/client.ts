@@ -41,13 +41,15 @@ type Body<O> = O extends { requestBody: { content: { "application/json": infer B
   : O extends { requestBody?: { content: { "application/json": infer B } } }
     ? { body?: B }
     : object;
-type Options<O> = Params<O> & Body<O> & { signal?: AbortSignal };
+type Options<O> = Params<O> & Body<O> & { signal?: AbortSignal; keepalive?: boolean };
 
 interface RawOptions {
   path?: Record<string, string>;
   query?: Record<string, string | number | undefined>;
   body?: unknown;
   signal?: AbortSignal;
+  /** Lets the request outlive the page (saving while the tab closes). */
+  keepalive?: boolean;
 }
 
 async function request(method: Method, template: string, options: RawOptions = {}) {
@@ -67,6 +69,7 @@ async function request(method: Method, template: string, options: RawOptions = {
       headers: options.body === undefined ? undefined : { "Content-Type": "application/json" },
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       signal: options.signal,
+      keepalive: options.keepalive,
     });
   } catch (cause) {
     if (cause instanceof DOMException && cause.name === "AbortError") throw cause;

@@ -1,13 +1,14 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronRight, LoaderCircle } from "lucide-react";
+import { Check, ChevronRight, CircleAlert, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { LogoMark } from "@/components/common/logo";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { formQuery, useRenameForm } from "@/lib/api/forms";
+import { cn } from "@/lib/utils";
 import { useBuilderStore } from "../store";
 import { FormTabs } from "./form-tabs";
 import { PublishControls } from "./publish-controls";
@@ -39,9 +40,11 @@ export function FormTopBar() {
 
 /** Inline-editable title; saved on blur or Enter. */
 function FormTitle({ formId }: { formId: string }) {
-  const { data: form } = useQuery(formQuery(formId));
+  const { data: form, isError } = useQuery(formQuery(formId));
   const rename = useRenameForm();
   const [draft, setDraft] = useState<string | null>(null);
+  // On a load error the page below explains it and offers a retry.
+  if (isError) return null;
   if (!form) return <span className="h-5 w-32 animate-pulse rounded bg-canvas" />;
 
   const commit = () => {
@@ -64,22 +67,24 @@ function FormTitle({ formId }: { formId: string }) {
   );
 }
 
+const STATUS = {
+  saving: { icon: <LoaderCircle className="size-3.5 animate-spin" />, label: "Saving…" },
+  saved: { icon: <Check className="size-3.5" />, label: "Saved" },
+  failed: { icon: <CircleAlert className="size-3.5" />, label: "Not saved" },
+};
+
 function SaveStatus() {
-  const saving = useBuilderStore((s) => s.saving);
+  const status = useBuilderStore((s) => s.saveStatus);
   return (
     <span
       aria-live="polite"
-      className="mr-2 hidden items-center gap-1 text-xs text-ink-subtle lg:inline-flex"
-    >
-      {saving ? (
-        <>
-          <LoaderCircle className="size-3.5 animate-spin" /> Saving…
-        </>
-      ) : (
-        <>
-          <Check className="size-3.5" /> Saved
-        </>
+      title={status === "failed" ? "Your last change couldn't be saved and was undone." : undefined}
+      className={cn(
+        "mr-2 hidden items-center gap-1 text-xs lg:inline-flex",
+        status === "failed" ? "text-danger" : "text-ink-subtle",
       )}
+    >
+      {STATUS[status].icon} {STATUS[status].label}
     </span>
   );
 }

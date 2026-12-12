@@ -5,35 +5,27 @@ import { api } from "@/lib/api/client";
 import { formQuery, formsQuery } from "@/lib/api/forms";
 import { showError } from "@/lib/notify";
 import type { QuestionCreate, QuestionOut } from "@/types/api";
-import {
-  applyEdit,
-  insertAt,
-  mergeEdits,
-  moveQuestion,
-  orderBy,
-  rememberOptionIds,
-  removeQuestion,
-  toUpdate,
-  type QuestionEdit,
-} from "./questions";
-import { createSaveQueue } from "./save-queue";
+import { createAutosave, type QuestionStore } from "./autosave";
+import { insertAt, moveQuestion, orderBy, removeQuestion, type QuestionEdit } from "./questions";
 import { useBuilderStore } from "./store";
 
-const saves = createSaveQueue<QuestionEdit>({
+const saves = createAutosave({
   delay: 600,
-  merge: mergeEdits,
-  onBusyChange: (saving) => useBuilderStore.setState({ saving }),
+  onStatus: (saveStatus) => useBuilderStore.setState({ saveStatus }),
 });
 
-/** Draft option ID → the ID the server gave it. */
-const realOptionIds = new Map<string, string>();
+/** Set while the tab is closing, so the last saves are sent with `keepalive`. */
+let leaving = false;
 
 /** Sends unsaved edits now when the builder unmounts, and warns before closing the tab. */
 export function useFlushOnLeave() {
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       if (!saves.busy) return;
+      leaving = true;
       void saves.flush();
+      // If the person stays on the page after all, later saves are ordinary requests again.
+      setTimeout(() => (leaving = false));
       event.preventDefault();
     };
     window.addEventListener("beforeunload", onBeforeUnload);
@@ -60,51 +52,43 @@ function useQuestionsCache(formId: string) {
 /** Applies an edit at once and autosaves it (debounced, merged per question). */
 export function useEditQuestion(formId: string) {
   const questions = useQuestionsCache(formId);
-
-  // On failure, only this question goes back to the server's copy; others keep their edits.
-  const restore = async (questionId: string) => {
-    saves.discard(questionId);
-    const form = await api.get("/forms/{form_id}", { path: { form_id: formId } }).catch(() => null);
-    if (!form) return;
-    const saved = form.questions.find((q) => q.id === questionId);
-    questions.set((qs) =>
-      saved ? qs.map((q) => (q.id === questionId ? saved : q)) : removeQuestion(qs, questionId),
-    );
-  };
-
-  const send = (questionId: string) => async (edit: QuestionEdit) => {
-    try {
+  const refreshList = useRefreshFormsList();
+  const store: QuestionStore = {
+    read: (id) => questions.get().find((q) => q.id === id),
+    write: (id, question) => questions.set((qs) => qs.map((q) => (q.id === id ? question : q))),
+    save: async (id, body) => {
       const saved = await api.patch("/forms/{form_id}/questions/{question_id}", {
-        path: { form_id: formId, question_id: questionId },
-        body: toUpdate(edit, realOptionIds),
+        path: { form_id: formId, question_id: id },
+        body,
+        keepalive: leaving,
       });
-      rememberOptionIds(edit.options, saved.options, realOptionIds);
-    } catch (error) {
-      showError(error);
-      await restore(questionId);
-    }
+      refreshList();
+      return saved;
+    },
+    onError: showError,
   };
+  return (id: string, change: QuestionEdit | ((question: QuestionOut) => QuestionEdit)) =>
+    saves.edit(store, id, change);
+}
 
-  // A function edit is computed from the latest cached question, not a possibly stale render.
-  return (questionId: string, change: QuestionEdit | ((question: QuestionOut) => QuestionEdit)) => {
-    const current = questions.get().find((q) => q.id === questionId);
-    if (!current) return;
-    const edit = typeof change === "function" ? change(current) : change;
-    questions.set((qs) => qs.map((q) => (q.id === questionId ? applyEdit(q, edit) : q)));
-    saves.queue(questionId, edit, send(questionId));
-  };
+/** The workspace shows "Updated"; mark its list stale after any change to the form. */
+function useRefreshFormsList() {
+  const queryClient = useQueryClient();
+  return () => void queryClient.invalidateQueries({ queryKey: formsQuery.queryKey });
 }
 
 /** Creates a question (new or a copy) and selects it. */
 export function useAddQuestion(formId: string) {
   const questions = useQuestionsCache(formId);
   const select = useBuilderStore((s) => s.select);
+  const refreshList = useRefreshFormsList();
   return useMutation({
     mutationFn: (body: QuestionCreate) =>
       api.post("/forms/{form_id}/questions", { path: { form_id: formId }, body }),
     onSuccess: (question) => {
       questions.set((qs) => insertAt(qs, question, question.position));
       select(question.id);
+      refreshList();
     },
     onError: showError,
   });
@@ -122,6 +106,7 @@ export const copyOf = (q: QuestionOut, position: number): QuestionCreate => ({
 
 export function useDeleteQuestion(formId: string) {
   const questions = useQuestionsCache(formId);
+  const refreshList = useRefreshFormsList();
   return useMutation({
     mutationFn: (question: QuestionOut) => {
       saves.discard(question.id);
@@ -134,6 +119,7 @@ export function useDeleteQuestion(formId: string) {
       questions.set((qs) => removeQuestion(qs, question.id));
       return { index };
     },
+    onSuccess: refreshList,
     onError: (error, question, context) => {
       questions.set((qs) => insertAt(qs, question, context?.index ?? qs.length));
       showError(error);
@@ -144,12 +130,14 @@ export function useDeleteQuestion(formId: string) {
 /** Moves a question optimistically, then saves the whole order in one request. */
 export function useReorderQuestions(formId: string) {
   const questions = useQuestionsCache(formId);
+  const refreshList = useRefreshFormsList();
   const { mutate } = useMutation({
     mutationFn: (ids: string[]) =>
       api.put("/forms/{form_id}/questions/order", {
         path: { form_id: formId },
         body: { question_ids: ids },
       }),
+    onSuccess: refreshList,
   });
 
   return (activeId: string, overId: string) => {
