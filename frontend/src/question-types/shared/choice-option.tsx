@@ -28,6 +28,8 @@ export function ChoiceOption({
       aria-selected={selected}
       tabIndex={interactive ? 0 : -1}
       onClick={interactive ? onSelect : undefined}
+      // Enter means OK (the question's hotkeys); only a click or Space toggles the choice.
+      onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
       className={cn(
         "flex w-full min-w-0 items-center gap-3 rounded-md border border-answer/50 bg-answer/10 px-2 py-2 text-left text-lg text-answer transition-colors sm:text-xl",
         interactive &&
