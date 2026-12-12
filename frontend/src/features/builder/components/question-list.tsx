@@ -62,8 +62,10 @@ export function QuestionList({
 
   const confirmDelete = () => {
     if (!deleting) return;
-    const index = questions.findIndex((q) => q.id === deleting.id);
-    select((questions[index + 1] ?? questions[index - 1])?.id ?? null);
+    if (deleting.id === selectedId) {
+      const index = questions.findIndex((q) => q.id === deleting.id);
+      select((questions[index + 1] ?? questions[index - 1])?.id ?? null);
+    }
     remove.mutate(deleting);
     setDeleting(null);
   };
