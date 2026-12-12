@@ -1,3 +1,5 @@
+import csv
+import io
 from typing import Any
 
 import pytest
@@ -180,3 +182,30 @@ def test_rating_distribution_survives_lowering_steps(client: TestClient) -> None
     stats = client.get(f"{API}/forms/{form_id}/summary").json()["questions"][0]
     assert sum(stats["distribution"].values()) == stats["answered"] == 2
     assert stats["distribution"]["9"] == 1
+
+
+def test_csv_export(client: TestClient, survey: Any) -> None:
+    form_id, slug, q = survey
+    red, blue = (o["id"] for o in q["Colours"]["options"])
+    submit(client, slug, {q["Name"]["id"]: "=1+1", q["Rate us"]["id"]: 2})
+    submit(
+        client,
+        slug,
+        {
+            q["Name"]["id"]: "Jane, Jr.",
+            q["Age"]["id"]: 31,
+            q["Rate us"]["id"]: 4,
+            q["Recommend?"]["id"]: False,
+            q["Colours"]["id"]: [red, blue],
+        },
+    )
+    client.delete(f"{API}/forms/{form_id}/questions/{q['Recommend?']['id']}")
+
+    res = client.get(f"{API}/forms/{form_id}/responses/export.csv")
+    assert res.status_code == 200
+    assert res.headers["content-type"].startswith("text/csv")
+    assert f'filename="{slug}-responses.csv"' in res.headers["content-disposition"]
+    header, newest, oldest = csv.reader(io.StringIO(res.text))
+    assert header[1:] == ["Name", "Email", "Age", "Rate us", "Colours", "Recommend? (deleted)"]
+    assert newest[1:] == ["Jane, Jr.", "", "31", "4 / 5", "Red, Blue", "No"]
+    assert oldest[1:] == ["'=1+1", "", "", "2 / 5", "", ""]

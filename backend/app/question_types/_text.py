@@ -33,6 +33,11 @@ class TextHandlerBase[P: TypeProperties](QuestionTypeHandler[P]):
     def validate_answer(self, q: Question, raw: Any) -> AnswerValue:
         return self.clean_text(q, raw)
 
+    def format_answer(self, q: Question, value: AnswerValue) -> str:
+        # Respondents type these: keep spreadsheets from running them as formulas.
+        text = str(value)
+        return f"'{text}" if text.startswith(("=", "+", "-", "@")) else text
+
     def to_columns(self, value: AnswerValue) -> AnswerColumns:
         assert isinstance(value, str)
         return AnswerColumns(value_text=value)

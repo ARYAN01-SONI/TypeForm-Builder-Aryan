@@ -32,6 +32,11 @@ class ChoiceHandlerBase[P: TypeProperties](QuestionTypeHandler[P]):
             raise AnswerError("Please choose one of the listed options.")
         return list(selected)
 
+    def format_answer(self, q: Question, value: AnswerValue) -> str:
+        assert isinstance(value, list)
+        labels = {o.id: o.label for o in q.options}
+        return ", ".join(labels[option_id] for option_id in value)
+
     def to_columns(self, value: AnswerValue) -> AnswerColumns:
         assert isinstance(value, list)
         return AnswerColumns(option_ids=tuple(value))

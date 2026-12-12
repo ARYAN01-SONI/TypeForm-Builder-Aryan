@@ -1,5 +1,8 @@
 """Responses: public submit (validated by the type registry), creator reads and summary."""
 
+import csv
+import io
+from collections.abc import Iterator
 from datetime import datetime
 from typing import Any
 
@@ -24,6 +27,7 @@ from app.schemas.response import (
 from app.schemas.summary import FormSummary
 
 USER_AGENT_MAX = 500
+EXPORT_BATCH = 500
 
 
 def result_questions(form: Form) -> list[Question]:
@@ -119,6 +123,29 @@ class ResponseService:
         with transaction(self.session):
             self.session.delete(response)
 
+    def export_csv(self, form: Form) -> Iterator[str]:
+        """CSV lines, newest response first, loaded in batches so memory stays flat."""
+        columns = result_questions(form)
+        buffer = io.StringIO()
+        writer = csv.writer(buffer)
+
+        def line(cells: list[str]) -> str:
+            writer.writerow(cells)
+            text = buffer.getvalue()
+            buffer.seek(0)
+            buffer.truncate()
+            return text
+
+        titles = [f"{q.title} (deleted)" if q.is_deleted else q.title for q in columns]
+        yield line(["Submitted at", *titles])
+        offset = 0
+        while batch := self.responses.list_completed(form.id, offset=offset, limit=EXPORT_BATCH):
+            for response in batch:
+                answers = {a.question_id: a for a in response.answers}
+                submitted = response.submitted_at.isoformat() if response.submitted_at else ""
+                yield line([submitted, *(_cell(q, answers.get(q.id)) for q in columns)])
+            offset += EXPORT_BATCH
+
     def summarize(self, form: Form) -> FormSummary:
         """Per-question stats: form-wide grouped SQL, then shaped by each type's handler."""
         stats = self.responses.summary_stats(form.id)
@@ -162,6 +189,12 @@ def _to_out(response: Response, columns: list[Question]) -> ResponseOut:
         submitted_at=response.submitted_at,
         answers=answers,
     )
+
+
+def _cell(q: Question, answer: Answer | None) -> str:
+    handler = get_handler(q.type)
+    value = handler.from_columns(answer) if answer else None
+    return "" if value is None else handler.format_answer(q, value)
 
 
 def _clamp_start(started_at: datetime | None, now: datetime) -> datetime:

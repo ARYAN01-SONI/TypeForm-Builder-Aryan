@@ -32,6 +32,9 @@ class RatingHandler(QuestionTypeHandler[RatingProperties]):
             raise AnswerError(message)
         return int(value)
 
+    def format_answer(self, q: Question, value: AnswerValue) -> str:
+        return f"{value} / {self.props(q).steps}"
+
     def to_columns(self, value: AnswerValue) -> AnswerColumns:
         assert isinstance(value, int | float)
         return AnswerColumns(value_number=float(value))
