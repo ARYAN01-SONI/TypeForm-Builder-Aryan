@@ -1,17 +1,6 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { DEFAULT_THEME, fullTheme, themeStyle } from "./theme";
-
-// next/font only works inside the Next.js compiler; each loader returns its font's family here.
-vi.mock("next/font/google", () => {
-  const font = (name: string) => () => ({ style: { fontFamily: `'${name}'` } });
-  return {
-    Montserrat: font("Montserrat"),
-    Lora: font("Lora"),
-    Nunito: font("Nunito"),
-    JetBrains_Mono: font("JetBrains Mono"),
-  };
-});
 
 describe("themeStyle", () => {
   it("maps set colours to the --form-* variables and the font to font-family", () => {

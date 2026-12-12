@@ -4,8 +4,9 @@ import { toast } from "sonner";
 import { api } from "@/lib/api/client";
 import { formQuery, formsQuery } from "@/lib/api/forms";
 import { showError } from "@/lib/notify";
-import type { QuestionCreate, QuestionOut } from "@/types/api";
-import { createAutosave, type QuestionStore } from "./autosave";
+import type { FormDetail, QuestionCreate, QuestionOut } from "@/types/api";
+import { createAutosave, type QuestionStore, type SaveStatus } from "./autosave";
+import { mergeJson, type FormEdit } from "./form-edit";
 import {
   insertAt,
   labelOrDefault,
@@ -14,12 +15,33 @@ import {
   removeQuestion,
   type QuestionEdit,
 } from "./questions";
+import { createSaveQueue } from "./save-queue";
 import { useBuilderStore } from "./store";
 
-const saves = createAutosave({
-  delay: 600,
-  onStatus: (saveStatus) => useBuilderStore.setState({ saveStatus }),
+const SAVE_DELAY = 600;
+
+/** The top bar's status covers both queues: question edits and form (theme/settings) edits. */
+const statuses: Record<"questions" | "form", SaveStatus> = { questions: "saved", form: "saved" };
+const report = (source: keyof typeof statuses) => (status: SaveStatus) => {
+  statuses[source] = status;
+  const all = Object.values(statuses);
+  useBuilderStore.setState({
+    saveStatus: all.includes("saving") ? "saving" : all.includes("failed") ? "failed" : "saved",
+  });
+};
+
+const saves = createAutosave({ delay: SAVE_DELAY, onStatus: report("questions") });
+
+let formSaveFailed = false;
+const formSaves = createSaveQueue<FormEdit>({
+  delay: SAVE_DELAY,
+  merge: mergeJson,
+  onBusyChange: (busy) => report("form")(busy ? "saving" : formSaveFailed ? "failed" : "saved"),
 });
+/** Each form's theme and settings as last saved, to roll back to when a save fails. */
+const savedForms = new Map<string, Pick<FormDetail, "theme" | "settings">>();
+
+const flushAll = () => Promise.all([saves.flush(), formSaves.flush()]);
 
 /** Set while the tab is closing, so the last saves are sent with `keepalive`. */
 let leaving = false;
@@ -28,9 +50,9 @@ let leaving = false;
 export function useFlushOnLeave() {
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (!saves.busy) return;
+      if (!saves.busy && !formSaves.busy) return;
       leaving = true;
-      void saves.flush();
+      void flushAll();
       // If the person stays on the page after all, later saves are ordinary requests again.
       setTimeout(() => (leaving = false));
       event.preventDefault();
@@ -38,7 +60,7 @@ export function useFlushOnLeave() {
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => {
       window.removeEventListener("beforeunload", onBeforeUnload);
-      void saves.flush();
+      void flushAll();
     };
   }, []);
 }
@@ -76,6 +98,41 @@ export function useEditQuestion(formId: string) {
   };
   return (id: string, change: QuestionEdit | ((question: QuestionOut) => QuestionEdit)) =>
     saves.edit(store, id, change);
+}
+
+/**
+ * Applies a theme or settings edit at once and autosaves it (debounced, merged). If the save
+ * fails, both go back to the last saved copy.
+ */
+export function useEditForm(formId: string) {
+  const queryClient = useQueryClient();
+  const key = formQuery(formId).queryKey;
+  const refreshList = useRefreshFormsList();
+  const send = async (body: FormEdit) => {
+    try {
+      const { theme, settings } = await api.patch("/forms/{form_id}", {
+        path: { form_id: formId },
+        body,
+        keepalive: leaving,
+      });
+      savedForms.set(formId, { theme, settings });
+      formSaveFailed = false;
+      refreshList();
+    } catch (error) {
+      formSaves.discard(formId);
+      queryClient.setQueryData(key, (form) => form && { ...form, ...savedForms.get(formId) });
+      formSaveFailed = true;
+      showError(error);
+    }
+  };
+  return (edit: FormEdit) => {
+    const form = queryClient.getQueryData(key);
+    if (!form) return;
+    if (!savedForms.has(formId))
+      savedForms.set(formId, { theme: form.theme, settings: form.settings });
+    queryClient.setQueryData(key, mergeJson(form, edit));
+    formSaves.queue(formId, edit, send);
+  };
 }
 
 /** The workspace shows "Updated"; mark its list stale after any change to the form. */
@@ -173,7 +230,7 @@ export function usePublishForm(formId: string) {
     mutationFn: async (publish: boolean) => {
       const path = { form_id: formId };
       if (!publish) return api.post("/forms/{form_id}/unpublish", { path });
-      await saves.flush();
+      await flushAll();
       return api.post("/forms/{form_id}/publish", { path });
     },
     onSuccess: ({ status, public_url }) => {
