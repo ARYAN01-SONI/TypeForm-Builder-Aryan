@@ -6,9 +6,9 @@ requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.1",
     "fastapi>=0.168.0",
-    "pydantic>=2",
+    "pydantic>=2.9,<3",
     "pydantic-settings>=2.16.4",
-    "sqlalchemy>=2.0",
+    "sqlalchemy>=2.0,<3",
     "uvicorn[standard]>=0.56.0",
 ]
 
