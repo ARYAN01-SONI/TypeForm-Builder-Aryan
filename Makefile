@@ -1,6 +1,10 @@
 # One command set for both apps. Run `make help` for the list.
 .PHONY: help install dev test lint seed gen-api migrate
 
+# Override to run beside other apps, e.g. `make dev API_PORT=8010 WEB_PORT=3010`.
+API_PORT ?= 8000
+WEB_PORT ?= 3000
+
 help: ## Show the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-9s %s\n", $$1, $$2}'
 
@@ -13,10 +17,10 @@ install: ## Install backend and frontend dependencies, create local .env files
 migrate: ## Apply database migrations
 	cd backend && uv run alembic upgrade head
 
-dev: migrate ## Run the API on :8000 and the web app on :3000 (Ctrl+C stops both)
+dev: migrate ## Run the API on :API_PORT (8000) and the web app on :WEB_PORT (3000); Ctrl+C stops both
 	@trap 'kill 0' INT TERM EXIT; \
-	(cd backend && uv run uvicorn app.main:app --reload --port 8000) & \
-	(cd frontend && npm run dev -- --port 3000) & \
+	(cd backend && uv run uvicorn app.main:app --reload --port $(API_PORT)) & \
+	(cd frontend && npm run dev -- --port $(WEB_PORT)) & \
 	wait
 
 test: ## Run backend and frontend tests

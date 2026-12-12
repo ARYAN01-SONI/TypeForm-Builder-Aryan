@@ -44,7 +44,8 @@ export function SwitchSetting({
 
 /**
  * An optional number: a switch turns the limit on (starting at `initial`) or off (null).
- * A typed value is saved on blur or Enter, and only if it's valid; otherwise it reverts.
+ * A valid typed value is saved as you type (the autosave debounces it); an invalid one only
+ * shows its error, and reverts on blur or Enter.
  */
 export function NumberSetting({
   label,
@@ -68,11 +69,6 @@ export function NumberSetting({
   const [draft, setDraft] = useState<string | null>(null);
   const error = draft === null ? null : problem(draft, min, max, integer);
 
-  const commit = () => {
-    if (draft !== null && !error && Number(draft) !== value) onChange(Number(draft));
-    setDraft(null);
-  };
-
   return (
     <div>
       <SettingRow label={label} htmlFor={id}>
@@ -93,8 +89,13 @@ export function NumberSetting({
             min={Number.isFinite(min) ? min : undefined}
             max={Number.isFinite(max) ? max : undefined}
             step={integer ? 1 : "any"}
-            onChange={(e) => setDraft(e.target.value)}
-            onBlur={commit}
+            onChange={(e) => {
+              const next = e.target.value;
+              setDraft(next);
+              if (!problem(next, min, max, integer) && Number(next) !== value)
+                onChange(Number(next));
+            }}
+            onBlur={() => setDraft(null)}
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
             className={cn("h-9", error && "border-danger focus:border-danger")}
           />

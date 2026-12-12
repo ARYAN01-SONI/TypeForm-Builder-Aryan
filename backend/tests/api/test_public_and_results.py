@@ -109,6 +109,15 @@ def test_submit_422_lists_every_problem(client: TestClient, survey: Any) -> None
     }
 
 
+def test_required_selection_asks_for_a_selection(client: TestClient, survey: Any) -> None:
+    _, slug, q = survey
+    res = submit(client, slug, {q["Name"]["id"]: "Jane"})
+    details = res.json()["error"]["details"]
+    assert details == [
+        {"question_id": q["Rate us"]["id"], "field": None, "message": "Please make a selection."}
+    ]
+
+
 def test_submit_body_shape_is_validated(client: TestClient, survey: Any) -> None:
     _, slug, _ = survey
     res = client.post(f"{API}/public/forms/{slug}/responses", json={"answers": "nope"})

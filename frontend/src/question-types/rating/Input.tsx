@@ -80,7 +80,7 @@ export function RatingInput({
           </button>
         ))}
       </div>
-      {error && (
+      {(error || value !== undefined) && (
         <SubmitRow interactive={live} onSubmit={onSubmit} error={error} errorId={errorId} />
       )}
     </div>

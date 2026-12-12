@@ -9,7 +9,7 @@ export function choiceSchema(q: Question<unknown>, multiple: boolean) {
     .array(z.string())
     .refine((v) => v.every((id) => ids.has(id)), messages.option)
     .refine((v) => multiple || v.length <= 1, messages.oneOption);
-  return answer(q.required, selection);
+  return answer(q.required, selection, messages.select);
 }
 
 export function formatChoices(value: string[], q: AnswerContext<unknown>) {

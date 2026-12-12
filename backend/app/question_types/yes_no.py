@@ -2,6 +2,7 @@ from typing import Any
 
 from app.models import Answer, Question, QuestionType
 from app.question_types.base import (
+    SELECT_MESSAGE,
     AnswerColumns,
     AnswerError,
     AnswerValue,
@@ -18,6 +19,7 @@ class YesNoProperties(TypeProperties):
 
 class YesNoHandler(QuestionTypeHandler[YesNoProperties]):
     type = QuestionType.YES_NO
+    required_message = SELECT_MESSAGE
     properties_model = YesNoProperties
 
     def validate_answer(self, q: Question, raw: Any) -> AnswerValue:

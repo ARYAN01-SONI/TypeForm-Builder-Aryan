@@ -47,12 +47,8 @@ export interface SummaryProps<TSummary extends QuestionSummary> {
   onShowResponses: () => void;
 }
 
-/** Everything the app knows about one question type (ADR-0005). */
-export interface QuestionTypeDefinition<
-  TValue,
-  TProps,
-  TSummary extends QuestionSummary = QuestionSummary,
-> {
+/** What every screen needs to know about one question type (ADR-0005). */
+export interface QuestionTypeDefinition<TValue, TProps> {
   type: QuestionType;
   label: string;
   icon: LucideIcon;
@@ -63,6 +59,10 @@ export interface QuestionTypeDefinition<
   /** Client-side validation, mirroring the backend handler's rules. */
   schema: (question: Question<TProps>) => ZodType<TValue | undefined>;
   formatAnswer: (value: TValue, question: AnswerContext<TProps>) => string;
+}
+
+/** Creator-only parts of a type (builder, results), kept out of the public form's bundle. */
+export interface CreatorParts<TProps, TSummary extends QuestionSummary = QuestionSummary> {
   /** Type-specific settings in the builder's right panel; null when the type has none. */
   SettingsPanel: FC<SettingsProps<TProps>> | null;
   /** Edits the answer area on the builder canvas (choice options); otherwise `Input` previews it. */

@@ -57,7 +57,7 @@ export function MultipleChoiceInput({
           </ChoiceOption>
         ))}
       </div>
-      {(multiple || error) && (
+      {(multiple || error || value.length > 0) && (
         <SubmitRow interactive={live} onSubmit={onSubmit} error={error} errorId={errorId} />
       )}
     </div>

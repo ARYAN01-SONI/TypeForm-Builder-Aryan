@@ -4,6 +4,7 @@ import { GitBranch, Palette } from "lucide-react";
 import type { ReactNode } from "react";
 import { SoonBadge } from "@/components/common/soon-badge";
 import { TypeBadge } from "@/components/common/type-badge";
+import { getCreatorParts } from "@/question-types/creator-registry";
 import { getQuestionType } from "@/question-types/registry";
 import { SwitchSetting } from "@/question-types/shared/settings";
 import type { QuestionOut } from "@/types/api";
@@ -16,7 +17,8 @@ export function SettingsPanel({
   question: QuestionOut;
   onEdit: (edit: QuestionEdit) => void;
 }) {
-  const { label, SettingsPanel: TypeSettings } = getQuestionType(question.type);
+  const { label } = getQuestionType(question.type);
+  const { SettingsPanel: TypeSettings } = getCreatorParts(question.type);
   return (
     <aside className="w-72 shrink-0 overflow-y-auto rounded-lg border border-line bg-panel">
       <Section title="Question">

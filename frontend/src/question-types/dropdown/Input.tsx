@@ -10,7 +10,7 @@ import type { InputProps } from "../types";
 import type { DropdownProperties } from "./schema";
 
 /**
- * Type-to-filter combobox. The list opens on typing, ↓ or the chevron (not on focus).
+ * Type-to-filter combobox. The list opens on a click or tap, typing, ↓ or the chevron (not on focus).
  * Enter picks only an option the respondent typed or arrowed to; otherwise it submits.
  */
 export function DropdownInput({
@@ -63,7 +63,8 @@ export function DropdownInput({
         setOpen(true);
         move(1);
       },
-      ArrowUp: () => move(-1),
+      // Closed, ↑ is left to the respondent flow (previous question).
+      ...(open && { ArrowUp: () => move(-1) }),
       Escape: close,
       Enter: () => {
         const match = open ? matches[active] : undefined;
@@ -96,21 +97,26 @@ export function DropdownInput({
           tabIndex={live ? 0 : -1}
           autoFocus={live}
           onBlur={close}
+          onClick={() => live && setOpen(true)}
           onChange={(e) => {
             setQuery(e.target.value);
             setActive(0);
             setOpen(true);
           }}
           onKeyDown={onKeyDown}
-          className="pr-16"
+          // The placeholder must fit beside the buttons at 375 px.
+          className={cn(
+            "placeholder:text-xl sm:placeholder:text-[length:inherit]",
+            selected && live ? "pr-24" : "pr-12",
+          )}
         />
-        <div className="absolute right-0 bottom-3 flex items-center gap-1 text-answer">
+        <div className="absolute right-0 bottom-0 flex items-center text-answer">
           {selected && live && (
             <button
               type="button"
               aria-label="Clear selection"
               onClick={() => onChange(undefined)}
-              className="rounded p-1 hover:bg-answer/10"
+              className="grid size-11 place-items-center rounded hover:bg-answer/10"
             >
               <X className="size-5" />
             </button>
@@ -121,7 +127,7 @@ export function DropdownInput({
             tabIndex={-1}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => live && (open ? close() : setOpen(true))}
-            className="rounded p-1 hover:bg-answer/10"
+            className="grid size-11 place-items-center rounded hover:bg-answer/10"
           >
             <ChevronDown className={cn("size-6 transition-transform", open && "rotate-180")} />
           </button>
@@ -134,7 +140,7 @@ export function DropdownInput({
           role="listbox"
           // Keep focus in the field while clicking an option.
           onMouseDown={(e) => e.preventDefault()}
-          className="mt-3 flex max-h-72 flex-col gap-1.5 overflow-y-auto pr-1"
+          className="mt-3 flex max-h-72 flex-col gap-1.5 overflow-y-auto overscroll-contain pr-1"
         >
           {matches.map((option, index) => (
             <ChoiceOption

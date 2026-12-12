@@ -1,11 +1,9 @@
 import { Contrast } from "lucide-react";
-import type { YesNoSummary } from "@/types/api";
 import type { QuestionTypeDefinition } from "../types";
 import { YesNoInput } from "./Input";
 import { schema, type YesNoProperties } from "./schema";
-import { YesNoSummaryView } from "./Summary";
 
-export const yesNo: QuestionTypeDefinition<boolean, YesNoProperties, YesNoSummary> = {
+export const yesNo: QuestionTypeDefinition<boolean, YesNoProperties> = {
   type: "yes_no",
   label: "Yes/No",
   icon: Contrast,
@@ -14,6 +12,4 @@ export const yesNo: QuestionTypeDefinition<boolean, YesNoProperties, YesNoSummar
   Input: YesNoInput,
   schema,
   formatAnswer: (value) => (value ? "Yes" : "No"),
-  SettingsPanel: null,
-  SummaryView: YesNoSummaryView,
 };

@@ -1,5 +1,5 @@
 import { TypeBadge } from "@/components/common/type-badge";
-import { getQuestionType } from "@/question-types/registry";
+import { getCreatorParts } from "@/question-types/creator-registry";
 import type { FormSummary, QuestionSummary } from "@/types/api";
 import { formatDuration, questionNumbers } from "../format";
 
@@ -52,7 +52,7 @@ function QuestionCard({
   total: number;
   onShowResponses: () => void;
 }) {
-  const { SummaryView } = getQuestionType(question.type);
+  const { SummaryView } = getCreatorParts(question.type);
   return (
     <section className="rounded-xl border border-line bg-panel p-6 sm:p-8">
       <header className="flex items-start gap-3">

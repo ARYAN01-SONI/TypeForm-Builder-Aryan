@@ -1,10 +1,14 @@
 "use client";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, notifyManager } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Toaster } from "sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ApiError } from "@/lib/api/errors";
+
+// Re-render from cache edits before the next keystroke is handled (the default waits for a
+// timer), so e.g. Enter in the options editor focuses the new choice before more typing lands.
+notifyManager.setScheduler(queueMicrotask);
 
 function makeQueryClient() {
   return new QueryClient({

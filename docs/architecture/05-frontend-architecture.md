@@ -51,17 +51,23 @@ export interface QuestionTypeDefinition<TValue, TProps> {
   icon: LucideIcon;
   color: string;                      // Typeform colour-codes each type
   defaultProperties: TProps;
-  SettingsPanel: FC<SettingsProps<TProps>>;   // builder right panel
   Input: FC<InputProps<TValue, TProps>>;      // respondent + live preview
   schema: (q: Question<TProps>) => ZodType<TValue>; // client validation
-  SummaryView: FC<SummaryProps>;              // results tab
-  formatAnswer: (v: TValue, q: Question<TProps>) => string; // table cell
+  formatAnswer: (v: TValue, q: AnswerContext<TProps>) => string; // table cell
+}
+
+// creator-registry.ts: kept out of the respondent bundle
+export interface CreatorParts<TProps, TSummary> {
+  SettingsPanel: FC<SettingsProps<TProps>> | null; // builder right panel
+  Editor?: FC<EditorProps<TProps>>;                // choice options on the canvas
+  SummaryView: FC<SummaryProps<TSummary>>;         // results tab
 }
 ```
 
 ```
 question-types/
-├── registry.ts             # { short_text: shortText, rating: rating, ... }
+├── registry.ts             # { short_text: shortText, rating: rating, ... } (Input, schema…)
+├── creator-registry.ts     # builder/results-only parts (SettingsPanel, Editor, SummaryView), kept out of /to/[slug]
 ├── short-text/  long-text/  email/  number/
 ├── multiple-choice/  dropdown/  yes-no/  rating/
 ```
@@ -80,7 +86,7 @@ Three-column layout, like Typeform:
 └───────────────┴──────────────────────────────┴──────────────┘
 ```
 
-- **Live preview = the real component.** The canvas renders the selected question with the registry's `Input` in `preview` mode, the same component the respondent flow uses, on the respondent theme. So the preview can't drift from the real thing. Titles and descriptions are edited inline on the canvas (`contentEditable` text). Choice types render the registry's `Editor` instead, which looks like the answer list but edits the options in place. A desktop/mobile toggle switches the frame to a phone's width (375 px).
+- **Live preview = the real component.** The canvas renders the selected question in the respondent's `QuestionScreen` layout with the registry's `Input` in `preview` mode, the same components the respondent flow uses, on the respondent theme. So the preview can't drift from the real thing. Titles and descriptions are edited inline on the canvas (`contentEditable` text). Choice types render the registry's `Editor` instead, which looks like the answer list but edits the options in place. A desktop/mobile toggle switches the frame to a phone's width (375 px).
 - **State:** the form lives in the TanStack Query cache; a small Zustand store holds UI state (selected question, saving status). Edits update the cache instantly. A save queue then sends one debounced (≈600 ms) PATCH per question with only the changed fields, in order per question. On error it restores that question from the server copy it kept before the first unsaved edit (no request needed), shows a toast, and the top bar says *Not saved*. Pending saves are flushed before leaving the builder or publishing.
 - **Reorder:** dnd-kit `SortableContext` on the sidebar. On drop, the store reorders optimistically and sends one `PUT .../questions/order`.
 - **Add question:** a modal type picker grouped like Typeform's (Text · Choice · Rating · Contact info), plus "Coming soon" tiles for payment and file upload.
@@ -88,11 +94,11 @@ Three-column layout, like Typeform:
 
 ## Respondent flow
 
-A small state machine in `features/respondent/useFormFlow.ts`:
+A small state machine: the pure reducer in `features/respondent/flow.ts`, driven by `use-form-flow.ts` (auto-advance timer, submit):
 
 ```
 welcome? → question[0] → … → question[n-1] → submitting → thank-you
-                ↑ back (↑ / Shift+Enter)  ↓ next (Enter / ↓ / OK button)
+                ↑ back (↑ / wheel up / swipe down)  ↓ next (Enter / OK button / ↓ / wheel down / swipe up)
 ```
 
 | Concern | Implementation |
@@ -104,9 +110,10 @@ welcome? → question[0] → … → question[n-1] → submitting → thank-you
 | Submit | On the final OK. A server `422` sends the user back to the first invalid question with the server's message. |
 | Mobile | Full-height layout using `dvh` units; tap targets ≥ 44 px |
 | Accessibility | Focus moves to each new question's input; `aria-live` announces errors; respects `prefers-reduced-motion` |
+| Theme | Optional `form.theme` keys `background_color`, `question_color`, `answer_color`, `button_color`, `button_text_color` set the `--form-*` CSS variables on the flow's root |
 
 ## Results
-- **Summary tab:** one card per question, each rendered by the registry's `SummaryView`: bar list for choices, average plus distribution for rating, yes/no split, latest answers for text.
+- **Summary tab:** one card per question, each rendered by the type's `SummaryView` (from `creator-registry.ts`): bar list for choices, average plus distribution for rating, yes/no split, latest answers for text.
 - **Responses tab:** a table with a column per question and a row per response (formatted by `formatAnswer`). Clicking a row opens a side drawer with the full response.
 - **Data:** one `/summary` request (cards and the header count) and one paginated `/responses` request (table and drawer; no per-response fetch). Deleting a response updates both caches optimistically, then refetches them and the workspace list.
 

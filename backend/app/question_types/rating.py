@@ -4,6 +4,7 @@ from pydantic import Field
 
 from app.models import Answer, Question, QuestionType
 from app.question_types.base import (
+    SELECT_MESSAGE,
     AnswerColumns,
     AnswerError,
     AnswerValue,
@@ -22,6 +23,7 @@ class RatingProperties(TypeProperties):
 
 class RatingHandler(QuestionTypeHandler[RatingProperties]):
     type = QuestionType.RATING
+    required_message = SELECT_MESSAGE
     properties_model = RatingProperties
 
     def validate_answer(self, q: Question, raw: Any) -> AnswerValue:

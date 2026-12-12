@@ -23,10 +23,10 @@ export const questionTypes = {
   rating,
 } satisfies Record<QuestionType, unknown>;
 
-// Each entry has its own value/props/summary types; generic callers (builder canvas, respondent
+// Each entry has its own value/props types; generic callers (builder canvas, respondent
 // screen, results) handle them uniformly, which TypeScript can only express with `any`.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type AnyQuestionTypeDefinition = QuestionTypeDefinition<any, any, any>;
+export type AnyQuestionTypeDefinition = QuestionTypeDefinition<any, any>;
 
 export function getQuestionType(type: QuestionType): AnyQuestionTypeDefinition {
   return questionTypes[type];

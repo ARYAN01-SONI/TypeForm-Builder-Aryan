@@ -39,7 +39,7 @@ export function LongTextInput({
         aria-describedby={error ? errorId : undefined}
         className={`${answerFieldClass} field-sizing-content max-h-[40vh] resize-none`}
       />
-      <p className="mt-2 text-xs text-question/70">
+      <p className="mt-2 text-xs text-question/70 [@media(hover:none)]:hidden">
         <strong className="font-semibold">Shift ⇧ + Enter ↵</strong> to make a line break
       </p>
       <SubmitRow interactive={live} onSubmit={onSubmit} error={error} errorId={errorId} />
