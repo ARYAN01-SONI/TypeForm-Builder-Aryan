@@ -3,6 +3,7 @@
  *
  *   api.get("/forms/{form_id}", { path: { form_id } })   // → FormDetail
  *   api.post("/forms/{form_id}/questions", { path: { form_id }, body: { type: "rating" } })
+ *   api.url("/forms/{form_id}/responses/export.csv", { path: { form_id } })  // for links
  */
 import type { paths } from "@/types/api.generated";
 import { ApiError } from "./errors";
@@ -52,7 +53,7 @@ interface RawOptions {
   keepalive?: boolean;
 }
 
-async function request(method: Method, template: string, options: RawOptions = {}) {
+function buildUrl(template: string, options: RawOptions = {}) {
   const path = template.replace(/\{(\w+)\}/g, (_, key: string) =>
     encodeURIComponent(options.path?.[key] ?? ""),
   );
@@ -60,8 +61,11 @@ async function request(method: Method, template: string, options: RawOptions = {
   for (const [key, value] of Object.entries(options.query ?? {})) {
     if (value !== undefined) query.set(key, String(value));
   }
-  const url = `${BASE_URL}${path}${query.size ? `?${query}` : ""}`;
+  return `${BASE_URL}${path}${query.size ? `?${query}` : ""}`;
+}
 
+async function request(method: Method, template: string, options: RawOptions = {}) {
+  const url = buildUrl(template, options);
   let res: Response;
   try {
     res = await fetch(url, {
@@ -94,4 +98,7 @@ export const api = {
   put: method("put"),
   patch: method("patch"),
   delete: method("delete"),
+  /** The full URL of a GET endpoint, for downloads the browser handles itself. */
+  url: <P extends PathsWith<"get">>(path: P, options: Params<Operation<P, "get">>) =>
+    buildUrl(path, options as RawOptions),
 };
