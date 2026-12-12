@@ -25,6 +25,9 @@ class YesNoHandler(QuestionTypeHandler[YesNoProperties]):
             raise AnswerError("Please choose Yes or No.")
         return raw
 
+    def format_answer(self, q: Question, value: AnswerValue) -> str:
+        return "Yes" if value else "No"
+
     def to_columns(self, value: AnswerValue) -> AnswerColumns:
         assert isinstance(value, bool)
         return AnswerColumns(value_bool=value)

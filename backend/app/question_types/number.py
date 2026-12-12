@@ -43,6 +43,10 @@ class NumberHandler(QuestionTypeHandler[NumberProperties]):
             raise AnswerError(f"Please enter a number no greater than {_fmt(props.max)}.")
         return value
 
+    def format_answer(self, q: Question, value: AnswerValue) -> str:
+        assert isinstance(value, float)
+        return _fmt(value)
+
     def to_columns(self, value: AnswerValue) -> AnswerColumns:
         assert isinstance(value, int | float)
         return AnswerColumns(value_number=float(value))

@@ -35,12 +35,24 @@ export interface EditorProps<TProps> {
   onOptionsChange: (update: (options: OptionOut[]) => OptionOut[]) => void;
 }
 
-export interface SummaryProps {
-  summary: QuestionSummary;
+/** What `formatAnswer` reads: a full question, or a results column with the picked options. */
+export interface AnswerContext<TProps> {
+  properties: TProps;
+  options: Pick<OptionOut, "id" | "label">[];
+}
+
+export interface SummaryProps<TSummary extends QuestionSummary> {
+  summary: TSummary;
+  /** Switches the results page to the Responses tab. */
+  onShowResponses: () => void;
 }
 
 /** Everything the app knows about one question type (ADR-0005). */
-export interface QuestionTypeDefinition<TValue, TProps> {
+export interface QuestionTypeDefinition<
+  TValue,
+  TProps,
+  TSummary extends QuestionSummary = QuestionSummary,
+> {
   type: QuestionType;
   label: string;
   icon: LucideIcon;
@@ -50,11 +62,11 @@ export interface QuestionTypeDefinition<TValue, TProps> {
   Input: FC<InputProps<TValue, TProps>>;
   /** Client-side validation, mirroring the backend handler's rules. */
   schema: (question: Question<TProps>) => ZodType<TValue | undefined>;
-  formatAnswer: (value: TValue, question: Question<TProps>) => string;
+  formatAnswer: (value: TValue, question: AnswerContext<TProps>) => string;
   /** Type-specific settings in the builder's right panel; null when the type has none. */
   SettingsPanel: FC<SettingsProps<TProps>> | null;
   /** Edits the answer area on the builder canvas (choice options); otherwise `Input` previews it. */
   Editor?: FC<EditorProps<TProps>>;
-  /** Results summary card (Phase 4). */
-  SummaryView?: FC<SummaryProps>;
+  /** The chart or list inside the question's card on the Results summary tab. */
+  SummaryView: FC<SummaryProps<TSummary>>;
 }

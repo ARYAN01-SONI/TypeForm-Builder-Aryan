@@ -1,8 +1,15 @@
+import csv
+import io
+import re
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
+from app.models import Response
+from app.services import response_service
 from tests.conftest import API, create_form, get_form, publish, submit
 
 QUESTIONS: list[dict[str, Any]] = [
@@ -72,7 +79,7 @@ def test_submit_success(client: TestClient, survey: Any) -> None:
     assert values[q["Age"]["id"]] == 31
     assert values[q["Recommend?"]["id"]] is True
     colours = next(a for a in detail["answers"] if a["question_id"] == q["Colours"]["id"])
-    assert colours["selected_options"] == [{"id": red, "label": "Red"}]
+    assert colours["selected_options"] == [{"id": red, "label": "Red", "deleted": False}]
 
 
 def test_submit_422_lists_every_problem(client: TestClient, survey: Any) -> None:
@@ -133,7 +140,7 @@ def test_summary_numbers(client: TestClient, survey: Any) -> None:
     stats = {s["title"]: s for s in summary["questions"]}
 
     assert stats["Rate us"]["kind"] == "rating"
-    assert stats["Rate us"]["average"] == 3.5
+    assert (stats["Rate us"]["average"], stats["Rate us"]["shape"]) == (3.5, "star")
     assert stats["Rate us"]["distribution"] == {"1": 1, "2": 0, "3": 0, "4": 2, "5": 1}
 
     assert (stats["Recommend?"]["yes"], stats["Recommend?"]["no"]) == (2, 1)
@@ -160,6 +167,7 @@ def test_responses_pagination_and_delete(client: TestClient, survey: Any) -> Non
     page = client.get(f"{API}/forms/{form_id}/responses", params={"page_size": 2}).json()
     assert (page["total"], page["page"], page["page_size"], len(page["items"])) == (3, 1, 2, 2)
     assert [c["title"] for c in page["questions"]] == [q["title"] for q in QUESTIONS]
+    assert page["questions"][3]["properties"] == {"steps": 5, "shape": "star"}
 
     response_id = page["items"][0]["id"]
     url = f"{API}/forms/{form_id}/responses/{response_id}"
@@ -179,3 +187,105 @@ def test_rating_distribution_survives_lowering_steps(client: TestClient) -> None
     stats = client.get(f"{API}/forms/{form_id}/summary").json()["questions"][0]
     assert sum(stats["distribution"].values()) == stats["answered"] == 2
     assert stats["distribution"]["9"] == 1
+
+
+def test_choices_come_back_in_option_order(client: TestClient, survey: Any) -> None:
+    form_id, slug, q = survey
+    red, blue = (o["id"] for o in q["Colours"]["options"])
+    for picked in ([blue, red], [red, blue]):
+        submit(
+            client, slug, {q["Name"]["id"]: "X", q["Rate us"]["id"]: 3, q["Colours"]["id"]: picked}
+        )
+
+    for response in client.get(f"{API}/forms/{form_id}/responses").json()["items"]:
+        colours = next(a for a in response["answers"] if a["question_id"] == q["Colours"]["id"])
+        assert colours["value"] == [red, blue]
+        assert [o["label"] for o in colours["selected_options"]] == ["Red", "Blue"]
+
+
+def test_csv_export(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(response_service, "EXPORT_BATCH", 1)  # exercise keyset paging
+    form_id = create_form(
+        client,
+        {"type": "short_text", "title": "=Name"},
+        {"type": "number", "title": "Delta"},
+        {
+            "type": "multiple_choice",
+            "title": "Pick",
+            "properties": {"allow_multiple": True},
+            "options": [{"label": "A"}, {"label": "=B"}, {"label": "C"}],
+        },
+        {"type": "yes_no", "title": "Recommend?"},
+    )
+    slug = publish(client, form_id)
+    q = {x["title"]: x for x in get_form(client, form_id)["questions"]}
+    a, b, c = (o["id"] for o in q["Pick"]["options"])
+    first = submit(
+        client, slug, {q["=Name"]["id"]: "=1+1", q["Delta"]["id"]: -5.5, q["Pick"]["id"]: [b]}
+    )
+    submit(
+        client,
+        slug,
+        {
+            q["=Name"]["id"]: "Jane, Jr.",
+            q["Delta"]["id"]: 3,
+            q["Pick"]["id"]: [c, b, a],
+            q["Recommend?"]["id"]: False,
+        },
+    )
+    pick_url = f"{API}/forms/{form_id}/questions/{q['Pick']['id']}"
+    client.patch(pick_url, json={"options": [{"id": a, "label": "A"}, {"id": b, "label": "=B"}]})
+    client.delete(f"{API}/forms/{form_id}/questions/{q['Recommend?']['id']}")
+
+    res = client.get(f"{API}/forms/{form_id}/responses/export.csv")
+    assert res.status_code == 200
+    assert res.headers["content-type"].startswith("text/csv")
+    assert f'filename="{slug}-responses.csv"' in res.headers["content-disposition"]
+    assert res.content.startswith(b"\xef\xbb\xbf")
+    header, newest, oldest = csv.reader(io.StringIO(res.content.decode("utf-8-sig")))
+    assert header == [
+        "Response ID",
+        "Submitted at",
+        "'=Name",
+        "Delta",
+        "Pick",
+        "Recommend? (deleted)",
+    ]
+    assert newest[2:] == ["Jane, Jr.", "3", "A, =B, C (deleted)", "No"]
+    assert oldest[0] == first.json()["response_id"]
+    assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00", oldest[1])
+    assert oldest[2:] == ["'=1+1", "-5.5", "'=B", ""]
+
+
+def test_summary_average_completion_time(client: TestClient, survey: Any) -> None:
+    form_id, slug, q = survey
+    assert client.get(f"{API}/forms/{form_id}/summary").json()["average_seconds"] is None
+    for minutes in (1, 2):
+        started = (datetime.now(UTC) - timedelta(minutes=minutes)).isoformat()
+        body = {
+            "answers": [
+                {"question_id": q["Name"]["id"], "value": "A"},
+                {"question_id": q["Rate us"]["id"], "value": 3},
+            ],
+            "started_at": started,
+        }
+        assert client.post(f"{API}/public/forms/{slug}/responses", json=body).status_code == 201
+
+    average = client.get(f"{API}/forms/{form_id}/summary").json()["average_seconds"]
+    assert average == pytest.approx(90, abs=2)
+
+
+def test_summary_average_never_negative(client: TestClient, survey: Any) -> None:
+    form_id, slug, q = survey
+    body = {
+        "answers": [
+            {"question_id": q["Name"]["id"], "value": "A"},
+            {"question_id": q["Rate us"]["id"], "value": 3},
+        ]
+    }
+    assert client.post(f"{API}/public/forms/{slug}/responses", json=body).status_code == 201
+    with client.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        for response in session.scalars(select(Response)):
+            response.started_at = response.submitted_at + timedelta(hours=1)
+        session.commit()
+    assert client.get(f"{API}/forms/{form_id}/summary").json()["average_seconds"] == 0

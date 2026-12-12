@@ -161,6 +161,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/forms/{form_id}/responses/export.csv": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Export Responses */
+    get: operations["export_responses"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/forms/{form_id}/responses/{response_id}": {
     parameters: {
       query?: never;
@@ -412,6 +429,11 @@ export interface components {
     FormSummary: {
       /** Total Responses */
       total_responses: number;
+      /**
+       * Average Seconds
+       * @description Average time from opening the form to submitting it.
+       */
+      average_seconds: number | null;
       /** Questions */
       questions: (
         | components["schemas"]["ChoiceSummary"]
@@ -660,6 +682,11 @@ export interface components {
       kind: "rating";
       /** Steps */
       steps: number;
+      /**
+       * Shape
+       * @enum {string}
+       */
+      shape: "star" | "heart" | "thumb" | "crown" | "lightning";
       /** Average */
       average: number | null;
       /**
@@ -718,6 +745,13 @@ export interface components {
       title: string;
       /** Deleted */
       deleted: boolean;
+      /**
+       * Properties
+       * @description The type's settings, e.g. rating `steps`.
+       */
+      properties: {
+        [key: string]: unknown;
+      };
     };
     /** SelectedOption */
     SelectedOption: {
@@ -725,6 +759,11 @@ export interface components {
       id: string;
       /** Label */
       label: string;
+      /**
+       * Deleted
+       * @default false
+       */
+      deleted: boolean;
     };
     /** SubmitRequest */
     SubmitRequest: {
@@ -1446,6 +1485,55 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ResponsePage"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  export_responses: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        form_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One row per response. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/csv": unknown;
         };
       };
       /** @description Not found */

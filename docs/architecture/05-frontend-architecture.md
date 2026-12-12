@@ -108,6 +108,7 @@ welcome? → question[0] → … → question[n-1] → submitting → thank-you
 ## Results
 - **Summary tab:** one card per question, each rendered by the registry's `SummaryView`: bar list for choices, average plus distribution for rating, yes/no split, latest answers for text.
 - **Responses tab:** a table with a column per question and a row per response (formatted by `formatAnswer`). Clicking a row opens a side drawer with the full response.
+- **Data:** one `/summary` request (cards and the header count) and one paginated `/responses` request (table and drawer; no per-response fetch). Deleting a response updates both caches optimistically, then refetches them and the workspace list.
 
 ## Design system
 - Tailwind theme tokens copy Typeform's visual language: generous whitespace, large type, rounded inputs, the pill-shaped "OK ✓" button, and colour-coded question-type icons.

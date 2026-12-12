@@ -1,5 +1,8 @@
 """Responses: public submit (validated by the type registry), creator reads and summary."""
 
+import csv
+import io
+from collections.abc import Iterator
 from datetime import datetime
 from typing import Any
 
@@ -24,6 +27,9 @@ from app.schemas.response import (
 from app.schemas.summary import FormSummary
 
 USER_AGENT_MAX = 500
+EXPORT_BATCH = 500
+# Spreadsheets run cells starting with these as formulas (CSV injection).
+FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
 
 def result_questions(form: Form) -> list[Question]:
@@ -100,7 +106,13 @@ class ResponseService:
             page=page,
             page_size=page_size,
             questions=[
-                ResultColumn(question_id=q.id, type=q.type, title=q.title, deleted=q.is_deleted)
+                ResultColumn(
+                    question_id=q.id,
+                    type=q.type,
+                    title=q.title,
+                    deleted=q.is_deleted,
+                    properties=q.properties,
+                )
                 for q in columns
             ],
         )
@@ -113,11 +125,42 @@ class ResponseService:
         with transaction(self.session):
             self.session.delete(response)
 
+    def export_csv(self, form: Form) -> Iterator[str]:
+        """CSV lines, newest response first, read in keyset-paged batches."""
+        columns = result_questions(form)
+        buffer = io.StringIO()
+        writer = csv.writer(buffer)
+
+        def line(cells: list[str]) -> str:
+            writer.writerow([_safe(cell) for cell in cells])
+            text = buffer.getvalue()
+            buffer.seek(0)
+            buffer.truncate()
+            return text
+
+        titles = [f"{q.title} (deleted)" if q.is_deleted else q.title for q in columns]
+        # The BOM tells Excel the file is UTF-8.
+        yield "\ufeff" + line(["Response ID", "Submitted at", *titles])
+        last = None
+        while batch := self.responses.list_completed_after(form.id, last, EXPORT_BATCH):
+            for response in batch:
+                answers = {a.question_id: a for a in response.answers}
+                submitted = response.submitted_at or response.started_at
+                yield line(
+                    [
+                        response.id,
+                        submitted.replace(microsecond=0).isoformat(),
+                        *(_cell(q, answers.get(q.id)) for q in columns),
+                    ]
+                )
+            last = batch[-1]
+
     def summarize(self, form: Form) -> FormSummary:
         """Per-question stats: form-wide grouped SQL, then shaped by each type's handler."""
         stats = self.responses.summary_stats(form.id)
         return FormSummary(
             total_responses=self.responses.count_completed(form.id),
+            average_seconds=self.responses.average_seconds(form.id),
             questions=[get_handler(q.type).summarize(q, stats) for q in result_questions(form)],
         )
 
@@ -137,9 +180,10 @@ def _to_out(response: Response, columns: list[Question]) -> ResponseOut:
             continue
         selected = None
         if uses_options(q.type):
-            labels = {o.id: o.label for o in q.options}
+            options = {o.id: o for o in q.options}
             selected = [
-                SelectedOption(id=c.option_id, label=labels[c.option_id]) for c in answer.choices
+                SelectedOption(id=o.id, label=o.label, deleted=o.deleted_at is not None)
+                for o in (options[c.option_id] for c in answer.choices)
             ]
         answers.append(
             AnswerOut(
@@ -156,6 +200,23 @@ def _to_out(response: Response, columns: list[Question]) -> ResponseOut:
         submitted_at=response.submitted_at,
         answers=answers,
     )
+
+
+def _cell(q: Question, answer: Answer | None) -> str:
+    handler = get_handler(q.type)
+    value = handler.from_columns(answer) if answer else None
+    return "" if value is None else handler.format_answer(q, value)
+
+
+def _safe(cell: str) -> str:
+    """Prefix formula-like text with ' so spreadsheets show it as text; numbers stay as is."""
+    if not cell.startswith(FORMULA_PREFIXES):
+        return cell
+    try:
+        float(cell)
+    except ValueError:
+        return f"'{cell}"
+    return cell
 
 
 def _clamp_start(started_at: datetime | None, now: datetime) -> datetime:

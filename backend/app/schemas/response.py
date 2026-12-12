@@ -34,6 +34,7 @@ class SubmitResult(Schema):
 class SelectedOption(Schema):
     id: str
     label: str
+    deleted: bool = False
 
 
 class AnswerOut(Schema):
@@ -61,6 +62,7 @@ class ResultColumn(Schema):
     type: QuestionType
     title: str
     deleted: bool
+    properties: dict[str, Any] = Field(description="The type's settings, e.g. rating `steps`.")
 
 
 class ResponsePage(Page[ResponseOut]):

@@ -1,6 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Query, status
+from fastapi.responses import StreamingResponse
 
 from app.api.deps import DB, OwnedForm
 from app.schemas.response import ResponseOut, ResponsePage
@@ -18,6 +19,20 @@ def list_responses(
     page_size: Annotated[int, Query(ge=1, le=100)] = 25,
 ) -> ResponsePage:
     return ResponseService(db).list(form, page, page_size)
+
+
+# Declared before `/responses/{response_id}`, which would otherwise match "export.csv".
+@router.get(
+    "/responses/export.csv",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"text/csv": {}}, "description": "One row per response."}},
+)
+def export_responses(form: OwnedForm, db: DB) -> StreamingResponse:
+    return StreamingResponse(
+        ResponseService(db).export_csv(form),
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{form.slug}-responses.csv"'},
+    )
 
 
 @router.get("/responses/{response_id}")

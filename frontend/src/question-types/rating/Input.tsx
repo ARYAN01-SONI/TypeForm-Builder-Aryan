@@ -1,20 +1,11 @@
 "use client";
 
-import { Crown, Heart, Star, ThumbsUp, Zap } from "lucide-react";
 import { useId, useState, type KeyboardEvent } from "react";
 import { cn } from "@/lib/utils";
 import { SubmitRow } from "../shared/submit-row";
 import { useHotkeys } from "../shared/use-hotkeys";
 import type { InputProps } from "../types";
-import type { RatingProperties, RatingShape } from "./schema";
-
-const SHAPES: Record<RatingShape, typeof Star> = {
-  star: Star,
-  heart: Heart,
-  thumb: ThumbsUp,
-  crown: Crown,
-  lightning: Zap,
-};
+import { SHAPES, type RatingProperties } from "./schema";
 
 export function RatingInput({
   question,

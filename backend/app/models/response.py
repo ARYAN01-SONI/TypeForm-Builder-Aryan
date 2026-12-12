@@ -11,6 +11,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    select,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -19,6 +20,7 @@ from app.core.time import utcnow
 from app.db.base import Base, UUIDPrimaryKey
 from app.db.types import UTCDateTime
 from app.models.enums import ResponseStatus, sql_in
+from app.models.question import QuestionOption
 
 if TYPE_CHECKING:
     from app.models.form import Form
@@ -79,8 +81,16 @@ class Answer(UUIDPrimaryKey, Base):
     value_bool: Mapped[bool | None] = mapped_column(Boolean)
 
     response: Mapped[Response] = relationship(back_populates="answers")
+    # Picked options in the question's option order, wherever an answer is read.
     choices: Mapped[list["AnswerChoice"]] = relationship(
-        back_populates="answer", cascade="all, delete-orphan", passive_deletes=True
+        back_populates="answer",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by=lambda: (
+            select(QuestionOption.position)
+            .where(QuestionOption.id == AnswerChoice.option_id)
+            .scalar_subquery()
+        ),
     )
 
 

@@ -7,6 +7,7 @@ from app.core.time import utcnow
 from app.models import Question, QuestionOption, QuestionType
 from app.question_types.base import AnswerColumns, AnswerError
 from app.question_types.registry import REGISTRY, get_handler
+from app.schemas.summary import percent
 
 
 def make_question(type_: QuestionType, properties: dict[str, Any] | None = None) -> Question:
@@ -162,3 +163,20 @@ def test_max_length_is_inclusive_and_message_says_so() -> None:
     assert validate(QuestionType.SHORT_TEXT, "x" * 10, {"max_length": 10}) == "x" * 10
     with pytest.raises(AnswerError, match="at most 10 characters"):
         validate(QuestionType.SHORT_TEXT, "x" * 11, {"max_length": 10})
+
+
+@pytest.mark.parametrize(
+    ("count", "total", "expected"),
+    [
+        (1, 3, 33.3),
+        (0, 5, 0.0),
+        (1, 10_000, 0.1),
+        (9_999, 10_000, 99.9),
+        (4, 4, 100.0),
+        (0, 0, 0.0),
+    ],
+)
+def test_percent_never_rounds_to_0_or_100_misleadingly(
+    count: int, total: int, expected: float
+) -> None:
+    assert percent(count, total) == expected

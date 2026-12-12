@@ -3,7 +3,7 @@
 from collections import defaultdict
 from dataclasses import dataclass, field
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, and_, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import Answer, AnswerChoice, Response, ResponseStatus
@@ -37,15 +37,39 @@ class ResponseRepository:
         )
         return self.session.scalar(stmt) or 0
 
-    def list_completed(self, form_id: str, *, offset: int, limit: int) -> list[Response]:
-        stmt = (
+    def _completed(self, form_id: str) -> Select[Response]:
+        """Completed responses, newest first (ties by ID), with their answers."""
+        return (
             select(Response)
             .where(Response.form_id == form_id, Response.status == ResponseStatus.COMPLETED)
             .order_by(Response.submitted_at.desc(), Response.id)
-            .offset(offset)
-            .limit(limit)
             .options(_answers)
         )
+
+    def average_seconds(self, form_id: str) -> float | None:
+        """Mean completion time (julianday is in days); a start after submit counts as 0."""
+        days = func.julianday(Response.submitted_at) - func.julianday(Response.started_at)
+        stmt = select(func.avg(func.max(days, 0)) * 86400).where(
+            Response.form_id == form_id, Response.status == ResponseStatus.COMPLETED
+        )
+        seconds = self.session.scalar(stmt)
+        return round(seconds, 1) if seconds is not None else None
+
+    def list_completed(self, form_id: str, *, offset: int, limit: int) -> list[Response]:
+        return list(self.session.scalars(self._completed(form_id).offset(offset).limit(limit)))
+
+    def list_completed_after(
+        self, form_id: str, last: Response | None, limit: int
+    ) -> list[Response]:
+        """The next `limit` responses after `last` in list order (keyset paging, no OFFSET)."""
+        stmt = self._completed(form_id).limit(limit)
+        if last is not None:
+            stmt = stmt.where(
+                or_(
+                    Response.submitted_at < last.submitted_at,
+                    and_(Response.submitted_at == last.submitted_at, Response.id > last.id),
+                )
+            )
         return list(self.session.scalars(stmt))
 
     def get(self, form_id: str, response_id: str) -> Response | None:

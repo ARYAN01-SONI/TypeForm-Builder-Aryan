@@ -19,17 +19,16 @@ export interface ButtonProps extends ComponentProps<"button"> {
   size?: keyof typeof sizes;
 }
 
-export function Button({ variant = "primary", size = "md", className, ...props }: ButtonProps) {
+/** Button classes, also for links that should look like buttons. */
+export const buttonClass = ({ variant = "primary", size = "md" }: ButtonProps = {}) =>
+  cn(
+    "inline-flex shrink-0 items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-answer/40 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4",
+    variants[variant],
+    sizes[size],
+  );
+
+export function Button({ variant, size, className, ...props }: ButtonProps) {
   return (
-    <button
-      type="button"
-      className={cn(
-        "inline-flex shrink-0 items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-answer/40 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4",
-        variants[variant],
-        sizes[size],
-        className,
-      )}
-      {...props}
-    />
+    <button type="button" className={cn(buttonClass({ variant, size }), className)} {...props} />
   );
 }

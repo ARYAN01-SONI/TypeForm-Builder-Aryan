@@ -67,6 +67,10 @@ class QuestionTypeHandler[P: TypeProperties](ABC):
             "answered": stats.answered.get(q.id, 0),
         }
 
+    def format_answer(self, q: Question, value: AnswerValue) -> str:
+        """Plain text for the CSV export, like the frontend registry's `formatAnswer`."""
+        return str(value)
+
     @abstractmethod
     def validate_answer(self, q: Question, raw: Any) -> AnswerValue:
         """Return the cleaned value or raise AnswerError. `raw` is known to be non-empty."""

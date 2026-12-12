@@ -3,11 +3,11 @@
 import { CreditCard, Search, Upload, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { SoonBadge } from "@/components/common/soon-badge";
+import { TypeBadge } from "@/components/common/type-badge";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { getQuestionType } from "@/question-types/registry";
 import type { QuestionType } from "@/types/api";
-import { TypeBadge } from "./type-badge";
 
 const GROUPS: {
   label: string;

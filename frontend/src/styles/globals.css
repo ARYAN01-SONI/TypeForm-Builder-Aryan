@@ -30,10 +30,16 @@
 
   --animate-blink: blink 0.12s ease-in-out 2;
   --animate-shake: shake 0.35s ease-in-out;
+  --animate-slide-in: slide-in 0.2s ease-out;
 
   @keyframes blink {
     50% {
       opacity: 0.35;
+    }
+  }
+  @keyframes slide-in {
+    from {
+      transform: translateX(100%);
     }
   }
   @keyframes shake {

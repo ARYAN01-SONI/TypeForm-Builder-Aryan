@@ -874,6 +874,64 @@
         }
       }
     },
+    "/api/v1/forms/{form_id}/responses/export.csv": {
+      "get": {
+        "tags": [
+          "results"
+        ],
+        "summary": "Export Responses",
+        "operationId": "export_responses",
+        "parameters": [
+          {
+            "name": "form_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Form Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One row per response.",
+            "content": {
+              "text/csv": {}
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/forms/{form_id}/responses/{response_id}": {
       "get": {
         "tags": [
@@ -1651,6 +1709,18 @@
             "type": "integer",
             "title": "Total Responses"
           },
+          "average_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Seconds",
+            "description": "Average time from opening the form to submitting it."
+          },
           "questions": {
             "items": {
               "oneOf": [
@@ -1688,6 +1758,7 @@
         "type": "object",
         "required": [
           "total_responses",
+          "average_seconds",
           "questions"
         ],
         "title": "FormSummary"
@@ -2239,6 +2310,17 @@
             "type": "integer",
             "title": "Steps"
           },
+          "shape": {
+            "type": "string",
+            "enum": [
+              "star",
+              "heart",
+              "thumb",
+              "crown",
+              "lightning"
+            ],
+            "title": "Shape"
+          },
           "average": {
             "anyOf": [
               {
@@ -2268,6 +2350,7 @@
           "answered",
           "kind",
           "steps",
+          "shape",
           "average",
           "distribution"
         ],
@@ -2381,6 +2464,12 @@
           "deleted": {
             "type": "boolean",
             "title": "Deleted"
+          },
+          "properties": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Properties",
+            "description": "The type's settings, e.g. rating `steps`."
           }
         },
         "type": "object",
@@ -2388,7 +2477,8 @@
           "question_id",
           "type",
           "title",
-          "deleted"
+          "deleted",
+          "properties"
         ],
         "title": "ResultColumn",
         "description": "A question as a results column. Includes soft-deleted questions that have answers."
@@ -2402,12 +2492,18 @@
           "label": {
             "type": "string",
             "title": "Label"
+          },
+          "deleted": {
+            "type": "boolean",
+            "title": "Deleted",
+            "default": false
           }
         },
         "type": "object",
         "required": [
           "id",
-          "label"
+          "label",
+          "deleted"
         ],
         "title": "SelectedOption"
       },
