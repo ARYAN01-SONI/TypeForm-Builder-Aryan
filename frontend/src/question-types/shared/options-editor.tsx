@@ -20,6 +20,9 @@ export function OptionsEditor({ question, onOptionsChange }: EditorProps<unknown
   const update = (change: (options: OptionOut[]) => OptionOut[]) =>
     onOptionsChange((latest) => change(latest).map((o, position) => ({ ...o, position })));
 
+  const rename = (id: string, label: string) =>
+    update((latest) => latest.map((o) => (o.id === id ? { ...o, label } : o)));
+
   /** Inserts a blank choice after `id`, or at the end. */
   const insertAfter = (id?: string) => {
     const option = newOption();
@@ -55,10 +58,9 @@ export function OptionsEditor({ question, onOptionsChange }: EditorProps<unknown
             placeholder={`Choice ${index + 1}`}
             aria-label={`Choice ${index + 1}`}
             maxLength={LABEL_MAX}
-            onChange={(e) => {
-              const label = e.target.value;
-              update((latest) => latest.map((o) => (o.id === option.id ? { ...o, label } : o)));
-            }}
+            onChange={(e) => rename(option.id, e.target.value)}
+            // A choice is never saved blank.
+            onBlur={(e) => !e.target.value.trim() && rename(option.id, `Choice ${index + 1}`)}
             onKeyDown={(e) => {
               if (e.nativeEvent.isComposing) return;
               if (e.key === "Enter") {
