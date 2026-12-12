@@ -4,15 +4,26 @@ Budget: about **24 hours** (the assignment's estimate). The order follows risk: 
 
 | Phase | Branch | Scope | Est. | Done when |
 |-------|--------|-------|------|-----------|
-| 0 | `docs/architecture` | This folder, ADRs, repo hygiene files | 1 h | ✅ Merged |
-| 1 | `chore/scaffold` | Next.js + FastAPI skeletons, lint/format/typecheck, Makefile, CI workflows, `.env.example`s, `/health` | 2 h | `make dev` runs both apps; CI is green |
-| 2 | `feat/backend-core` | Models, Alembic migration, repos, services, forms + questions + public + responses endpoints, question-type registry, seed, tests | 5 h | Swagger can run the whole flow; pytest green; seed data present |
-| 3 | `feat/workspace` | Forms list, create / rename / duplicate / delete, status + count, toasts, API client + generated types | 2 h | Workspace CRUD works against the real API |
-| 4 | `feat/builder` | 3-pane builder, add-question modal, inline editing, settings panel, required toggle, dnd reorder, autosave, live preview, publish + share dialog | 6 h | Every one of the 8 types can be created, edited and reordered; changes persist |
-| 5 | `feat/respondent-flow` | `/to/[slug]`, flow state machine, transitions, keyboard nav, progress, client validation, submit, thank-you, 422 handling | 5 h | A seeded form can be filled with the keyboard alone; invalid input is blocked on both client and server |
-| 6 | `feat/results` | Summary tab, responses table, response drawer, placeholders (Workflow, Connect, theme, thank-you settings) | 2 h | Stats match the seeded data |
-| 7 | `chore/release` | Visual polish pass against Typeform, README, deploy, make the repo public, `v1.0.0` | 1 h | Live link works in a private browser window |
+| 0 | `docs/architecture` | Architecture docs, ADRs, repo hygiene files | 1 h | ✅ Merged |
+| 1 · Foundation | `feat/foundation` | Backend: models, Alembic migration, repositories, services, every API endpoint, question-type registry, seed data, tests. Frontend: Next.js scaffold, design tokens, UI primitives, API client + generated types, question-type registry with an `Input` for all 8 types. Tooling: Makefile, CI workflows, `.env.example`s. | 7 h | `make dev` runs both apps; Swagger can run the whole flow; seed data present; CI green |
+| 2 · Builder | `feat/workspace-builder` | Workspace (forms list, create / rename / duplicate / delete, status + count), 3-pane builder, add-question modal, inline editing, settings panel, required toggle, dnd reorder, autosave, live preview, publish + share dialog | 7 h | Every one of the 8 types can be created, edited and reordered; changes persist |
+| 3 · Respondent | `feat/respondent-flow` | `/to/[slug]`, flow state machine, transitions, keyboard nav, progress, client validation, submit, thank-you, 422 handling | 5 h | A seeded form can be filled with the keyboard alone; invalid input is blocked on both client and server |
+| 4 · Results & release | `feat/results-polish` | Summary tab, responses table, response drawer, placeholders (Workflow, Connect, theme, thank-you settings), visual polish, final README | 4 h | Stats match the seeded data; README complete |
 | — | `feat/bonus-*` | Only if time remains, in this order: CSV export → dark mode → custom themes → partial responses → basic logic jumps | — | — |
+
+## How each phase runs
+
+```mermaid
+flowchart LR
+    D[Developer agent<br/>builds on the phase branch] --> Q[QA agent<br/>independent review + tests]
+    Q -- bugs found --> F[Fix on the same branch]
+    F --> Q
+    Q -- pass --> PR[Pull request] --> M[Squash merge to main]
+```
+
+- **Developer agent:** builds the phase on its own branch, following these docs, and commits in small Conventional Commits.
+- **QA agent:** a separate agent that did not write the code. It runs lint, type checks, tests and builds, starts the apps, exercises the API and pages, checks the phase against the checklist in [01](01-requirements.md), and reports each bug with steps to reproduce.
+- **Gate:** the phase merges only when QA passes. Phase 4 ends with a full regression pass over every MUST item.
 
 ## Order of work inside the hard phases
 
