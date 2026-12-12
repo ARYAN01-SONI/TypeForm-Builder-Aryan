@@ -44,7 +44,7 @@ export function SwitchSetting({
 
 /**
  * An optional number: a switch turns the limit on (starting at `initial`) or off (null).
- * Typed values are only saved when they are valid; an invalid draft is outlined in red.
+ * A typed value is saved on blur or Enter, and only if it's valid; otherwise it reverts.
  */
 export function NumberSetting({
   label,
@@ -64,10 +64,14 @@ export function NumberSetting({
   integer?: boolean;
 }) {
   const id = useId();
+  const errorId = useId();
   const [draft, setDraft] = useState<string | null>(null);
-  const isValid = (n: number) =>
-    Number.isFinite(n) && n >= min && n <= max && (!integer || Number.isInteger(n));
-  const invalid = draft !== null && (draft.trim() === "" || !isValid(Number(draft)));
+  const error = draft === null ? null : problem(draft, min, max, integer);
+
+  const commit = () => {
+    if (draft !== null && !error && Number(draft) !== value) onChange(Number(draft));
+    setDraft(null);
+  };
 
   return (
     <div>
@@ -79,23 +83,37 @@ export function NumberSetting({
         />
       </SettingRow>
       {value !== null && (
-        <Input
-          type="number"
-          aria-label={label}
-          aria-invalid={invalid}
-          value={draft ?? String(value)}
-          min={Number.isFinite(min) ? min : undefined}
-          max={Number.isFinite(max) ? max : undefined}
-          step={integer ? 1 : "any"}
-          onChange={(e) => {
-            setDraft(e.target.value);
-            const next = Number(e.target.value);
-            if (e.target.value.trim() !== "" && isValid(next)) onChange(next);
-          }}
-          onBlur={() => setDraft(null)}
-          className={cn("mt-1 mb-2 h-9", invalid && "border-danger focus:border-danger")}
-        />
+        <div className="mt-1 mb-2">
+          <Input
+            type="number"
+            aria-label={`${label} value`}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? errorId : undefined}
+            value={draft ?? String(value)}
+            min={Number.isFinite(min) ? min : undefined}
+            max={Number.isFinite(max) ? max : undefined}
+            step={integer ? 1 : "any"}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={commit}
+            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+            className={cn("h-9", error && "border-danger focus:border-danger")}
+          />
+          {error && (
+            <p id={errorId} className="mt-1 text-xs text-danger">
+              {error}
+            </p>
+          )}
+        </div>
       )}
     </div>
   );
+}
+
+function problem(text: string, min: number, max: number, integer: boolean) {
+  const n = Number(text);
+  if (text.trim() === "" || !Number.isFinite(n)) return "Enter a number";
+  if (integer && !Number.isInteger(n)) return "Must be a whole number";
+  if (n < min) return `Must be at least ${min}`;
+  if (n > max) return `Must be at most ${max}`;
+  return null;
 }
