@@ -41,8 +41,9 @@ export function InlineText({
       }}
       className="relative cursor-text"
     >
+      {/* In the flow, so an empty field is as big as its placeholder (e.g. a button label). */}
       {!value && (
-        <span aria-hidden className="pointer-events-none absolute inset-0 opacity-40">
+        <span aria-hidden className="pointer-events-none opacity-40">
           {placeholder}
         </span>
       )}
@@ -55,10 +56,10 @@ export function InlineText({
         suppressContentEditableWarning
         onInput={(e) => onChange((e.currentTarget.textContent ?? "").slice(0, maxLength))}
         onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
-        // Inline, so the suffix follows the text; empty, it fills the line to stay clickable.
+        // Inline, so the suffix follows the text; empty, it covers the placeholder.
         className={cn(
           "break-words whitespace-pre-wrap outline-none",
-          value ? "inline" : "inline-block min-h-[1lh] w-full",
+          value ? "inline" : "absolute inset-0",
         )}
       />
       {value && suffix}

@@ -10,21 +10,28 @@ import { EmptyState } from "@/components/common/empty-state";
 import { Button } from "@/components/ui/button";
 import { formQuery } from "@/lib/api/forms";
 import { ApiError } from "@/lib/api/errors";
+import { themeStyle } from "@/lib/theme";
 import { cn } from "@/lib/utils";
-import { useAddQuestion, useEditQuestion, useFlushOnLeave } from "../api";
-import { useBuilderStore } from "../store";
+import type { ThankYouScreenText } from "@/types/api";
+import { useAddQuestion, useEditForm, useEditQuestion, useFlushOnLeave } from "../api";
+import { THANK_YOU, useBuilderStore } from "../store";
 import { Canvas } from "./canvas";
 import { QuestionList } from "./question-list";
 import { SettingsPanel } from "./settings-panel";
+import { ThankYouCanvas, ThankYouSettings } from "./thank-you";
 
 const AddQuestionDialog = dynamic(() => import("./add-question-dialog"));
+const DesignPanel = dynamic(() => import("./design-panel"));
 
 /** The Create tab: question list · live canvas · settings, like Typeform's builder. */
 export function Builder() {
   const { formId } = useParams<{ formId: string }>();
   const { data: form, error, refetch, isRefetching } = useQuery(formQuery(formId));
   const selectedId = useBuilderStore((s) => s.selectedId);
+  const designOpen = useBuilderStore((s) => s.designOpen);
+  const setDesignOpen = useBuilderStore((s) => s.setDesignOpen);
   const edit = useEditQuestion(formId);
+  const editForm = useEditForm(formId);
   const add = useAddQuestion(formId);
   const [adding, setAdding] = useState(false);
   const [mobile, setMobile] = useState(false);
@@ -55,31 +62,39 @@ export function Builder() {
   }
   if (!form) return <BuilderSkeleton />;
 
-  const { questions } = form;
-  const index = Math.max(
-    questions.findIndex((q) => q.id === selectedId),
-    0,
-  );
-  const selected = questions[index];
+  const { questions, theme, settings } = form;
+  const thankYou = selectedId === THANK_YOU;
+  const index = thankYou
+    ? questions.length - 1
+    : Math.max(
+        questions.findIndex((q) => q.id === selectedId),
+        0,
+      );
+  const selected = thankYou ? undefined : questions[index];
   const openAdd = () => setAdding(true);
+  const editThankYou = (thank_you_screen: ThankYouScreenText) =>
+    editForm({ settings: { thank_you_screen } });
 
   return (
     <div className="flex min-h-0 flex-1 gap-2 bg-canvas p-2">
       <QuestionList
         formId={formId}
         questions={questions}
-        selectedId={selected?.id}
+        selectedId={thankYou ? THANK_YOU : selected?.id}
         onAdd={openAdd}
       />
       <section aria-label="Preview" className="flex min-w-0 flex-1 flex-col gap-2">
         <DeviceToggle mobile={mobile} onChange={setMobile} />
         <div
+          style={themeStyle(theme)}
           className={cn(
-            "@container mx-auto min-h-0 w-full flex-1 overflow-y-auto rounded-lg border border-line bg-form-bg transition-[max-width] duration-300",
+            "@container mx-auto min-h-0 w-full flex-1 overflow-y-auto rounded-lg border border-line bg-form-bg text-question transition-[max-width] duration-300",
             mobile && "max-w-[375px]",
           )}
         >
-          {selected ? (
+          {thankYou ? (
+            <ThankYouCanvas screen={settings.thank_you_screen} onEdit={editThankYou} />
+          ) : selected ? (
             <Canvas
               key={selected.id}
               question={selected}
@@ -96,23 +111,33 @@ export function Builder() {
                   <Plus /> Add your first question
                 </Button>
               }
-              className="h-full justify-center"
+              className="h-full justify-center bg-panel text-ink"
             />
           )}
         </div>
       </section>
-      {selected && (
-        <SettingsPanel
-          key={selected.id}
-          question={selected}
-          onEdit={(change) => edit(selected.id, change)}
+      {designOpen ? (
+        <DesignPanel
+          theme={theme}
+          onChange={(change) => editForm({ theme: change })}
+          onClose={() => setDesignOpen(false)}
         />
+      ) : thankYou ? (
+        <ThankYouSettings screen={settings.thank_you_screen} onEdit={editThankYou} />
+      ) : (
+        selected && (
+          <SettingsPanel
+            key={selected.id}
+            question={selected}
+            onEdit={(change) => edit(selected.id, change)}
+          />
+        )
       )}
       {adding && (
         <AddQuestionDialog
           open
           onOpenChange={setAdding}
-          onPick={(type) => add.mutate({ type, position: selected ? index + 1 : 0 })}
+          onPick={(type) => add.mutate({ type, position: Math.min(index + 1, questions.length) })}
         />
       )}
     </div>

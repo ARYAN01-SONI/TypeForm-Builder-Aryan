@@ -1,12 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronRight, CircleAlert, LoaderCircle } from "lucide-react";
+import { Check, ChevronRight, CircleAlert, LoaderCircle, Palette } from "lucide-react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSelectedLayoutSegment } from "next/navigation";
 import { useState } from "react";
 import { LogoMark } from "@/components/common/logo";
 import { UserAvatar } from "@/components/common/user-avatar";
+import { Button } from "@/components/ui/button";
 import { formQuery, useRenameForm } from "@/lib/api/forms";
 import { cn } from "@/lib/utils";
 import { useBuilderStore } from "../store";
@@ -34,6 +35,7 @@ export function FormTopBar() {
       <FormTabs formId={formId} />
       <div className="flex items-center justify-end gap-2">
         <SaveStatus />
+        <DesignButton />
         <PublishControls formId={formId} />
         <UserAvatar />
       </div>
@@ -78,6 +80,24 @@ function FormTitle({ formId }: { formId: string }) {
         className="field-sizing-content max-w-72 min-w-28 truncate rounded-md px-1.5 py-1 font-medium text-ink outline-none hover:bg-canvas focus:bg-panel focus:ring-2 focus:ring-answer/30"
       />
     </>
+  );
+}
+
+/** Opens the Design panel in place of the question settings (Create tab only). */
+function DesignButton() {
+  const open = useBuilderStore((s) => s.designOpen);
+  const setOpen = useBuilderStore((s) => s.setDesignOpen);
+  if (useSelectedLayoutSegment() !== "create") return null;
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      aria-pressed={open}
+      onClick={() => setOpen(!open)}
+      className="aria-pressed:bg-canvas aria-pressed:text-ink"
+    >
+      <Palette /> Design
+    </Button>
   );
 }
 
