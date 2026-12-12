@@ -12,7 +12,7 @@ export interface ScreenText {
 }
 
 /** Typeform's estimate: about 10 seconds per question, at least a minute. */
-const minutes = (questions: number) => Math.max(1, Math.round(questions / 6));
+const minutes = (questions: number) => Math.max(1, Math.ceil(questions / 6));
 
 export function WelcomeScreen({
   screen,
