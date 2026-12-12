@@ -1,12 +1,13 @@
-import { Workflow } from "lucide-react";
-import { ComingSoon } from "@/components/common/coming-soon";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { LogicEditor } from "@/features/builder/components/logic-editor";
+
+export const metadata: Metadata = { title: "Workflow" };
 
 export default function WorkflowPage() {
   return (
-    <ComingSoon
-      icon={Workflow}
-      title="Logic and branching"
-      description="Send respondents down different paths depending on their answers."
-    />
+    <Suspense>
+      <LogicEditor />
+    </Suspense>
   );
 }
