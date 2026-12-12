@@ -52,3 +52,27 @@ Every prompt given during this project is recorded here, in order: first the ori
 > 5. When all phases are done, `main` should contain the complete, working app, ready for me to test locally.
 
 ---
+
+## Prompt 3 — Minimal code, performance, separation, README
+
+**Original:**
+> I want you to Write minimal code (Dont extend the code with unnecessry lines) and Make sure that everything is processed fast.
+> And make sure the segrigation of the backend and frontend is also don Nicely.
+> and Make sure you write the readme file. which explains the folder structure and also How to use it along with all the versions as well.
+
+**Refined:**
+> Apply these standards to every phase, starting with the Phase 1 work already in progress:
+>
+> 1. **Minimal code.** Write only what a feature needs: no speculative abstractions, boilerplate, dead code or redundant comments. Prefer small, readable functions and reuse over duplication.
+> 2. **Performance.** Keep the app fast: efficient SQL (no N+1 queries, use the indexes), small API payloads, lean frontend bundles (server components where possible, no unnecessary dependencies), and quick startup and test runs.
+> 3. **Clean frontend/backend separation.** `frontend/` and `backend/` are fully independent apps. They share nothing except the HTTP API contract (OpenAPI → generated types), each has its own config, dependencies, tests and Dockerfile/deploy target, and neither imports from the other.
+> 4. **A complete README** at the repo root that covers:
+>    - what the app does;
+>    - the folder structure, with a short explanation of each part;
+>    - prerequisites and setup;
+>    - how to run, test and seed it, and how to use the app (creating, publishing and filling forms, viewing results);
+>    - **a versions table** with the exact versions of the runtimes, frameworks and key libraries used.
+>
+>    Keep the README updated in every later phase.
+
+---
