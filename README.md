@@ -44,6 +44,7 @@ A full-stack clone of Typeform's core experience. Creators build forms with a dr
 │       ├── styles/           Tailwind entry + design tokens (CSS variables)
 │       └── types/            api.generated.ts (generated, never edited) + friendly aliases
 ├── docs/architecture/        design docs and ADRs: schema, API, decisions
+├── prompt-log/               the AI prompts used to build the project
 ├── .github/workflows/        path-filtered CI for each app
 └── Makefile                  one command set for both apps
 ```
@@ -67,8 +68,7 @@ make dev       # migrates the DB, then runs the API on :8000 and the web app on 
 | http://localhost:8000/docs | Swagger UI: you can run the whole flow from here |
 | http://localhost:8000/health | Liveness check |
 
-On first start the backend seeds demo data, because `SEED_ON_STARTUP=true` in `backend/.env`. Seeded public links:
-`/to/feedback` (Customer Feedback Survey, 25 responses), `/to/devsummt` (Event Registration, 15 responses). "Product Ideas" is a draft, so its link returns 404.
+On the first start of an empty database (no users yet) the backend seeds demo data, because `SEED_ON_STARTUP=true` in `backend/.env`. Seeded slugs: `feedback` (Customer Feedback Survey, 25 responses), `devsummt` (Event Registration, 15 responses) and `ideasbox` ("Product Ideas", a draft). The API serves published forms at `/api/v1/public/forms/{slug}` and returns 404 for the draft. The web page at `/to/{slug}` is still a placeholder until the respondent flow lands in Phase 3.
 
 ### Everyday commands
 
@@ -76,7 +76,7 @@ On first start the backend seeds demo data, because `SEED_ON_STARTUP=true` in `b
 |---------|------|
 | `make test` | Backend pytest + frontend Vitest |
 | `make lint` | Ruff (lint + format check) and mypy strict; ESLint, Prettier check and `tsc` |
-| `make seed` | **Resets** the demo data: deletes all forms, then seeds again |
+| `make seed` | **Resets** the database: deletes all data (creator, forms, responses), then seeds again |
 | `make migrate` | `alembic upgrade head` |
 | `make gen-api` | Exports `backend/openapi.json` and regenerates `frontend/src/types/api.generated.ts`. Run it after changing any API schema. |
 
@@ -109,7 +109,11 @@ Exact installed versions, from `uv.lock` / `uv pip list` and `package-lock.json`
 | Radix UI (dialog · dropdown · select · switch · tooltip) | 1.3.4 · 2.2.4 · 2.4.4 · 1.4.4 · 1.4.4 | | SQLite (bundled with Python) | 3.53.1 |
 | Vitest | 5.1.2 | | pytest | 9.2.0 |
 | ESLint | 10.17.0 | | Ruff | 0.17.7 |
-| openapi-typescript | 7.13.0 | | mypy | 2.4.1 |
+| Prettier | 3.10.2 | | mypy | 2.4.1 |
+| openapi-typescript | 7.13.0 | | | |
+| Sonner | 2.0.8 | | | |
+| lucide-react | 1.91.0 | | | |
+| clsx · tailwind-merge | 2.1.1 · 3.7.3 | | | |
 | Zustand | not installed yet (builder store, Phase 2) | | httpx (test client) | 0.29.0 |
 | dnd-kit | not installed yet (reordering, Phase 2) | | | |
 | Framer Motion | not installed yet (transitions, Phase 3) | | | |
