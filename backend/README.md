@@ -200,7 +200,7 @@ Also: `check_same_thread=False`, because FastAPI runs sync endpoints in a thread
 ```bash
 uv run alembic upgrade head                                          # apply
 uv run alembic current                                               # where am I
-uv run alembic revision --autogenerate --rev-id 0002 -m "add x"      # new file: versions/0002_add_x.py
+uv run alembic revision --autogenerate --rev-id 0003 -m "add x"      # new file: versions/0003_add_x.py
 uv run ruff format app/db/migrations                                 # generated files use single quotes
 ```
 
