@@ -1,8 +1,3 @@
-import type { FormUpdate } from "@/types/api";
-
-/** A local edit to the form's theme or settings; autosaved as a PATCH. `null` clears a key. */
-export type FormEdit = Pick<FormUpdate, "theme" | "settings">;
-
 const isObject = (value: unknown): value is object => typeof value === "object" && value !== null;
 
 /**

@@ -4,9 +4,9 @@ import { toast } from "sonner";
 import { api } from "@/lib/api/client";
 import { formQuery, formsQuery } from "@/lib/api/forms";
 import { showError } from "@/lib/notify";
-import type { FormDetail, QuestionCreate, QuestionOut } from "@/types/api";
+import type { QuestionCreate, QuestionOut } from "@/types/api";
 import { createAutosave, type QuestionStore, type SaveStatus } from "./autosave";
-import { mergeJson, type FormEdit } from "./form-edit";
+import { createFormAutosave, type FormEdit, type FormStore } from "./form-autosave";
 import {
   insertAt,
   labelOrDefault,
@@ -15,7 +15,6 @@ import {
   removeQuestion,
   type QuestionEdit,
 } from "./questions";
-import { createSaveQueue } from "./save-queue";
 import { useBuilderStore } from "./store";
 
 const SAVE_DELAY = 600;
@@ -32,14 +31,7 @@ const report = (source: keyof typeof statuses) => (status: SaveStatus) => {
 
 const saves = createAutosave({ delay: SAVE_DELAY, onStatus: report("questions") });
 
-let formSaveFailed = false;
-const formSaves = createSaveQueue<FormEdit>({
-  delay: SAVE_DELAY,
-  merge: mergeJson,
-  onBusyChange: (busy) => report("form")(busy ? "saving" : formSaveFailed ? "failed" : "saved"),
-});
-/** Each form's theme and settings as last saved, to roll back to when a save fails. */
-const savedForms = new Map<string, Pick<FormDetail, "theme" | "settings">>();
+const formSaves = createFormAutosave({ delay: SAVE_DELAY, onStatus: report("form") });
 
 const flushAll = () => Promise.all([saves.flush(), formSaves.flush()]);
 
@@ -108,31 +100,24 @@ export function useEditForm(formId: string) {
   const queryClient = useQueryClient();
   const key = formQuery(formId).queryKey;
   const refreshList = useRefreshFormsList();
-  const send = async (body: FormEdit) => {
-    try {
-      const { theme, settings } = await api.patch("/forms/{form_id}", {
-        path: { form_id: formId },
+  const store: FormStore = {
+    read: () => {
+      const form = queryClient.getQueryData(key);
+      return form && { theme: form.theme, settings: form.settings };
+    },
+    write: (_, look) => queryClient.setQueryData(key, (form) => form && { ...form, ...look }),
+    save: async (id, body) => {
+      const saved = await api.patch("/forms/{form_id}", {
+        path: { form_id: id },
         body,
         keepalive: leaving,
       });
-      savedForms.set(formId, { theme, settings });
-      formSaveFailed = false;
       refreshList();
-    } catch (error) {
-      formSaves.discard(formId);
-      queryClient.setQueryData(key, (form) => form && { ...form, ...savedForms.get(formId) });
-      formSaveFailed = true;
-      showError(error);
-    }
+      return saved;
+    },
+    onError: showError,
   };
-  return (edit: FormEdit) => {
-    const form = queryClient.getQueryData(key);
-    if (!form) return;
-    if (!savedForms.has(formId))
-      savedForms.set(formId, { theme: form.theme, settings: form.settings });
-    queryClient.setQueryData(key, mergeJson(form, edit));
-    formSaves.queue(formId, edit, send);
-  };
+  return (edit: FormEdit) => formSaves.edit(store, formId, edit);
 }
 
 /** The workspace shows "Updated"; mark its list stale after any change to the form. */
