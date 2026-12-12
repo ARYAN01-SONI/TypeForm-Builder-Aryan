@@ -1,12 +1,12 @@
 from fastapi import APIRouter
 
 from app.api.deps import CurrentUser
-from app.api.v1 import forms, public, questions, responses
+from app.api.v1 import forms, logic, public, questions, responses
 from app.core.errors import ERROR_RESPONSES
 from app.schemas.user import UserOut
 
 api_router = APIRouter(prefix="/api/v1", responses=ERROR_RESPONSES)
-for module in (forms, questions, responses, public):
+for module in (forms, questions, logic, responses, public):
     api_router.include_router(module.router)
 
 

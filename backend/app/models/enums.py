@@ -19,6 +19,20 @@ class QuestionType(StrEnum):
     RATING = "rating"
 
 
+class LogicOp(StrEnum):
+    """How a logic rule compares the source question's answer with its value."""
+
+    IS = "is"
+    IS_NOT = "is_not"
+    EQ = "eq"
+    NEQ = "neq"
+    LT = "lt"
+    LTE = "lte"
+    GT = "gt"
+    GTE = "gte"
+    ALWAYS = "always"
+
+
 class ResponseStatus(StrEnum):
     IN_PROGRESS = "in_progress"
     COMPLETED = "completed"

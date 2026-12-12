@@ -59,3 +59,22 @@ def test_seeded_theme_and_settings_match_the_schema(session: Session) -> None:
         Theme.model_validate(form.theme)
         FormSettings.model_validate(form.settings)
     assert any(form.theme for form in forms)
+
+
+def test_seeded_feedback_follows_its_logic(session: Session) -> None:
+    """Rating ≤ 2 jumps from Q3 to the last question; everyone else ends before it."""
+    seed_if_empty(session, SETTINGS)
+    form = session.scalars(select(Form).where(Form.slug == "feedback")).one()
+    questions = form.active_questions
+    rating, improve = questions[2], questions[-1]
+    unhappy_path = {q.id for q in questions[:3]} | {improve.id}
+    unhappy = 0
+    for response in form.responses:
+        answers = {a.question_id: a for a in response.answers}
+        if (answers[rating.id].value_number or 0) <= 2:
+            unhappy += 1
+            assert improve.id in answers
+            assert set(answers) <= unhappy_path
+        else:
+            assert improve.id not in answers
+    assert 0 < unhappy < len(form.responses)

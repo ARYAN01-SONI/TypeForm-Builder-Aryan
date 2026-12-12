@@ -144,6 +144,27 @@ export interface paths {
     patch: operations["update_question"];
     trace?: never;
   };
+  "/api/v1/forms/{form_id}/logic": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Logic */
+    get: operations["get_logic"];
+    /**
+     * Replace Logic
+     * @description Replace the whole rule set in one transaction.
+     */
+    put: operations["replace_logic"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/forms/{form_id}/responses": {
     parameters: {
       query?: never;
@@ -396,6 +417,11 @@ export interface components {
        * @description Active questions, in order.
        */
       questions: components["schemas"]["QuestionOut"][];
+      /**
+       * Logic
+       * @description Logic rules, each question's in order.
+       */
+      logic: components["schemas"]["LogicRuleOut"][];
     };
     /** FormListItem */
     FormListItem: {
@@ -460,6 +486,48 @@ export interface components {
       title?: string | null;
       theme?: components["schemas"]["Theme"] | null;
       settings?: components["schemas"]["FormSettings"] | null;
+    };
+    /**
+     * LogicOp
+     * @description How a logic rule compares the source question's answer with its value.
+     * @enum {string}
+     */
+    LogicOp: "is" | "is_not" | "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "always";
+    /** LogicRuleIn */
+    LogicRuleIn: {
+      /**
+       * Question Id
+       * @description The source question.
+       */
+      question_id: string;
+      op: components["schemas"]["LogicOp"];
+      /** Value */
+      value?: string | number | boolean | null;
+      /**
+       * Target Question Id
+       * @description A later question, or null for End (the thank-you screen).
+       */
+      target_question_id: string | null;
+    };
+    /** LogicRuleOut */
+    LogicRuleOut: {
+      /** Id */
+      id: string;
+      /** Question Id */
+      question_id: string;
+      op: components["schemas"]["LogicOp"];
+      /** Value */
+      value: string | number | boolean | null;
+      /** Target Question Id */
+      target_question_id: string | null;
+    };
+    /** LogicUpdate */
+    LogicUpdate: {
+      /**
+       * Rules
+       * @description The form's whole rule set. Each question's rules are tried in array order.
+       */
+      rules: components["schemas"]["LogicRuleIn"][];
     };
     /** NumberSummary */
     NumberSummary: {
@@ -549,6 +617,8 @@ export interface components {
       settings: components["schemas"]["FormSettings"];
       /** Questions */
       questions: components["schemas"]["QuestionOut"][];
+      /** Logic */
+      logic: components["schemas"]["LogicRuleOut"][];
     };
     /** PublishResult */
     PublishResult: {
@@ -1467,6 +1537,108 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["QuestionOut"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_logic: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        form_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LogicRuleOut"][];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  replace_logic: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        form_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LogicUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LogicRuleOut"][];
         };
       };
       /** @description Not found */

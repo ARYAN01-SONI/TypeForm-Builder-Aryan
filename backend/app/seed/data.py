@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from random import Random
 from typing import Any
 
+from app.models import LogicOp
 from app.models import QuestionType as T
 
 Gen = Callable[[Random], Any]
@@ -26,6 +27,16 @@ class SeedQuestion:
 
 
 @dataclass(frozen=True)
+class SeedRule:
+    """IF question[source] `op` `value` THEN jump to question[target], or End when None."""
+
+    source: int
+    op: LogicOp
+    target: int | None
+    value: float | None = None
+
+
+@dataclass(frozen=True)
 class SeedForm:
     title: str
     slug: str
@@ -34,6 +45,7 @@ class SeedForm:
     questions: tuple[SeedQuestion, ...]
     settings: dict[str, Any] = field(default_factory=dict)
     theme: dict[str, Any] = field(default_factory=dict)
+    logic: tuple[SeedRule, ...] = ()
 
 
 FIRST_NAMES = (
@@ -71,6 +83,14 @@ FEEDBACK_COMMENTS = (
     "A Slack integration for new responses would be amazing.",
     "Pricing is fair for what we get.",
     "Please let us reorder choices with drag and drop too.",
+)  # fmt: skip
+
+
+IMPROVEMENTS = (
+    "The builder felt slow with more than twenty questions.",
+    "I couldn't find how to change the colours of my form.",
+    "Our respondents on mobile kept losing their answers.",
+    "Pricing for small teams is too steep.",
 )  # fmt: skip
 
 
@@ -130,7 +150,7 @@ CUSTOMER_FEEDBACK = SeedForm(
     settings={
         "welcome_screen": {
             "title": "Help us build a better Formflow",
-            "description": "Eight quick questions, about two minutes.",
+            "description": "A few quick questions, about two minutes.",
             "button_label": "Start",
         },
         "thank_you_screen": {
@@ -192,6 +212,17 @@ CUSTOMER_FEEDBACK = SeedForm(
             description="Ideas, bugs, praise: we read every answer.",
             answer=_maybe(0.6, lambda rng: rng.choice(FEEDBACK_COMMENTS)),
         ),
+        # Only reached by logic: a rating of 1 or 2 jumps here, everyone else ends before it.
+        SeedQuestion(
+            T.LONG_TEXT,
+            "Sorry to hear that. What's the one thing we should fix first?",
+            required=True,
+            answer=lambda rng: rng.choice(IMPROVEMENTS),
+        ),
+    ),
+    logic=(
+        SeedRule(source=2, op=LogicOp.LTE, value=2, target=8),
+        SeedRule(source=7, op=LogicOp.ALWAYS, target=None),
     ),
 )
 

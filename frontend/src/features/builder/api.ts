@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { api } from "@/lib/api/client";
 import { formQuery, formsQuery } from "@/lib/api/forms";
 import { showError } from "@/lib/notify";
-import type { QuestionCreate, QuestionOut } from "@/types/api";
+import type { LogicRule, QuestionCreate, QuestionOut } from "@/types/api";
 import { createAutosave, type QuestionStore, type SaveStatus } from "./autosave";
 import { createFormAutosave, type FormEdit, type FormStore } from "./form-autosave";
 import {
@@ -15,12 +15,17 @@ import {
   removeQuestion,
   type QuestionEdit,
 } from "./questions";
+import { createSaveQueue } from "./save-queue";
 import { useBuilderStore } from "./store";
 
 const SAVE_DELAY = 600;
 
-/** The top bar's status covers both queues: question edits and form (theme/settings) edits. */
-const statuses: Record<"questions" | "form", SaveStatus> = { questions: "saved", form: "saved" };
+/** The top bar's status covers every queue: questions, form (theme/settings) and logic edits. */
+const statuses: Record<"questions" | "form" | "logic", SaveStatus> = {
+  questions: "saved",
+  form: "saved",
+  logic: "saved",
+};
 const report = (source: keyof typeof statuses) => (status: SaveStatus) => {
   statuses[source] = status;
   const all = Object.values(statuses);
@@ -33,7 +38,22 @@ const saves = createAutosave({ delay: SAVE_DELAY, onStatus: report("questions") 
 
 const formSaves = createFormAutosave({ delay: SAVE_DELAY, onStatus: report("form") });
 
-const flushAll = () => Promise.all([saves.flush(), formSaves.flush()]);
+const flushAll = () => Promise.all([saves.flush(), formSaves.flush(), logicSaves.flush()]);
+
+/** The Workflow tab's rules: saved whole, debounced, like question edits (only the latest counts). */
+const logicSaves = createSaveQueue<LogicRule[]>({
+  delay: SAVE_DELAY,
+  merge: (_, latest) => latest,
+  // Runs after each save settles, so it sees that save's result.
+  onBusyChange: () => reportLogic(),
+});
+/** Forms whose last logic save failed; a later successful save clears it. */
+const logicFailed = new Set<string>();
+const reportLogic = () =>
+  report("logic")(logicSaves.busy ? "saving" : logicFailed.size ? "failed" : "saved");
+
+/** The last rule set the server has, per form, to roll back to if a save fails. */
+const savedLogic = new Map<string, LogicRule[]>();
 
 /** Set while the tab is closing, so the last saves are sent with `keepalive`. */
 let leaving = false;
@@ -42,7 +62,7 @@ let leaving = false;
 export function useFlushOnLeave() {
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (!saves.busy && !formSaves.busy) return;
+      if (!saves.busy && !formSaves.busy && !logicSaves.busy) return;
       leaving = true;
       void flushAll();
       // If the person stays on the page after all, later saves are ordinary requests again.
@@ -72,8 +92,10 @@ function useQuestionsCache(formId: string) {
 
 /** Applies an edit at once and autosaves it (debounced, merged per question). */
 export function useEditQuestion(formId: string) {
+  const queryClient = useQueryClient();
   const questions = useQuestionsCache(formId);
   const refreshList = useRefreshFormsList();
+  const syncLogic = useSyncLogic(formId);
   const store: QuestionStore = {
     read: (id) => questions.get().find((q) => q.id === id),
     write: (id, question) => questions.set((qs) => qs.map((q) => (q.id === id ? question : q))),
@@ -84,6 +106,20 @@ export function useEditQuestion(formId: string) {
         keepalive: leaving,
       });
       refreshList();
+      // Only a removed choice can break a rule; reload the rules only if one used it.
+      const kept = new Set(saved.options.map((o) => o.id));
+      const logic = queryClient.getQueryData(formQuery(formId).queryKey)?.logic ?? [];
+      if (
+        logic.some(
+          (r) =>
+            r.question_id === id &&
+            r.op !== "always" &&
+            typeof r.value === "string" &&
+            !kept.has(r.value),
+        )
+      ) {
+        syncLogic("A rule can't use a choice that was removed.");
+      }
       return saved;
     },
     onError: showError,
@@ -118,6 +154,68 @@ export function useEditForm(formId: string) {
     onError: showError,
   };
   return (edit: FormEdit) => formSaves.edit(store, formId, edit);
+}
+
+/** Applies a new rule set at once and autosaves it; a failed save restores the last saved set. */
+export function useEditLogic(formId: string) {
+  const queryClient = useQueryClient();
+  const key = formQuery(formId).queryKey;
+  const setLogic = (logic: LogicRule[]) =>
+    queryClient.setQueryData(key, (form) => form && { ...form, logic });
+  return (logic: LogicRule[]) => {
+    const current = queryClient.getQueryData(key)?.logic;
+    if (!current) return;
+    if (!savedLogic.has(formId)) savedLogic.set(formId, current);
+    setLogic(logic);
+    logicSaves.queue(formId, logic, async (rules) => {
+      try {
+        await api.put("/forms/{form_id}/logic", {
+          path: { form_id: formId },
+          body: {
+            rules: rules.map(({ question_id, op, value, target_question_id }) => ({
+              question_id,
+              op,
+              value,
+              target_question_id,
+            })),
+          },
+          keepalive: leaving,
+        });
+        savedLogic.set(formId, rules);
+        logicFailed.delete(formId);
+      } catch (error) {
+        logicSaves.discard(formId);
+        setLogic(savedLogic.get(formId) ?? []);
+        logicFailed.add(formId);
+        showError(error);
+      }
+    });
+  };
+}
+
+/**
+ * Reorders and deletes also delete the logic rules they break (on the server, in the same
+ * transaction). Reloads the rules when the form has any, and says why some went away.
+ */
+function useSyncLogic(formId: string) {
+  const queryClient = useQueryClient();
+  const key = formQuery(formId).queryKey;
+  return (reason: string) => {
+    const before = queryClient.getQueryData(key)?.logic.length;
+    if (!before) return;
+    api
+      .get("/forms/{form_id}/logic", { path: { form_id: formId } })
+      .then((logic) => {
+        savedLogic.set(formId, logic);
+        queryClient.setQueryData(key, (form) => form && { ...form, logic });
+        const removed = before - logic.length;
+        if (removed > 0) {
+          const count = removed === 1 ? "1 logic rule was" : `${removed} logic rules were`;
+          toast.info(`${count} removed`, { description: reason });
+        }
+      })
+      .catch(showError);
+  };
 }
 
 /** The workspace shows "Updated"; mark its list stale after any change to the form. */
@@ -158,6 +256,7 @@ export const copyOf = (q: QuestionOut, position: number): QuestionCreate => ({
 export function useDeleteQuestion(formId: string) {
   const questions = useQuestionsCache(formId);
   const refreshList = useRefreshFormsList();
+  const syncLogic = useSyncLogic(formId);
   return useMutation({
     mutationFn: (question: QuestionOut) => {
       saves.discard(question.id);
@@ -170,7 +269,10 @@ export function useDeleteQuestion(formId: string) {
       questions.set((qs) => removeQuestion(qs, question.id));
       return { index };
     },
-    onSuccess: refreshList,
+    onSuccess: () => {
+      refreshList();
+      syncLogic("A rule can't jump from or to a deleted question.");
+    },
     onError: (error, question, context) => {
       questions.set((qs) => insertAt(qs, question, context?.index ?? qs.length));
       showError(error);
@@ -182,13 +284,17 @@ export function useDeleteQuestion(formId: string) {
 export function useReorderQuestions(formId: string) {
   const questions = useQuestionsCache(formId);
   const refreshList = useRefreshFormsList();
+  const syncLogic = useSyncLogic(formId);
   const { mutate } = useMutation({
     mutationFn: (ids: string[]) =>
       api.put("/forms/{form_id}/questions/order", {
         path: { form_id: formId },
         body: { question_ids: ids },
       }),
-    onSuccess: refreshList,
+    onSuccess: () => {
+      refreshList();
+      syncLogic("Logic can only jump forward, to a later question.");
+    },
   });
 
   return (activeId: string, overId: string) => {

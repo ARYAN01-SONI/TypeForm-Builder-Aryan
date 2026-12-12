@@ -29,3 +29,6 @@ export type FormUpdate = Schemas["FormUpdate"];
 export type Theme = Schemas["Theme"];
 export type WelcomeScreenText = Schemas["WelcomeScreen"];
 export type ThankYouScreenText = Schemas["ThankYouScreen"];
+export type LogicRule = Schemas["LogicRuleOut"];
+export type LogicRuleIn = Schemas["LogicRuleIn"];
+export type LogicOp = Schemas["LogicOp"];

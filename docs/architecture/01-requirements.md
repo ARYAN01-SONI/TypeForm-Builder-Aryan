@@ -65,9 +65,9 @@ Scope key: **MUST** = core feature · **PH** = placeholder ("Coming soon") is en
 - [ ] Authentication simplified: one default, already-logged-in creator
 
 ### Bonus — BONUS (only after all MUST items are done)
-- [ ] Logic jumps / conditional branching
+- [x] Logic jumps / conditional branching (basic, forward-only: [ADR-0009](adr/0009-forward-only-logic-jumps.md))
 - [x] Custom themes (colors, fonts, background color; background images not built)
-- [ ] Export responses as CSV
+- [x] Export responses as CSV
 - [ ] Partial-response tracking / completion rate
 - [ ] File-upload question type
 - [ ] Dark mode

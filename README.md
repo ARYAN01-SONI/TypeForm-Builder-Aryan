@@ -76,7 +76,7 @@ Other ports: `make dev API_PORT=8010 WEB_PORT=3010`, with `CORS_ORIGINS` / `PUBL
 | http://localhost:8000/docs | Swagger UI: you can run the whole flow from here |
 | http://localhost:8000/health | Liveness check |
 
-On the first start of an empty database (no users yet) the backend seeds demo data, because `SEED_ON_STARTUP=true` in `backend/.env`. Seeded slugs: `feedback` (Customer Feedback Survey, 25 responses), `devsummt` (Event Registration, 15 responses, with the "Lavender" theme and a custom thank-you screen) and `ideasbox` ("Product Ideas", a draft). The API serves published forms at `/api/v1/public/forms/{slug}` and returns 404 for the draft. Open http://localhost:3000/to/feedback to fill one in.
+On the first start of an empty database (no users yet) the backend seeds demo data, because `SEED_ON_STARTUP=true` in `backend/.env`. Seeded slugs: `feedback` (Customer Feedback Survey, 25 responses; a rating of 1–2 jumps to a follow-up question), `devsummt` (Event Registration, 15 responses, with the "Lavender" theme and a custom thank-you screen) and `ideasbox` ("Product Ideas", a draft). The API serves published forms at `/api/v1/public/forms/{slug}` and returns 404 for the draft. Open http://localhost:3000/to/feedback to fill one in.
 
 ### Everyday commands
 
@@ -96,22 +96,24 @@ Per app: in `backend/`, `uv run pytest`, `uv run python -m app.seed.run [--reset
 2. **Build the form** on the Create tab, laid out like Typeform's builder:
    - **Left:** the questions, numbered and colour-coded by type. Click to select, drag to reorder (or focus an item, press Space and use the arrow keys). **+ Add** opens the question types, grouped as in Typeform; the new question goes after the selected one. Each item's **⋯** menu duplicates or deletes it.
    - **Centre:** a live preview on the respondent theme. Click the title or description to edit it in place. For multiple choice and dropdown, edit the choices in place: Enter adds the next choice, Backspace in an empty choice removes it.
-   - **Right:** the Required switch and the type's own settings (max characters, min/max number, rating steps and shape, multiple selection, alphabetical order). Logic is "Coming soon".
+   - **Right:** the Required switch and the type's own settings (max characters, min/max number, rating steps and shape, multiple selection, alphabetical order), and how many logic rules start at the question, with **Edit logic**. Questions with logic show a branch icon in the list.
    - **Design** (top bar) opens the theme panel in place of the settings: pick one of 8 preset themes (including a dark one), or set each colour (background, questions, answers, buttons, button text) with a picker or a hex code and choose a font (Inter, Montserrat, Lora, Nunito, JetBrains Mono). The canvas updates as you go, a warning appears when text falls below WCAG AA contrast, and **Reset to default** clears the theme.
    - **Endings › Thank you screen** shows the thank-you screen on the canvas: edit its title, description and button text in place, and set the button's link on the right. Empty fields fall back to the defaults.
    - Edits show at once and save automatically about 0.6 s after you stop typing (the top bar says *Saving…* / *Saved*). If a save fails, that question goes back to its saved state and a toast explains why. The form title in the top bar is editable too.
-3. **Publish** from the top bar (or the Share tab) to get the public link `{PUBLIC_BASE_URL}/to/{slug}`, shown in a dialog with Copy and Open. Unsaved edits are saved first. Publishing needs at least one question. Unpublishing makes the link show "This form is not available"; republishing restores the same link.
-4. **Open the link and fill it in** (`/to/{slug}`, no login), one animated question at a time, after the welcome screen if the form has one:
+3. **Add logic** on the Workflow tab (`/forms/{id}/workflow`): each question lists its rules as sentences, e.g. *If Q3 Overall, how satisfied… is less than or equal to 2 → jump to Q9*. **Add rule**, then pick the condition (is / is not for choices and yes/no, =, <, ≤, >, ≥ for numbers and ratings, or Always), the value and where to jump: a later question or End (the thank-you screen). Rules are checked in order and the first match wins; otherwise the respondent goes to the next question. Changes save automatically. Jumps only go forward, so reordering or deleting questions removes the rules that would break, with a toast that says so.
+4. **Publish** from the top bar (or the Share tab) to get the public link `{PUBLIC_BASE_URL}/to/{slug}`, shown in a dialog with Copy and Open. Unsaved edits are saved first. Publishing needs at least one question. Unpublishing makes the link show "This form is not available"; republishing restores the same link.
+5. **Open the link and fill it in** (`/to/{slug}`, no login), one animated question at a time, after the welcome screen if the form has one:
    - **Enter** or **OK** continues (**Shift+Enter** adds a line break in long text); **↑ / ↓**, the bottom-right arrows, a scroll of the mouse wheel or trackpad, or a swipe go back and forward (in a text field, ↑ / ↓ once the caret is at the start / end).
    - **A/B/C…** pick choices, **Y/N** answers yes/no, **1–9 / 0** rate. A single choice, yes/no, rating or dropdown pick moves on by itself after a short pause.
    - Answers are checked as you go: a required question can't be skipped, and a bad email or out-of-range number shows a message. The bar at the top shows how many are answered.
+   - With logic, the flow jumps as the rules say, going back retraces the questions you saw, and the bar counts the questions on your path. Required questions that logic skipped don't block submitting, and only the answers on your path are saved.
    - The last question's button reads **Submit**. The thank-you screen follows; if the server rejects an answer, the flow jumps back to that question with its message, and on a network error a toast appears and your answers stay.
-5. **View results** on the Results tab (`/forms/{id}/results`); the header shows the response count.
+6. **View results** on the Results tab (`/forms/{id}/results`); the header shows the response count.
    - **Summary:** the response count and average time to complete, then one card per question with "X out of Y people answered": bars with count and % for choices, a split bar for yes/no, the average and a per-score distribution for ratings, average/min/max for numbers, and the latest answers for text and email (with "See all N responses"). Deleted questions and options that still have answers are marked "(deleted)".
    - **Responses:** a table, newest first, 20 per page, one column per question (sticky header and first column; scroll sideways for more). Click a row to open the full response in a side drawer; step through the page with its arrows, ↑/↓ or k/j. **Delete response** removes it (after a confirmation) and updates the counts everywhere. **Download CSV** exports every response (`GET /forms/{id}/responses/export.csv`, UTF-8 with a BOM for Excel, formula-like text escaped).
    - A form with no responses yet shows a short message with a link to the Share tab.
 
-Workflow (logic) and Connect (integrations) are "Coming soon" placeholders, as the assignment allows.
+Connect (integrations) is a "Coming soon" placeholder, as the assignment allows.
 
 ## Project status
 
@@ -131,9 +133,9 @@ Phases 3 and 4 were built in parallel. Phase 4 was ready first, so it merged fir
 
 ### Where things stand
 
-- **Requirements:** all must-have items in [01-requirements](docs/architecture/01-requirements.md) are met. The placeholders the assignment allows show "Coming soon": logic jumps, integrations, team sharing, payment and file upload.
-- **Bonus:** CSV export; custom themes (colours and font, with an editable thank-you screen).
-- **Tests:** 119 backend (pytest) and 68 frontend (Vitest). Ruff, mypy (strict), ESLint and `tsc` all pass, and CI runs on every pull request.
+- **Requirements:** all must-have items in [01-requirements](docs/architecture/01-requirements.md) are met. The placeholders the assignment allows show "Coming soon": integrations, team sharing, payment and file upload.
+- **Bonus:** CSV export; custom themes (colours and font, with an editable thank-you screen); logic jumps (basic branching, [ADR-0009](docs/architecture/adr/0009-forward-only-logic-jumps.md)).
+- **Tests:** 154 backend (pytest) and 98 frontend (Vitest). Ruff, mypy (strict), ESLint and `tsc` all pass, and CI runs on every pull request.
 - **Performance:** query counts per request stay the same from 25 to 525 responses (no N+1 queries). The respondent page is about 313 KB of gzipped JS, with builder and results code kept out of it; a themed form downloads only its own font.
 
 ### Remaining before submission

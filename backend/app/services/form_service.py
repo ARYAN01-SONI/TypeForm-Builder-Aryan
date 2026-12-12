@@ -7,13 +7,14 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.errors import Conflict, NotFound
-from app.core.ids import new_slug
+from app.core.ids import new_id, new_slug
 from app.core.time import utcnow
 from app.db.session import transaction
 from app.models import (
     DEFAULT_FORM_TITLE,
     Form,
     FormStatus,
+    LogicRule,
     Question,
     QuestionOption,
     User,
@@ -93,8 +94,30 @@ class FormService:
             self.session.delete(form)  # ON DELETE CASCADE removes everything below it
 
     def duplicate(self, form_id: str) -> Form:
-        """Deep-copy active questions and options with new IDs. Responses are not copied."""
+        """Deep-copy active questions, options and logic with new IDs. Responses aren't copied."""
         source = self.get(form_id)
+        ids: dict[str, str] = {}  # source question / option ID → the copy's ID
+
+        def copy_id(source_id: str) -> str:
+            ids[source_id] = new_id()
+            return ids[source_id]
+
+        questions = [
+            Question(
+                id=copy_id(q.id),
+                position=position,
+                type=q.type,
+                title=q.title,
+                description=q.description,
+                required=q.required,
+                properties=dict(q.properties),
+                options=[
+                    QuestionOption(id=copy_id(o.id), position=i, label=o.label)
+                    for i, o in enumerate(q.active_options)
+                ],
+            )
+            for position, q in enumerate(source.active_questions)
+        ]
         copy = Form(
             owner_id=self.owner.id,
             title=f"{COPY_PREFIX}{source.title}"[:FORM_TITLE_MAX],
@@ -102,20 +125,17 @@ class FormService:
             status=FormStatus.DRAFT,
             theme=dict(source.theme),
             settings=dict(source.settings),
-            questions=[
-                Question(
-                    position=position,
-                    type=q.type,
-                    title=q.title,
-                    description=q.description,
-                    required=q.required,
-                    properties=dict(q.properties),
-                    options=[
-                        QuestionOption(position=i, label=o.label)
-                        for i, o in enumerate(q.active_options)
-                    ],
+            questions=questions,
+            logic_rules=[
+                LogicRule(
+                    question_id=ids[r.question_id],
+                    position=r.position,
+                    op=r.op,
+                    # A choice rule's value is an option ID.
+                    value=ids.get(r.value, r.value) if isinstance(r.value, str) else r.value,
+                    target_question_id=r.target_question_id and ids[r.target_question_id],
                 )
-                for position, q in enumerate(source.active_questions)
+                for r in source.logic_rules
             ],
         )
         with transaction(self.session):
