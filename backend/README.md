@@ -32,7 +32,7 @@ uv run uvicorn app.main:app --reload --port 8000
 
 ### Environment variables
 
-`app/core/config.py` (`Settings`) reads these from the environment or `.env`. Names are case-insensitive.
+`app/core/config.py` (`Settings`) reads these from the environment or `.env`. Names are case-insensitive. `.env.example` lists all eight; it differs from the code defaults only in `SEED_ON_STARTUP`.
 
 | Variable                | Meaning                                                                                            | Default in `config.py`  | In `.env.example`                          |
 | ----------------------- | -------------------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------ |
@@ -40,10 +40,10 @@ uv run uvicorn app.main:app --reload --port 8000
 | `CORS_ORIGINS`          | Comma-separated frontend origins allowed by CORS                                                   | `http://localhost:3000` | same                                       |
 | `PUBLIC_BASE_URL`       | Frontend base URL, used to build share links `{PUBLIC_BASE_URL}/to/{slug}` (trailing `/` stripped) | `http://localhost:3000` | same                                       |
 | `SEED_ON_STARTUP`       | Seed demo data on startup if the database has no users                                             | `false`                 | `true`                                     |
-| `MAX_REQUEST_BYTES`     | Request body limit, enforced by `RequestGuard` (413 above it)                                      | `1000000`               | not listed                                 |
-| `APP_NAME`              | Title in the OpenAPI schema                                                                        | `Formflow API`          | not listed                                 |
-| `DEFAULT_CREATOR_NAME`  | Name of the single creator account                                                                 | `Alex Morgan`           | not listed                                 |
-| `DEFAULT_CREATOR_EMAIL` | Email that identifies that account                                                                 | `creator@formflow.dev`  | not listed                                 |
+| `MAX_REQUEST_BYTES`     | Request body limit, enforced by `RequestGuard` (413 above it)                                      | `1000000`               | same                                       |
+| `APP_NAME`              | Title in the OpenAPI schema                                                                        | `Formflow API`          | same                                       |
+| `DEFAULT_CREATOR_NAME`  | Name of the single creator account                                                                 | `Alex Morgan`           | same                                       |
+| `DEFAULT_CREATOR_EMAIL` | Email that identifies that account                                                                 | `creator@formflow.dev`  | same                                       |
 
 ### Everyday commands
 

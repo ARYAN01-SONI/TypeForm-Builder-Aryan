@@ -31,13 +31,19 @@ SQLite is a file. Most free container hosts have an **ephemeral** disk: every re
 | `DATABASE_URL` | `sqlite:///./app.db` (local) · `sqlite:////data/app.db` (prod) | DB file location |
 | `CORS_ORIGINS` | `http://localhost:3000,https://<app>.vercel.app` | Allowed frontend origins |
 | `PUBLIC_BASE_URL` | `https://<app>.vercel.app` | Used to build share links (`{base}/to/{slug}`) |
-| `SEED_ON_STARTUP` | `true` | Seed when the DB is empty |
+| `SEED_ON_STARTUP` | `true` | Seed when the DB has no users (the code default is `false`) |
+| `MAX_REQUEST_BYTES` | `1000000` | Request-body limit; larger requests get a 413 |
+| `APP_NAME` | `Formflow API` | Title in the OpenAPI schema |
+| `DEFAULT_CREATOR_NAME` | `Alex Morgan` | Name of the single creator account |
+| `DEFAULT_CREATOR_EMAIL` | `creator@formflow.dev` | Email that identifies that account |
 
 ### Frontend (`frontend/.env.example`)
 | Variable | Example | Purpose |
 |----------|---------|---------|
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8000/api/v1` | Backend base URL |
-| `NEXT_PUBLIC_APP_URL` | `http://localhost:3000` | Canonical URL for OG tags and share links |
+| `NEXT_PUBLIC_APP_URL` | `http://localhost:3000` | Canonical URL, used only as `metadataBase` for OG/Twitter tags |
+
+Share links are not built by the frontend. The backend returns `public_url` (built from its `PUBLIC_BASE_URL`) on every form, so set `PUBLIC_BASE_URL` to the Vercel URL. `NEXT_PUBLIC_*` values are inlined at build time, so redeploy after changing them.
 
 ## Backend container
 - Base image `python:3.12-slim`; install with `uv sync --frozen --no-dev`.
