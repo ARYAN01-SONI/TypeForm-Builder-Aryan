@@ -129,3 +129,12 @@ def test_publish_and_unpublish(client: TestClient) -> None:
     publish(client, form_id)
     assert get_form(client, form_id)["slug"] == slug
     assert get_form(client, form_id)["published_at"] == published_at
+
+
+def test_unpublished_form_is_404_for_respondents(client: TestClient) -> None:
+    form_id = create_form(client, TEXT)
+    slug = publish(client, form_id)
+    question_id = get_form(client, form_id)["questions"][0]["id"]
+    client.post(f"{API}/forms/{form_id}/unpublish")
+    assert client.get(f"{API}/public/forms/{slug}").status_code == 404
+    assert submit(client, slug, {question_id: "late"}).status_code == 404
