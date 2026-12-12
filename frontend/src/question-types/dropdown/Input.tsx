@@ -9,7 +9,10 @@ import { AnswerField } from "../shared/text-field";
 import type { InputProps } from "../types";
 import type { DropdownProperties } from "./schema";
 
-/** Type-to-filter combobox: the list opens below the field, arrows move, Enter picks. */
+/**
+ * Type-to-filter combobox. The list opens on typing, ↓ or the chevron (not on focus).
+ * Enter picks only an option the respondent typed or arrowed to; otherwise it submits.
+ */
 export function DropdownInput({
   question,
   value,
@@ -20,9 +23,10 @@ export function DropdownInput({
 }: InputProps<string[], DropdownProperties>) {
   const live = mode === "live";
   const listId = useId();
+  const errorId = useId();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useState(-1); // -1: nothing highlighted yet
 
   const options = useMemo(
     () =>
@@ -35,9 +39,14 @@ export function DropdownInput({
   const needle = query.trim().toLowerCase();
   const matches = options.filter((o) => o.label.toLowerCase().includes(needle));
 
-  const pick = (id: string) => {
+  const close = () => {
     setOpen(false);
     setQuery("");
+    setActive(-1);
+  };
+
+  const pick = (id: string) => {
+    close();
     onChange([id], { submit: true });
   };
 
@@ -50,13 +59,16 @@ export function DropdownInput({
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) return;
     const handlers: Record<string, () => void> = {
-      ArrowDown: () => (open ? move(1) : setOpen(true)),
+      ArrowDown: () => {
+        setOpen(true);
+        move(1);
+      },
       ArrowUp: () => move(-1),
-      Escape: () => setOpen(false),
+      Escape: close,
       Enter: () => {
-        const match = matches[active];
-        if (open && match) pick(match.id);
-        else onSubmit();
+        const match = open ? matches[active] : undefined;
+        if (match) pick(match.id);
+        else onSubmit(); // validates the current value
       },
     };
     const handler = handlers[event.key];
@@ -76,13 +88,13 @@ export function DropdownInput({
           aria-controls={listId}
           aria-activedescendant={open && matches[active] ? `${listId}-${active}` : undefined}
           aria-invalid={Boolean(error)}
+          aria-describedby={error ? errorId : undefined}
           value={open ? query : (selected?.label ?? "")}
           placeholder="Type or select an option"
           readOnly={!live}
           tabIndex={live ? 0 : -1}
           autoFocus={live}
-          onFocus={() => live && setOpen(true)}
-          onBlur={() => setOpen(false)}
+          onBlur={close}
           onChange={(e) => {
             setQuery(e.target.value);
             setActive(0);
@@ -107,7 +119,7 @@ export function DropdownInput({
             aria-label={open ? "Hide options" : "Show options"}
             tabIndex={-1}
             onMouseDown={(e) => e.preventDefault()}
-            onClick={() => live && setOpen(!open)}
+            onClick={() => live && (open ? close() : setOpen(true))}
             className="rounded p-1 hover:bg-answer/10"
           >
             <ChevronDown className={cn("size-6 transition-transform", open && "rotate-180")} />
@@ -138,7 +150,7 @@ export function DropdownInput({
           {matches.length === 0 && <p className="py-2 text-answer/70">No suggestions found</p>}
         </div>
       ) : (
-        <SubmitRow interactive={live} onSubmit={onSubmit} error={error} />
+        <SubmitRow interactive={live} onSubmit={onSubmit} error={error} errorId={errorId} />
       )}
     </div>
   );
