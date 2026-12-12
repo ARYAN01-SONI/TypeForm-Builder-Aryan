@@ -2,7 +2,7 @@
 
 A full-stack clone of Typeform's core experience. Creators build forms with a drag-and-drop builder and publish them as a shareable link. Respondents answer one question at a time in a full-screen, keyboard-friendly flow. Creators then see every response and per-question statistics.
 
-> **Status:** All four phases are done ([plan](docs/architecture/10-implementation-plan.md)): the complete backend API with validation, seed data and tests; the workspace; a Typeform-style builder with inline editing, drag-and-drop, autosave and publishing; the animated one-question-at-a-time respondent flow; and results with a summary, a responses table, a response drawer and CSV export.
+> **Status (13 Dec 2026):** feature-complete. All four phases are merged into `main`, and the final QA pass judged it release-ready, with every must-have requirement met. Deployment is still to do; see [Project status](#project-status).
 
 ## Tech stack
 
@@ -98,7 +98,7 @@ Per app: in `backend/`, `uv run pytest`, `uv run python -m app.seed.run [--reset
    - **Centre:** a live preview on the respondent theme. Click the title or description to edit it in place. For multiple choice and dropdown, edit the choices in place: Enter adds the next choice, Backspace in an empty choice removes it.
    - **Right:** the Required switch and the type's own settings (max characters, min/max number, rating steps and shape, multiple selection, alphabetical order). Logic, design and the thank-you screen are "Coming soon".
    - Edits show at once and save automatically about 0.6 s after you stop typing (the top bar says *Saving…* / *Saved*). If a save fails, that question goes back to its saved state and a toast explains why. The form title in the top bar is editable too.
-3. **Publish** from the top bar (or the Share tab) to get the public link `{PUBLIC_BASE_URL}/to/{slug}`, shown in a dialog with Copy and Open. Unsaved edits are saved first. Publishing needs at least one question. Unpublishing makes the link return 404; republishing restores the same link.
+3. **Publish** from the top bar (or the Share tab) to get the public link `{PUBLIC_BASE_URL}/to/{slug}`, shown in a dialog with Copy and Open. Unsaved edits are saved first. Publishing needs at least one question. Unpublishing makes the link show "This form is not available"; republishing restores the same link.
 4. **Open the link and fill it in** (`/to/{slug}`, no login), one animated question at a time, after the welcome screen if the form has one:
    - **Enter** or **OK** continues (**Shift+Enter** adds a line break in long text); **↑ / ↓**, the bottom-right arrows, a scroll of the mouse wheel or trackpad, or a swipe go back and forward (in a text field, ↑ / ↓ once the caret is at the start / end).
    - **A/B/C…** pick choices, **Y/N** answers yes/no, **1–9 / 0** rate. A single choice, yes/no, rating or dropdown pick moves on by itself after a short pause.
@@ -110,6 +110,36 @@ Per app: in `backend/`, `uv run pytest`, `uv run python -m app.seed.run [--reset
    - A form with no responses yet shows a short message with a link to the Share tab.
 
 Workflow (logic) and Connect (integrations) are "Coming soon" placeholders, as the assignment allows.
+
+## Project status
+
+### Build history
+
+Each phase was built on its own branch by a developer agent, then checked by a separate QA agent. QA ran the automated checks, tested in a real browser, cross-checked numbers with direct SQL and counted queries. Every phase was fixed until QA passed, then squash-merged with green CI.
+
+| PR | Phase | Delivered | QA rounds |
+|----|-------|-----------|-----------|
+| #1 | 0 · Architecture | Design docs, schema, API design, ADRs, repo hygiene | — |
+| #2 | 1 · Foundation | Complete backend API, validation, seed, tests; frontend scaffold and all 8 question inputs; CI | Fail → Pass |
+| #3 | 2 · Workspace + builder | Forms list; 3-pane builder with drag-and-drop, inline editing, autosave with rollback, publish/share | Fail → Fail → Pass |
+| #4 | 4 · Results | Summary metrics and cards, responses table, response drawer, CSV export | Pass → Pass |
+| #5 | 3 · Respondent flow | Animated one-question-at-a-time flow, keyboard/wheel/swipe navigation, thank-you screen | Fail → Pass, plus a full-app release check |
+
+Phases 3 and 4 were built in parallel. Phase 4 was ready first, so it merged first.
+
+### Where things stand
+
+- **Requirements:** all must-have items in [01-requirements](docs/architecture/01-requirements.md) are met. The placeholders the assignment allows show "Coming soon": logic jumps, integrations, team sharing, payment and file upload, theme and thank-you settings.
+- **Bonus:** CSV export.
+- **Tests:** 105 backend (pytest) and 48 frontend (Vitest). Ruff, mypy (strict), ESLint and `tsc` all pass, and CI runs on every pull request.
+- **Performance:** query counts per request stay the same from 25 to 525 responses (no N+1 queries). The respondent page is about 312 KB of gzipped JS, with builder and results code kept out of it.
+
+### Remaining before submission
+
+- [ ] Deploy: frontend to Vercel, backend to Railway or Render with a persistent volume ([doc 08](docs/architecture/08-deployment.md)). The backend Dockerfile hasn't been built yet, because Docker isn't installed on the development machine.
+- [ ] Add the live demo URL to this README.
+- [ ] Make the GitHub repository public.
+- [ ] Tag `v1.0.0` and create a GitHub release.
 
 ## Known limitations
 
