@@ -97,7 +97,7 @@ Per app: in `backend/`, `uv run pytest`, `uv run python -m app.seed.run [--reset
    - Edits show at once and save automatically about 0.6 s after you stop typing (the top bar says *Saving…* / *Saved*). If a save fails, that question goes back to its saved state and a toast explains why. The form title in the top bar is editable too.
 3. **Publish** from the top bar (or the Share tab) to get the public link `{PUBLIC_BASE_URL}/to/{slug}`, shown in a dialog with Copy and Open. Unsaved edits are saved first. Publishing needs at least one question. Unpublishing makes the link return 404; republishing restores the same link.
 4. **Open the link and fill it in** (`/to/{slug}`, no login), one animated question at a time, after the welcome screen if the form has one:
-   - **Enter** or **OK** continues (**Shift+Enter** adds a line break in long text); **↑ / ↓** or the bottom-right arrows go back and forward (in a text field, once the caret is at the start / end).
+   - **Enter** or **OK** continues (**Shift+Enter** adds a line break in long text); **↑ / ↓**, the bottom-right arrows, a scroll of the mouse wheel or trackpad, or a swipe go back and forward (in a text field, ↑ / ↓ once the caret is at the start / end).
    - **A/B/C…** pick choices, **Y/N** answers yes/no, **1–9 / 0** rate. A single choice, yes/no, rating or dropdown pick moves on by itself after a short pause.
    - Answers are checked as you go: a required question can't be skipped, and a bad email or out-of-range number shows a message. The bar at the top shows how many are answered.
    - The last question's button reads **Submit**. The thank-you screen follows; if the server rejects an answer, the flow jumps back to that question with its message, and on a network error a toast appears and your answers stay.
@@ -107,6 +107,10 @@ Per app: in `backend/`, `uv run pytest`, `uv run python -m app.seed.run [--reset
    - A form with no responses yet shows a short message with a link to the Share tab.
 
 Workflow (logic) and Connect (integrations) are "Coming soon" placeholders, as the assignment allows.
+
+## Known limitations
+
+- `/to/{slug}` for an unknown or draft form shows the "not available" page with `noindex`, but with HTTP 200: with `cacheComponents` the page streams, so the status is sent before the form lookup finishes.
 
 ## Versions
 

@@ -61,7 +61,8 @@ export interface QuestionTypeDefinition<TValue, TProps> {
 
 ```
 question-types/
-├── registry.ts             # { short_text: shortText, rating: rating, ... }
+├── registry.ts             # { short_text: shortText, rating: rating, ... } (Input, schema…)
+├── creator-registry.ts     # builder/results-only parts (SettingsPanel, Editor), kept out of /to/[slug]
 ├── short-text/  long-text/  email/  number/
 ├── multiple-choice/  dropdown/  yes-no/  rating/
 ```
@@ -88,7 +89,7 @@ Three-column layout, like Typeform:
 
 ## Respondent flow
 
-A small state machine in `features/respondent/useFormFlow.ts`:
+A small state machine: the pure reducer in `features/respondent/flow.ts`, driven by `use-form-flow.ts` (auto-advance timer, submit):
 
 ```
 welcome? → question[0] → … → question[n-1] → submitting → thank-you
