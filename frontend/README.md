@@ -212,6 +212,13 @@ stateDiagram-v2
 - **422 mapping:** `useFormFlow` posts `toAnswers(state)` plus `started_at`. On a 422, `failed` copies each `details[].message` to its `question_id` and jumps back to the first invalid question. Any other error shows a toast and keeps the answers.
 - **Theme:** `FormFlow` puts `themeStyle(form.theme)` on its `<main>`, so the welcome, question and thank-you screens all inherit the colours and font (see [Custom themes](#custom-themes-and-the-design-panel)). The thank-you screen is the shared `EndingScreen` with `settings.thank_you_screen`, falling back to `ENDING_DEFAULTS` for empty fields.
 
+### Logic jumps
+
+- **Evaluator:** `lib/logic.ts` (shared by the builder and the respondent bundle) has `CONDITIONS` (ops per type), `ruleMatches`, `nextIndex` (first matching rule's target, the next question, or `null` for End) and `computePath`. It mirrors the backend's `services/logic_service.py`, and `lib/logic.test.ts` uses the same cases as `tests/unit/test_logic_path.py`. Rules come with the form, so navigation needs no request.
+- **Workflow editor:** `features/builder/components/logic-editor.tsx`. One card per question; each rule is a sentence plus selects for condition, value (options, Yes/No, 1..steps, or a number) and a forward-only target or End. It warns about rules after an Always rule. The rule set autosaves whole with a debounced `PUT /forms/{id}/logic`, on its own queue with its own failed state, and rolls back on error. After a reorder, delete or removed choice that a rule used, the builder reloads the rules and toasts what was removed.
+- **Respondent navigation:** `flow.ts` keeps `history`, the questions visited. Next asks `nextIndex` (End submits), Back pops `history`, and changing an earlier answer re-routes from there. Only answers on the path are submitted.
+- **Progress:** answered ÷ (visited + the rest of the path the current answers lead to), so the bar and "x of n" shrink or grow as answers change the route.
+
 ### Custom themes and the Design panel
 
 - **Theme → CSS variables** (`lib/theme.ts`, tested): `themeStyle(theme)` maps the five colour keys to `--form-bg`, `--form-question`, `--form-answer`, `--form-button`, `--form-button-text` and the font to `font-family`, skipping unset (`null`) keys so the `:root` defaults in `globals.css` apply. `fullTheme()` fills in `DEFAULT_THEME`; a test checks those defaults match `globals.css`. The respondent `<main>`, the builder canvas and each preset card all use it, so they can't differ.
@@ -287,7 +294,7 @@ Do the backend half first (see [backend/README.md](../backend/README.md#the-ques
 Vitest (`vitest.config.mts`) runs `src/**/*.test.ts` in Node with the `@/` alias. `src/test-setup.ts` stubs `next/font/google`, which only works inside the Next.js compiler. The tests cover pure logic, which is where the tricky behaviour lives; there are no DOM or component tests.
 
 ```bash
-npm test                          # 12 files, 68 tests, well under two seconds
+npm test                          # 13 files, 98 tests, well under two seconds
 npx vitest run src/features/builder
 ```
 
@@ -340,8 +347,8 @@ npx vitest run src/features/builder
 
 **How does the builder preview stay exactly like the themed form?** The canvas applies the same `themeStyle` to its container and renders the same `QuestionScreen` / `EndingScreen` components, and the Design panel's edits update the cached form at once, so the preview changes as you drag a colour picker while the save is debounced.
 
+**How do the client and server agree on the path?** `lib/logic.ts` is a line-for-line port of the backend's `compute_path`, and both test suites run the same hand-copied cases. The server still has the final say: it recomputes the path on submit, and a 422 the client can't place on its path shows "This form has changed".
+
+**Why does Back use a history instead of index − 1?** After a jump, the previous question by position may be one the respondent never saw. The history stack retraces exactly the questions they visited.
+
 **Why `queueMicrotask` for TanStack's notify scheduler?** The default timer lets a keystroke land before the re-render. Microtasks re-render first, so focus moves to a new choice before more typing arrives.
-
-## Planned / in progress
-
-- **Logic jumps:** a rule editor on the Workflow tab (`GET/PUT /forms/{id}/logic`) and path-based navigation in the respondent flow.

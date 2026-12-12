@@ -135,7 +135,7 @@ Phases 3 and 4 were built in parallel. Phase 4 was ready first, so it merged fir
 
 - **Requirements:** all must-have items in [01-requirements](docs/architecture/01-requirements.md) are met. The placeholders the assignment allows show "Coming soon": integrations, team sharing, payment and file upload.
 - **Bonus:** CSV export; custom themes (colours and font, with an editable thank-you screen); logic jumps (basic branching, [ADR-0009](docs/architecture/adr/0009-forward-only-logic-jumps.md)).
-- **Tests:** TESTCOUNT (Vitest). Ruff, mypy (strict), ESLint and `tsc` all pass, and CI runs on every pull request.
+- **Tests:** 154 backend (pytest) and 98 frontend (Vitest). Ruff, mypy (strict), ESLint and `tsc` all pass, and CI runs on every pull request.
 - **Performance:** query counts per request stay the same from 25 to 525 responses (no N+1 queries). The respondent page is about 313 KB of gzipped JS, with builder and results code kept out of it; a themed form downloads only its own font.
 
 ### Remaining before submission

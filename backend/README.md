@@ -303,6 +303,13 @@ Shared bases keep the types small: `TextHandlerBase` (`_text.py`) is used by sho
 - **`accent_color`:** the workspace list reads the theme's button colour in the same grouped query with `func.json_extract(Form.theme, "$.button_color")` (SQLite JSON1), so it costs no extra query and no JSON parsing in Python.
 - The seed writes `theme` / `settings` directly; `test_seeded_theme_and_settings_match_the_schema` checks them against the models.
 
+### Logic jumps
+
+- **Table:** `logic_rules` (migration 0002): `form_id`, source `question_id`, `position` among the source's rules, `op` (CHECK), `value` JSON (option ID, boolean or number), `target_question_id` (null = End). Indexed on `(form_id, question_id, position)` and `(target_question_id)`.
+- **Endpoints:** `GET /forms/{id}/logic` and `PUT /forms/{id}/logic`, which validates the whole set (source and target in the form, target later than source, op allowed for the type, option belongs to the question, value type, ratings 1..steps) and swaps it in one transaction. `GET /forms/{id}` and the public form include the rules as `logic`.
+- **Path-aware submit:** `ResponseService.submit` validates every answer, then `compute_path` walks from the first question taking the first matching rule (or the next question). Required is enforced only on the path; answers off the path are dropped, even invalid ones.
+- **Clean-up:** `prune_logic(form)` runs inside reorder, question delete (hard or soft) and options edits, and deletes rules whose question, target or option is gone or whose jump now points backwards.
+
 ### Transactions
 
 `get_db` gives each request one session. Services wrap every write in `transaction(session)` from `db/session.py`: it commits on success and rolls back on any exception. Unlike `with session.begin():`, it also works when the session has already started a transaction by reading, which SQLAlchemy does automatically. Multi-row changes are therefore all-or-nothing: a submit with all its answers, a duplicate with all questions and options, a reorder, a question insert that shifts later positions. The session factory uses `expire_on_commit=False`, so objects can still be read after the commit to build the response.
@@ -343,7 +350,7 @@ Shared bases keep the types small: `TextHandlerBase` (`_text.py`) is used by sho
 ## Testing
 
 ```bash
-uv run pytest                       # 119 tests, under 3 s
+uv run pytest                       # 154 tests, under 3 s
 uv run pytest tests/unit -k rating  # one area
 ```
 
@@ -392,8 +399,8 @@ uv run pytest tests/unit -k rating  # one area
 
 **Why is the theme JSON and not columns?** It is only ever read and written whole, never filtered or aggregated, and most keys are unset for most forms. Typed Pydantic models give the same validation and a typed OpenAPI contract without a migration; a `PATCH` merges key by key, with `null` clearing a key ([ADR-0008](../docs/architecture/adr/0008-typed-theme-json.md)).
 
+**Why forward-only logic jumps?** A target must come after its source, so the path can never loop and needs no cycle detection; the walk always ends ([ADR-0009](../docs/architecture/adr/0009-forward-only-logic-jumps.md)).
+
+**How do the client and server agree on the path?** The same small pure function exists on both sides (`compute_path` here, `computePath` in the frontend's `lib/logic.ts`), tested with the same hand-copied cases. The server recomputes the path on submit, so a stale or tampered client can't skip a required question on the path.
+
 **How would you add authentication?** Replace `get_current_user` in `api/deps.py`. Every creator route already depends on it and every query is scoped by `owner_id`, so nothing else changes.
-
-## Planned / in progress
-
-- **Logic jumps:** a `logic_rules` table (migration 0002) and `GET/PUT /forms/{id}/logic`, used for path-based navigation in the respondent flow.
