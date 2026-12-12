@@ -17,6 +17,6 @@ Basic branching is a bonus requirement: send respondents to different questions 
 - ✅ A tampered or stale client can't skip a required question that is on the path, and can't store answers to questions the logic skipped.
 - ✅ Respondents get no extra requests: the rules come with the public form.
 - ✅ Easy to explain: one table, one walk, one sentence per rule.
-- ➖ The evaluator exists twice (Python and TypeScript). Mitigated by keeping both small and sharing the test cases.
+- ➖ The evaluator exists twice (Python and TypeScript). Mitigated by keeping both small; the two test suites (`tests/unit/test_logic_path.py`, `src/lib/logic.test.ts`) are hand-mirrored copies of the same cases, so a change to one must be copied to the other.
 - ➖ No AND/OR conditions, no backward jumps, no variables or scoring. A reorder can silently delete rules; the builder reloads them and shows a toast when that happens.
 - ➖ Whole-set replace changes rule IDs on each save. Nothing refers to rule IDs, so this is acceptable.
