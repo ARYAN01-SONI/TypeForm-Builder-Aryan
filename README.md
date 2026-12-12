@@ -1,8 +1,49 @@
-# Formflow: a Typeform-style form builder
+<div align="center">
 
-A full-stack clone of Typeform's core experience. Creators build forms with a drag-and-drop builder and publish them as a shareable link. Respondents answer one question at a time in a full-screen, keyboard-friendly flow. Creators then see every response and per-question statistics.
+<img src="docs/assets/logo.svg" alt="Formflow logo" width="96" height="96" />
 
-> **Status (13 Dec 2026):** feature-complete. All four phases are merged into `main`, and the final QA pass judged it release-ready, with every must-have requirement met. Deployment is still to do; see [Project status](#project-status).
+# Formflow
+
+**Forms people actually enjoy finishing.**<br/>
+A full-stack, Typeform-style form builder: a drag-and-drop builder, one-question-at-a-time conversational forms, and instant results.
+
+[![CI](https://github.com/ARYAN01-SONI/TypeForm-Builder-Aryan/actions/workflows/ci-backend.yml/badge.svg)](https://github.com/ARYAN01-SONI/TypeForm-Builder-Aryan/actions)
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.168-009688?logo=fastapi&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-3-003B57?logo=sqlite&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-154%20backend%20%C2%B7%2098%20frontend-success)
+
+[How it works](#-how-it-works) · [How it's designed](#-how-its-designed) · [Features](#-features) · [Quick start](#setup-and-running) · [Docs](#documentation)
+
+</div>
+
+---
+
+## 🎬 How it works
+
+A walkthrough from the user's side: build a form, publish it, fill it in, and read the results.
+
+https://github.com/user-attachments/assets/82578519-84e5-45c8-b72f-46f4f111e228
+
+## 🎨 How it's designed
+
+The UI/UX thinking: calm, one-thing-at-a-time screens, lightweight components, and honest feedback.
+
+https://github.com/user-attachments/assets/7fefc1a4-5d1d-47cf-9f17-faece81861f0
+
+## ✨ Features
+
+| | |
+|---|---|
+| **🧱 Builder** | Eight question types, drag-and-drop reordering, editing in place, a live desktop/mobile preview, and autosave with rollback |
+| **💬 Conversational forms** | One animated question at a time; keyboard, scroll-wheel and swipe navigation; validation; progress bar |
+| **🔀 Logic jumps** | "If the answer is … jump to …" rules that only jump forward, checked on both the client and the server |
+| **🎨 Themes** | Eight presets plus your own colours and fonts, a contrast warning, and an editable thank-you screen |
+| **📊 Results** | Summary metrics, per-question charts, a responses table with a detail drawer, and CSV export |
+| **⚡ Fast and accessible** | Lean bundles, no N+1 queries, keyboard-first, ARIA, and 44 px touch targets |
+
+> **Status:** feature-complete and QA-verified. Every must-have requirement is met, plus the bonus features: logic jumps, custom themes and CSV export. See [Project status](#project-status).
 
 ## Tech stack
 
@@ -140,13 +181,14 @@ Phases 3 and 4 were built in parallel. Phase 4 was ready first, so it merged fir
 
 ### Remaining before submission
 
-- [ ] Deploy: frontend to Vercel, backend to Railway or Render with a persistent volume ([doc 08](docs/architecture/08-deployment.md)). The backend Dockerfile hasn't been built yet, because Docker isn't installed on the development machine.
+- [ ] Deploy on free tiers: the frontend on **Vercel (Hobby)** and the backend on **Render (free web service)**. The free backend has no persistent disk and sleeps when idle, so the demo database is re-seeded on each restart (see [Known limitations](#known-limitations)).
 - [ ] Add the live demo URL to this README.
 - [ ] Make the GitHub repository public.
 - [ ] Tag `v1.0.0` and create a GitHub release.
 
 ## Known limitations
 
+- **Free hosting:** the hosted demo's backend has no persistent disk, so data entered there resets to the seeded demo forms whenever it restarts or sleeps. The first request after idling takes about 30–60 s while it wakes. Running locally keeps all data.
 - `/to/{slug}` for an unknown or draft form shows the "not available" page with `noindex`, but with HTTP 200: with `cacheComponents` the page streams, so the status is sent before the form lookup finishes.
 
 ## Versions

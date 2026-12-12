@@ -13,6 +13,9 @@ Thumbs.db
 # --- Assignment brief (professor's document; not part of the public repo) ---
 Deleverables/
 
+# --- Raw video sources (the README embeds uploaded copies) ---
+video/
+
 # --- Frontend (Next.js) ---
 node_modules/
 .next/
