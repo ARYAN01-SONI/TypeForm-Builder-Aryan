@@ -2,7 +2,7 @@
 
 A full-stack clone of Typeform's core experience. Creators build forms with a drag-and-drop builder and publish them as a shareable link. Respondents answer one question at a time in a full-screen, keyboard-friendly flow. Creators then see every response and per-question statistics.
 
-> **Status:** Phase 1 (foundation) is done. The backend is complete: every API endpoint, validation, seed data and tests. The frontend has the design system, typed API client, question-type registry (all 8 answer inputs) and route skeletons. The builder, respondent flow and results screens arrive in Phases 2–4 ([plan](docs/architecture/10-implementation-plan.md)).
+> **Status:** Phases 1 (foundation) and 2 (workspace + form builder) are done. The backend is complete: every API endpoint, validation, seed data and tests. The frontend has the workspace (forms list and form CRUD) and a Typeform-style builder with inline editing, drag-and-drop, autosave and publishing. The respondent flow and results screens arrive in Phases 3–4 ([plan](docs/architecture/10-implementation-plan.md)).
 
 ## Tech stack
 
@@ -37,10 +37,13 @@ A full-stack clone of Typeform's core experience. Creators build forms with a dr
 ├── frontend/                 Next.js app (deployed to Vercel)
 │   └── src/
 │       ├── app/              routes only: (creator) workspace + form tabs, (public) /to/[slug]
-│       ├── question-types/   registry: one folder per type (Input, Zod schema, formatting)
+│       ├── features/         one folder per screen; features don't import each other
+│       │   ├── workspace/    forms list, create / rename / duplicate / delete
+│       │   └── builder/      form top bar, 3-pane builder, autosave queue, Zustand store, share
+│       ├── question-types/   registry: one folder per type (Input, SettingsPanel, Zod schema, formatting)
 │       ├── components/ui/    design-system primitives on Radix (button, dialog, select…)
 │       ├── components/common/ app pieces: Logo, EmptyState, ComingSoon, ConfirmDialog
-│       ├── lib/api/          typed fetch client, ApiError, TanStack Query keys
+│       ├── lib/api/          typed fetch client, ApiError, query keys, shared form queries
 │       ├── styles/           Tailwind entry + design tokens (CSS variables)
 │       └── types/            api.generated.ts (generated, never edited) + friendly aliases
 ├── docs/architecture/        design docs and ADRs: schema, API, decisions
@@ -84,9 +87,13 @@ Per app: in `backend/`, `uv run pytest`, `uv run python -m app.seed.run [--reset
 
 ## Using the app
 
-1. **Create a form** in the workspace. *(Phase 2 UI; available now via `POST /api/v1/forms` in Swagger)*
-2. **Add questions** of 8 types: short text, long text, email, number, multiple choice, dropdown, yes/no and rating. Edit them inline, mark them required, and drag to reorder. *(Phase 2)*
-3. **Publish** to get the public link `{PUBLIC_BASE_URL}/to/{slug}`. Unpublishing makes the link return 404; republishing restores the same link. *(API ready; UI in Phase 2)*
+1. **Manage forms** in the workspace (`/workspace`): every form with its status, response count and last update. **Create a new form** opens it in the builder. Each row's **⋯** menu renames, duplicates, opens results, copies the public link (published forms) or deletes (after a confirmation).
+2. **Build the form** on the Create tab, laid out like Typeform's builder:
+   - **Left:** the questions, numbered and colour-coded by type. Click to select, drag to reorder (or focus an item, press Space and use the arrow keys). **+ Add** opens the question types, grouped as in Typeform; the new question goes after the selected one. Each item's **⋯** menu duplicates or deletes it.
+   - **Centre:** a live preview on the respondent theme. Click the title or description to edit it in place. For multiple choice and dropdown, edit the choices in place: Enter adds the next choice, Backspace in an empty choice removes it.
+   - **Right:** the Required switch and the type's own settings (max characters, min/max number, rating steps and shape, multiple selection, alphabetical order). Logic, design and the thank-you screen are "Coming soon".
+   - Edits show at once and save automatically about 0.6 s after you stop typing (the top bar says *Saving…* / *Saved*). If a save fails, that question goes back to its saved state and a toast explains why. The form title in the top bar is editable too.
+3. **Publish** from the top bar (or the Share tab) to get the public link `{PUBLIC_BASE_URL}/to/{slug}`, shown in a dialog with Copy and Open. Unsaved edits are saved first. Publishing needs at least one question. Unpublishing makes the link return 404; republishing restores the same link.
 4. **Open the link and fill it in** one question at a time: Enter / OK to continue, A/B/C to pick choices, Y/N, number keys for ratings. *(Phase 3; the inputs already exist in `frontend/src/question-types/`)*
 5. **View results**: per-question summary (counts, averages, distributions) and every individual response. *(API ready: `/forms/{id}/summary`, `/forms/{id}/responses`; UI in Phase 4)*
 
@@ -114,8 +121,8 @@ Exact installed versions, from `uv.lock` / `uv pip list` and `package-lock.json`
 | Sonner | 2.0.8 | | | |
 | lucide-react | 1.91.0 | | | |
 | clsx · tailwind-merge | 2.1.1 · 3.7.3 | | | |
-| Zustand | not installed yet (builder store, Phase 2) | | httpx (test client) | 0.29.0 |
-| dnd-kit | not installed yet (reordering, Phase 2) | | | |
+| Zustand | 5.1.0 | | httpx (test client) | 0.29.0 |
+| dnd-kit (core · sortable · utilities) | 6.3.1 · 10.0.0 · 3.2.2 | | | |
 | Framer Motion | not installed yet (transitions, Phase 3) | | | |
 
 ## Documentation

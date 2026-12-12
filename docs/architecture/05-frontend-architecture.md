@@ -81,7 +81,7 @@ Three-column layout, like Typeform:
 ```
 
 - **Live preview = the real component.** The canvas renders the same `QuestionScreen` the respondent sees, so the preview can't drift from the real thing. Titles and descriptions are edited inline on the canvas (`contentEditable` text).
-- **State:** a Zustand store holds the form, the selected question and the dirty fields. Edits update the store instantly. A debounced (≈600 ms) TanStack mutation then autosaves through the API, rolls back on error, and shows a toast.
+- **State:** the form lives in the TanStack Query cache; a small Zustand store holds UI state (selected question, saving status). Edits update the cache instantly. A save queue then sends one debounced (≈600 ms) PATCH per question with only the changed fields, in order per question. On error it restores that question from the server and shows a toast. Pending saves are flushed before leaving the builder or publishing.
 - **Reorder:** dnd-kit `SortableContext` on the sidebar. On drop, the store reorders optimistically and sends one `PUT .../questions/order`.
 - **Add question:** a modal type picker grouped like Typeform's (Text · Choice · Rating · Contact info), plus "Coming soon" tiles for payment and file upload.
 - **Publish:** a button in the top bar; on success, a toast and a share dialog with a copy-link button.
