@@ -240,7 +240,9 @@ function Slide({
       className="absolute inset-0 overflow-y-auto outline-none"
     >
       {/* A fixed top, not centred, so an error or an open list never shifts the question. */}
-      <div className="px-6 pt-[max(5rem,28dvh)] pb-28 sm:px-10">{children({ live, titleId })}</div>
+      <div className="@container px-6 pt-[max(5rem,28dvh)] pb-28 sm:px-10">
+        {children({ live, titleId })}
+      </div>
     </m.section>
   );
 }
