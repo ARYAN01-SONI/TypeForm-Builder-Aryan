@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export interface SummaryBar {
+interface SummaryBar {
   key: string;
   label: ReactNode;
   count: number;

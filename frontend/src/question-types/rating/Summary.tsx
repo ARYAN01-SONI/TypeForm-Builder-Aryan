@@ -2,7 +2,7 @@ import type { RatingSummary } from "@/types/api";
 import { SummaryBars } from "../shared/summary-bars";
 import type { SummaryProps } from "../types";
 import { ratingBars } from "./distribution";
-import { SHAPES } from "./Input";
+import { SHAPES } from "./schema";
 
 export function RatingSummaryView({ summary }: SummaryProps<RatingSummary>) {
   const Icon = SHAPES[summary.shape];
