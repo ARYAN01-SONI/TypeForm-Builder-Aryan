@@ -140,7 +140,7 @@ export function DropdownInput({
           role="listbox"
           // Keep focus in the field while clicking an option.
           onMouseDown={(e) => e.preventDefault()}
-          className="mt-3 flex max-h-72 flex-col gap-1.5 overflow-y-auto pr-1"
+          className="mt-3 flex max-h-72 flex-col gap-1.5 overflow-y-auto overscroll-contain pr-1"
         >
           {matches.map((option, index) => (
             <ChoiceOption

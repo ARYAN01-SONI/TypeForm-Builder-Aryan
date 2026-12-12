@@ -141,6 +141,7 @@ export function FormFlow({ form }: { form: PublicForm }) {
               key={status === "done" ? "done" : (question?.id ?? "welcome")}
               direction={direction}
               ready={!state.moving}
+              error={question && state.errors[question.id]}
               onArrived={() => dispatch({ type: "arrived" })}
             >
               {({ live, titleId }) =>
@@ -202,11 +203,14 @@ export function FormFlow({ form }: { form: PublicForm }) {
 function Slide({
   direction,
   ready,
+  error,
   onArrived,
   children,
 }: {
   direction: number;
   ready: boolean;
+  /** A new error refocuses the field (clicking OK leaves focus on a button that goes away). */
+  error?: string;
   onArrived: () => void;
   children: (screen: { live: boolean; titleId: string }) => ReactNode;
 }) {
@@ -223,7 +227,7 @@ function Slide({
     return () => clearTimeout(timer);
   }, [ready]);
 
-  // Once live, focus the answer field, or the screen itself so shortcuts and Enter work.
+  // Once live (or on an error), focus the answer field, or the screen so shortcuts and Enter work.
   useEffect(() => {
     const screen = ref.current;
     if (!live || !screen || screen.contains(document.activeElement)) return;
@@ -231,7 +235,7 @@ function Slide({
       "input:not([readonly]), textarea:not([readonly])",
     );
     (field ?? screen).focus({ preventScroll: true });
-  }, [live]);
+  }, [live, error]);
 
   return (
     <m.section
@@ -264,12 +268,17 @@ function caretAtEdge(target: HTMLElement, up: boolean) {
   return up ? end === 0 : start === value.length;
 }
 
-/** Whether a wheel/swipe should scroll something (a long answer, the open list) instead. */
+/**
+ * Whether a wheel/swipe belongs to something else: an open dropdown, an overflowing list or text
+ * field (even at its end), or the screen itself until its edge.
+ */
 function canScroll(target: EventTarget | null, delta: number, root: Element | null) {
+  if (root?.querySelector('[role="combobox"][aria-expanded="true"]')) return true;
   for (let el = target as Element | null; el && el !== root; el = el.parentElement) {
-    if (!/auto|scroll/.test(getComputedStyle(el).overflowY)) continue;
-    const room = delta > 0 ? el.scrollHeight - el.clientHeight - el.scrollTop : el.scrollTop;
-    if (room > 1) return true;
+    const overflow = el.scrollHeight - el.clientHeight;
+    if (overflow < 1 || !/auto|scroll/.test(getComputedStyle(el).overflowY)) continue;
+    if (el.matches('[role="listbox"], textarea')) return true;
+    if ((delta > 0 ? overflow - el.scrollTop : el.scrollTop) > 1) return true;
   }
   return false;
 }
