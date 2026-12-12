@@ -60,7 +60,8 @@ class QuestionService:
         question = self.get(form, question_id)
         fields = data.model_fields_set
         properties = (
-            self._parse_properties(question.type, data.properties)
+            # Merge, so autosave can send only the changed keys.
+            self._parse_properties(question.type, {**question.properties, **data.properties})
             if data.properties is not None
             else None
         )

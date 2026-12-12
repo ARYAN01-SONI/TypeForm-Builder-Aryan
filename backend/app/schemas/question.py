@@ -52,7 +52,9 @@ class QuestionUpdate(RequestSchema):
     title: str | None = Field(default=None, max_length=TITLE_MAX)
     description: str | None = Field(default=None, max_length=DESCRIPTION_MAX)
     required: StrictBool | None = None
-    properties: dict[str, Any] | None = None
+    properties: dict[str, Any] | None = Field(
+        default=None, description="Merged into the current properties (send only changed keys)."
+    )
     options: list[OptionIn] | None = Field(
         default=None,
         min_length=1,

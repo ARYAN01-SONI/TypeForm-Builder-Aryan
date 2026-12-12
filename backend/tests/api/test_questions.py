@@ -171,3 +171,13 @@ def test_removing_answered_option_soft_deletes_it(client: TestClient) -> None:
 def test_question_bodies_are_strict(client: TestClient, body: dict[str, object]) -> None:
     form_id = create_form(client)
     assert client.post(f"{API}/forms/{form_id}/questions", json=body).status_code == 422
+
+
+def test_patch_merges_properties(client: TestClient) -> None:
+    form_id = create_form(client, {"type": "rating", "properties": {"steps": 10, "shape": "heart"}})
+    qid = get_form(client, form_id)["questions"][0]["id"]
+    url = f"{API}/forms/{form_id}/questions/{qid}"
+    assert client.patch(url, json={"properties": {"steps": 7}}).json()["properties"] == {
+        "steps": 7,
+        "shape": "heart",
+    }

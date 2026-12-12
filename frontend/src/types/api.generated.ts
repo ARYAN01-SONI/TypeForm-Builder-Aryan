@@ -616,7 +616,10 @@ export interface components {
       description?: string | null;
       /** Required */
       required?: boolean | null;
-      /** Properties */
+      /**
+       * Properties
+       * @description Merged into the current properties (send only changed keys).
+       */
       properties?: {
         [key: string]: unknown;
       } | null;

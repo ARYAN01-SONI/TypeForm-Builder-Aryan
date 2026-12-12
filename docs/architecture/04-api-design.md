@@ -54,6 +54,8 @@ The current user is always the seeded creator (no auth header). Every lookup is 
 
 **Why per-question endpoints rather than saving the whole form document?** Smaller payloads for autosave, no lost updates between fields, and a cleaner REST design to defend. Reorder is a separate `PUT` because it is one atomic operation on the collection.
 
+**Properties** in a question `PATCH` are merged into the current ones, so autosave can send only the keys that changed (e.g. `{"properties": {"steps": 7}}` keeps `shape`). The merged result is validated against the type's properties model.
+
 **Options** are sent inside the question `PATCH` as an ordered array. Items with an `id` are updated; items without one are created; existing options that are missing from the array are deleted (soft-deleted if they have answers).
 
 ### Results

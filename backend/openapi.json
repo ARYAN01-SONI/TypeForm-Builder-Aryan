@@ -2163,7 +2163,8 @@
                 "type": "null"
               }
             ],
-            "title": "Properties"
+            "title": "Properties",
+            "description": "Merged into the current properties (send only changed keys)."
           },
           "options": {
             "anyOf": [
