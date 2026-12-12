@@ -98,7 +98,7 @@ A small state machine: the pure reducer in `features/respondent/flow.ts`, driven
 
 ```
 welcome? → question[0] → … → question[n-1] → submitting → thank-you
-                ↑ back (↑ / Shift+Enter)  ↓ next (Enter / ↓ / OK button)
+                ↑ back (↑ / wheel up / swipe down)  ↓ next (Enter / OK button / ↓ / wheel down / swipe up)
 ```
 
 | Concern | Implementation |

@@ -42,7 +42,8 @@ A full-stack clone of Typeform's core experience. Creators build forms with a dr
 │       │   ├── builder/      form top bar, 3-pane builder, autosave queue, Zustand store, share
 │       │   ├── results/      Summary and Responses tabs, responses table, response drawer
 │       │   └── respondent/   /to/[slug] flow: state machine, animated screens, keyboard, submit
-│       ├── question-types/   registry: one folder per type (Input, SettingsPanel, SummaryView, Zod schema, formatting)
+│       ├── question-types/   registry: one folder per type (Input, SettingsPanel, SummaryView, Zod schema, formatting);
+│       │                     registry.ts for every screen, creator-registry.ts for builder/results-only parts
 │       ├── components/ui/    design-system primitives on Radix (button, dialog, select…)
 │       ├── components/common/ app pieces: Logo, EmptyState, ComingSoon, ConfirmDialog, TypeBadge, QuestionScreen
 │       ├── lib/api/          typed fetch client, ApiError, query keys, shared form queries
@@ -66,6 +67,8 @@ A full-stack clone of Typeform's core experience. Creators build forms with a dr
 make install   # uv sync + npm ci; creates backend/.env and frontend/.env.local from the examples
 make dev       # migrates the DB, then runs the API on :8000 and the web app on :3000
 ```
+
+Other ports: `make dev API_PORT=8010 WEB_PORT=3010`, with `CORS_ORIGINS` / `PUBLIC_BASE_URL` in `backend/.env` and `NEXT_PUBLIC_API_URL` / `NEXT_PUBLIC_APP_URL` in `frontend/.env.local` pointing at the same ports.
 
 | URL | What |
 |-----|------|
