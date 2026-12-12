@@ -8,7 +8,7 @@ import { useHotkeys } from "../shared/use-hotkeys";
 import type { InputProps } from "../types";
 import type { RatingProperties, RatingShape } from "./schema";
 
-const SHAPES: Record<RatingShape, typeof Star> = {
+export const SHAPES: Record<RatingShape, typeof Star> = {
   star: Star,
   heart: Heart,
   thumb: ThumbsUp,

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { answer, messages } from "./validation";
-import type { Question } from "../types";
+import type { AnswerContext, Question } from "../types";
 
 /** Option IDs must belong to the question; single-select allows exactly one. */
 export function choiceSchema(q: Question<unknown>, multiple: boolean) {
@@ -12,7 +12,7 @@ export function choiceSchema(q: Question<unknown>, multiple: boolean) {
   return answer(q.required, selection);
 }
 
-export function formatChoices(value: string[], q: Question<unknown>) {
+export function formatChoices(value: string[], q: AnswerContext<unknown>) {
   const labels = new Map(q.options.map((o) => [o.id, o.label]));
   return value.map((id) => labels.get(id) ?? "(deleted option)").join(", ");
 }
