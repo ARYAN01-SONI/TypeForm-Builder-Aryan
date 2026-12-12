@@ -9,6 +9,7 @@ from app.db.types import UTCDateTime
 from app.models.enums import FormStatus, sql_in
 
 if TYPE_CHECKING:
+    from app.models.logic import LogicRule
     from app.models.question import Question
     from app.models.response import Response
 
@@ -46,6 +47,9 @@ class Form(UUIDPrimaryKey, Timestamps, Base):
         order_by="Question.position",
         cascade="all, delete-orphan",
         passive_deletes=True,
+    )
+    logic_rules: Mapped[list["LogicRule"]] = relationship(
+        order_by="LogicRule.position", cascade="all, delete-orphan", passive_deletes=True
     )
     responses: Mapped[list["Response"]] = relationship(
         back_populates="form", cascade="all, delete-orphan", passive_deletes=True
