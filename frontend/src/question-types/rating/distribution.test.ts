@@ -21,6 +21,12 @@ describe("percentOf", () => {
     expect(percentOf(2, 3)).toBe(66.7);
     expect(percentOf(0, 0)).toBe(0);
   });
+
+  it("never shows 0% for some answers or 100% for not all of them", () => {
+    expect(percentOf(1, 10_000)).toBe(0.1);
+    expect(percentOf(9_999, 10_000)).toBe(99.9);
+    expect(percentOf(4, 4)).toBe(100);
+  });
 });
 
 describe("ratingBars", () => {
