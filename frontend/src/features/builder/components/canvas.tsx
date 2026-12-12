@@ -20,7 +20,7 @@ export function Canvas({
 }) {
   const { Input, Editor } = getQuestionType(question.type);
   return (
-    <div className="flex min-h-full items-center px-10 py-16 xl:px-20">
+    <div className="flex min-h-full items-center px-6 py-12 @lg:px-12 @3xl:px-20">
       <div className="mx-auto flex w-full max-w-2xl gap-3 text-question">
         <span className="mt-1.5 flex h-6 shrink-0 items-center gap-1 text-base text-answer">
           {number}

@@ -57,10 +57,10 @@ export function InlineText({
         suppressContentEditableWarning
         onInput={(e) => onChange((e.currentTarget.textContent ?? "").slice(0, maxLength))}
         onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
-        // Empty, it fills the line so the placeholder is clickable.
+        // Inline, so the suffix follows the text; empty, it fills the line to stay clickable.
         className={cn(
-          "inline-block min-h-[1lh] max-w-full break-words whitespace-pre-wrap outline-none",
-          !value && "w-full",
+          "break-words whitespace-pre-wrap outline-none",
+          value ? "inline" : "inline-block min-h-[1lh] w-full",
         )}
       />
       {value && suffix}
