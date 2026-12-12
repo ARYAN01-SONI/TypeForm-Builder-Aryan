@@ -1,12 +1,9 @@
 import { TextCursorInput } from "lucide-react";
-import type { TextSummary } from "@/types/api";
-import { TextSummaryView } from "../shared/text-summary";
 import type { QuestionTypeDefinition } from "../types";
 import { ShortTextInput } from "./Input";
 import { schema, type ShortTextProperties } from "./schema";
-import { ShortTextSettings } from "./Settings";
 
-export const shortText: QuestionTypeDefinition<string, ShortTextProperties, TextSummary> = {
+export const shortText: QuestionTypeDefinition<string, ShortTextProperties> = {
   type: "short_text",
   label: "Short Text",
   icon: TextCursorInput,
@@ -15,6 +12,4 @@ export const shortText: QuestionTypeDefinition<string, ShortTextProperties, Text
   Input: ShortTextInput,
   schema,
   formatAnswer: (value) => value,
-  SettingsPanel: ShortTextSettings,
-  SummaryView: TextSummaryView,
 };

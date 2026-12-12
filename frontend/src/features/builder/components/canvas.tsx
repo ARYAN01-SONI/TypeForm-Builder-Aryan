@@ -1,6 +1,7 @@
 "use client";
 
 import { QuestionScreen } from "@/components/common/question-screen";
+import { getCreatorParts } from "@/question-types/creator-registry";
 import { getQuestionType } from "@/question-types/registry";
 import type { QuestionOut } from "@/types/api";
 import type { QuestionEdit } from "../questions";
@@ -18,7 +19,8 @@ export function Canvas({
   number: number;
   onEdit: (edit: QuestionEdit | ((question: QuestionOut) => QuestionEdit)) => void;
 }) {
-  const { Input, Editor } = getQuestionType(question.type);
+  const { Input } = getQuestionType(question.type);
+  const { Editor } = getCreatorParts(question.type);
   return (
     <div className="flex min-h-full items-center px-6 py-12 @lg:px-12 @3xl:px-20">
       <QuestionScreen
