@@ -39,10 +39,11 @@ A full-stack clone of Typeform's core experience. Creators build forms with a dr
 │       ├── app/              routes only: (creator) workspace + form tabs, (public) /to/[slug]
 │       ├── features/         one folder per screen; features don't import each other
 │       │   ├── workspace/    forms list, create / rename / duplicate / delete
-│       │   └── builder/      form top bar, 3-pane builder, autosave queue, Zustand store, share
-│       ├── question-types/   registry: one folder per type (Input, SettingsPanel, Zod schema, formatting)
+│       │   ├── builder/      form top bar, 3-pane builder, autosave queue, Zustand store, share
+│       │   └── results/      Summary and Responses tabs, responses table, response drawer
+│       ├── question-types/   registry: one folder per type (Input, SettingsPanel, SummaryView, Zod schema, formatting)
 │       ├── components/ui/    design-system primitives on Radix (button, dialog, select…)
-│       ├── components/common/ app pieces: Logo, EmptyState, ComingSoon, ConfirmDialog
+│       ├── components/common/ app pieces: Logo, EmptyState, ComingSoon, ConfirmDialog, TypeBadge
 │       ├── lib/api/          typed fetch client, ApiError, query keys, shared form queries
 │       ├── styles/           Tailwind entry + design tokens (CSS variables)
 │       └── types/            api.generated.ts (generated, never edited) + friendly aliases
@@ -95,7 +96,10 @@ Per app: in `backend/`, `uv run pytest`, `uv run python -m app.seed.run [--reset
    - Edits show at once and save automatically about 0.6 s after you stop typing (the top bar says *Saving…* / *Saved*). If a save fails, that question goes back to its saved state and a toast explains why. The form title in the top bar is editable too.
 3. **Publish** from the top bar (or the Share tab) to get the public link `{PUBLIC_BASE_URL}/to/{slug}`, shown in a dialog with Copy and Open. Unsaved edits are saved first. Publishing needs at least one question. Unpublishing makes the link return 404; republishing restores the same link.
 4. **Open the link and fill it in** one question at a time: Enter / OK to continue, A/B/C to pick choices, Y/N, number keys for ratings. *(Phase 3; the inputs already exist in `frontend/src/question-types/`)*
-5. **View results**: per-question summary (counts, averages, distributions) and every individual response. *(API ready: `/forms/{id}/summary`, `/forms/{id}/responses`; UI in Phase 4)*
+5. **View results** on the Results tab (`/forms/{id}/results`); the header shows the response count.
+   - **Summary:** one card per question with "X out of Y people answered": bars with count and % for choices, a split bar for yes/no, the average and a per-score distribution for ratings, average/min/max for numbers, and the latest answers for text and email. Deleted questions and options that still have answers are marked "(deleted)".
+   - **Responses:** a table, newest first, 20 per page, one column per question (sticky header and first column; scroll sideways for more). Click a row to open the full response in a side drawer, where **Delete response** removes it (after a confirmation) and updates the counts everywhere. **Download CSV** exports every response (`GET /forms/{id}/responses/export.csv`).
+   - A form with no responses yet shows a short message with a link to the Share tab.
 
 Workflow (logic) and Connect (integrations) are "Coming soon" placeholders, as the assignment allows.
 
