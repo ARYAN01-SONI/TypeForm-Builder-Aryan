@@ -14,7 +14,7 @@ router = APIRouter(prefix="/forms/{form_id}", tags=["results"])
 def list_responses(
     form: OwnedForm,
     db: DB,
-    page: Annotated[int, Query(ge=1)] = 1,
+    page: Annotated[int, Query(ge=1, le=10_000)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 25,
 ) -> ResponsePage:
     return ResponseService(db).list(form, page, page_size)
