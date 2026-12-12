@@ -19,6 +19,7 @@ from app.schemas.summary import QuestionSummaryItem
 AnswerValue = str | float | bool | list[str]
 
 REQUIRED_MESSAGE = "Please fill this in."
+SELECT_MESSAGE = "Please make a selection."
 
 
 class AnswerError(Exception):
@@ -47,6 +48,8 @@ class TypeProperties(BaseModel):
 class QuestionTypeHandler[P: TypeProperties](ABC):
     properties_model: type[P]
     type: QuestionType
+    # Shown when a required question is left empty; selection types override it.
+    required_message = REQUIRED_MESSAGE
 
     def parse_properties(self, raw: dict[str, Any] | None) -> dict[str, Any]:
         """Validate `properties` and fill in defaults. Raises pydantic.ValidationError."""

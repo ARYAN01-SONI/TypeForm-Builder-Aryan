@@ -12,7 +12,7 @@ from app.core.errors import NotFound, ValidationFailed
 from app.core.time import utcnow
 from app.db.session import transaction
 from app.models import Answer, AnswerChoice, Form, Question, Response, ResponseStatus
-from app.question_types.base import REQUIRED_MESSAGE, AnswerColumns, AnswerError
+from app.question_types.base import AnswerColumns, AnswerError
 from app.question_types.registry import get_handler, uses_options
 from app.repositories.response_repo import ResponseRepository
 from app.schemas.common import ErrorDetail
@@ -64,7 +64,7 @@ class ResponseService:
             raw = submitted.get(q.id)
             if handler.is_empty(raw):
                 if q.required:
-                    details.append(ErrorDetail(question_id=q.id, message=REQUIRED_MESSAGE))
+                    details.append(ErrorDetail(question_id=q.id, message=handler.required_message))
                 continue
             try:
                 rows.append((q, handler.to_columns(handler.validate_answer(q, raw))))

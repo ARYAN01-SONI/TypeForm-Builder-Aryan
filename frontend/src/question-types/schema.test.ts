@@ -34,6 +34,17 @@ describe("required handling", () => {
     expect(check(shortText(question({ max_length: null })), value)).toBe("Please fill this in.");
     expect(check(shortText(question({ max_length: null }, false)), value)).toBeNull();
   });
+
+  it("asks for a selection on choice types", () => {
+    for (const s of [
+      multipleChoice(question({ allow_multiple: true })),
+      dropdown(question({ alphabetical_order: false })),
+      yesNo(question({})),
+      rating(question({ steps: 5, shape: "star" as const })),
+    ]) {
+      expect(check(s, undefined)).toBe("Please make a selection.");
+    }
+  });
 });
 
 describe("text", () => {

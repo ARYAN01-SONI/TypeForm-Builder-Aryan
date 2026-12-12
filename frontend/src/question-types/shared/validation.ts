@@ -3,6 +3,7 @@ import { z, type ZodType } from "zod";
 // The same messages as the backend handlers, so client and server read identically.
 export const messages = {
   required: "Please fill this in.",
+  select: "Please make a selection.",
   email: "Hmm, that email doesn't look right.",
   number: "Please enter a number.",
   min: (n: number) => `Please enter a number of at least ${n}.`,
@@ -22,11 +23,15 @@ export const isEmpty = (value: unknown) =>
   (Array.isArray(value) && value.length === 0);
 
 /** Treat empty answers like the server does: an error if required, otherwise skipped. */
-export function answer<T>(required: boolean, schema: ZodType<T>): ZodType<T | undefined> {
+export function answer<T>(
+  required: boolean,
+  schema: ZodType<T>,
+  requiredMessage = messages.required,
+): ZodType<T | undefined> {
   return z.preprocess(
     (value) => (isEmpty(value) ? undefined : value),
     required
-      ? schema.optional().refine((v) => v !== undefined, messages.required)
+      ? schema.optional().refine((v) => v !== undefined, requiredMessage)
       : schema.optional(),
   ) as ZodType<T | undefined>;
 }

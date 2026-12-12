@@ -4,6 +4,7 @@ from typing import Any
 
 from app.models import Answer, Question
 from app.question_types.base import (
+    SELECT_MESSAGE,
     AnswerColumns,
     AnswerError,
     AnswerValue,
@@ -15,6 +16,8 @@ from app.schemas.summary import ChoiceSummary, OptionStat, percent
 
 
 class ChoiceHandlerBase[P: TypeProperties](QuestionTypeHandler[P]):
+    required_message = SELECT_MESSAGE
+
     def allows_multiple(self, q: Question) -> bool:
         return False
 

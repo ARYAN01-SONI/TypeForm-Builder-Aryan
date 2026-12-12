@@ -27,4 +27,5 @@ export const schema = ({ required, properties: { steps } }: Question<RatingPrope
       .int(messages.rating(steps))
       .min(1, messages.rating(steps))
       .max(steps, messages.rating(steps)),
+    messages.select,
   );
