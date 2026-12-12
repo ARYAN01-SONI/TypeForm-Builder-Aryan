@@ -2,7 +2,7 @@
 
 A full-stack clone of Typeform's core experience. Creators build forms with a drag-and-drop builder and publish them as a shareable link. Respondents answer one question at a time in a full-screen, keyboard-friendly flow. Creators then see every response and per-question statistics.
 
-> **Status:** Phases 1 (foundation) and 2 (workspace + form builder) are done. The backend is complete: every API endpoint, validation, seed data and tests. The frontend has the workspace (forms list and form CRUD) and a Typeform-style builder with inline editing, drag-and-drop, autosave and publishing. The respondent flow and results screens arrive in Phases 3–4 ([plan](docs/architecture/10-implementation-plan.md)).
+> **Status:** All four phases are done ([plan](docs/architecture/10-implementation-plan.md)): the complete backend API with validation, seed data and tests; the workspace; a Typeform-style builder with inline editing, drag-and-drop, autosave and publishing; the animated one-question-at-a-time respondent flow; and results with a summary, a responses table, a response drawer and CSV export.
 
 ## Tech stack
 

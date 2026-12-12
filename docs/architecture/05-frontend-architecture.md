@@ -51,18 +51,23 @@ export interface QuestionTypeDefinition<TValue, TProps> {
   icon: LucideIcon;
   color: string;                      // Typeform colour-codes each type
   defaultProperties: TProps;
-  SettingsPanel: FC<SettingsProps<TProps>>;   // builder right panel
   Input: FC<InputProps<TValue, TProps>>;      // respondent + live preview
   schema: (q: Question<TProps>) => ZodType<TValue>; // client validation
-  SummaryView: FC<SummaryProps>;              // results tab
-  formatAnswer: (v: TValue, q: Question<TProps>) => string; // table cell
+  formatAnswer: (v: TValue, q: AnswerContext<TProps>) => string; // table cell
+}
+
+// creator-registry.ts: kept out of the respondent bundle
+export interface CreatorParts<TProps, TSummary> {
+  SettingsPanel: FC<SettingsProps<TProps>> | null; // builder right panel
+  Editor?: FC<EditorProps<TProps>>;                // choice options on the canvas
+  SummaryView: FC<SummaryProps<TSummary>>;         // results tab
 }
 ```
 
 ```
 question-types/
 ├── registry.ts             # { short_text: shortText, rating: rating, ... } (Input, schema…)
-├── creator-registry.ts     # builder/results-only parts (SettingsPanel, Editor), kept out of /to/[slug]
+├── creator-registry.ts     # builder/results-only parts (SettingsPanel, Editor, SummaryView), kept out of /to/[slug]
 ├── short-text/  long-text/  email/  number/
 ├── multiple-choice/  dropdown/  yes-no/  rating/
 ```
@@ -108,7 +113,7 @@ welcome? → question[0] → … → question[n-1] → submitting → thank-you
 | Theme | Optional `form.theme` keys `background_color`, `question_color`, `answer_color`, `button_color`, `button_text_color` set the `--form-*` CSS variables on the flow's root |
 
 ## Results
-- **Summary tab:** one card per question, each rendered by the registry's `SummaryView`: bar list for choices, average plus distribution for rating, yes/no split, latest answers for text.
+- **Summary tab:** one card per question, each rendered by the type's `SummaryView` (from `creator-registry.ts`): bar list for choices, average plus distribution for rating, yes/no split, latest answers for text.
 - **Responses tab:** a table with a column per question and a row per response (formatted by `formatAnswer`). Clicking a row opens a side drawer with the full response.
 - **Data:** one `/summary` request (cards and the header count) and one paginated `/responses` request (table and drawer; no per-response fetch). Deleting a response updates both caches optimistically, then refetches them and the workspace list.
 
