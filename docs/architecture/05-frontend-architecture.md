@@ -104,6 +104,7 @@ welcome? → question[0] → … → question[n-1] → submitting → thank-you
 | Submit | On the final OK. A server `422` sends the user back to the first invalid question with the server's message. |
 | Mobile | Full-height layout using `dvh` units; tap targets ≥ 44 px |
 | Accessibility | Focus moves to each new question's input; `aria-live` announces errors; respects `prefers-reduced-motion` |
+| Theme | Optional `form.theme` keys `background_color`, `question_color`, `answer_color`, `button_color`, `button_text_color` set the `--form-*` CSS variables on the flow's root |
 
 ## Results
 - **Summary tab:** one card per question, each rendered by the registry's `SummaryView`: bar list for choices, average plus distribution for rating, yes/no split, latest answers for text.

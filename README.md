@@ -40,10 +40,11 @@ A full-stack clone of Typeform's core experience. Creators build forms with a dr
 │       ├── features/         one folder per screen; features don't import each other
 │       │   ├── workspace/    forms list, create / rename / duplicate / delete
 │       │   ├── builder/      form top bar, 3-pane builder, autosave queue, Zustand store, share
-│       │   └── results/      Summary and Responses tabs, responses table, response drawer
+│       │   ├── results/      Summary and Responses tabs, responses table, response drawer
+│       │   └── respondent/   /to/[slug] flow: state machine, animated screens, keyboard, submit
 │       ├── question-types/   registry: one folder per type (Input, SettingsPanel, SummaryView, Zod schema, formatting)
 │       ├── components/ui/    design-system primitives on Radix (button, dialog, select…)
-│       ├── components/common/ app pieces: Logo, EmptyState, ComingSoon, ConfirmDialog, TypeBadge
+│       ├── components/common/ app pieces: Logo, EmptyState, ComingSoon, ConfirmDialog, TypeBadge, QuestionScreen
 │       ├── lib/api/          typed fetch client, ApiError, query keys, shared form queries
 │       ├── styles/           Tailwind entry + design tokens (CSS variables)
 │       └── types/            api.generated.ts (generated, never edited) + friendly aliases
@@ -72,7 +73,7 @@ make dev       # migrates the DB, then runs the API on :8000 and the web app on 
 | http://localhost:8000/docs | Swagger UI: you can run the whole flow from here |
 | http://localhost:8000/health | Liveness check |
 
-On the first start of an empty database (no users yet) the backend seeds demo data, because `SEED_ON_STARTUP=true` in `backend/.env`. Seeded slugs: `feedback` (Customer Feedback Survey, 25 responses), `devsummt` (Event Registration, 15 responses) and `ideasbox` ("Product Ideas", a draft). The API serves published forms at `/api/v1/public/forms/{slug}` and returns 404 for the draft. The web page at `/to/{slug}` is still a placeholder until the respondent flow lands in Phase 3.
+On the first start of an empty database (no users yet) the backend seeds demo data, because `SEED_ON_STARTUP=true` in `backend/.env`. Seeded slugs: `feedback` (Customer Feedback Survey, 25 responses), `devsummt` (Event Registration, 15 responses) and `ideasbox` ("Product Ideas", a draft). The API serves published forms at `/api/v1/public/forms/{slug}` and returns 404 for the draft. Open http://localhost:3000/to/feedback to fill one in.
 
 ### Everyday commands
 
@@ -95,7 +96,11 @@ Per app: in `backend/`, `uv run pytest`, `uv run python -m app.seed.run [--reset
    - **Right:** the Required switch and the type's own settings (max characters, min/max number, rating steps and shape, multiple selection, alphabetical order). Logic, design and the thank-you screen are "Coming soon".
    - Edits show at once and save automatically about 0.6 s after you stop typing (the top bar says *Saving…* / *Saved*). If a save fails, that question goes back to its saved state and a toast explains why. The form title in the top bar is editable too.
 3. **Publish** from the top bar (or the Share tab) to get the public link `{PUBLIC_BASE_URL}/to/{slug}`, shown in a dialog with Copy and Open. Unsaved edits are saved first. Publishing needs at least one question. Unpublishing makes the link return 404; republishing restores the same link.
-4. **Open the link and fill it in** one question at a time: Enter / OK to continue, A/B/C to pick choices, Y/N, number keys for ratings. *(Phase 3; the inputs already exist in `frontend/src/question-types/`)*
+4. **Open the link and fill it in** (`/to/{slug}`, no login), one animated question at a time, after the welcome screen if the form has one:
+   - **Enter** or **OK** continues (**Shift+Enter** adds a line break in long text); **↑ / ↓** or the bottom-right arrows go back and forward (in a text field, once the caret is at the start / end).
+   - **A/B/C…** pick choices, **Y/N** answers yes/no, **1–9 / 0** rate. A single choice, yes/no, rating or dropdown pick moves on by itself after a short pause.
+   - Answers are checked as you go: a required question can't be skipped, and a bad email or out-of-range number shows a message. The bar at the top shows how many are answered.
+   - The last question's button reads **Submit**. The thank-you screen follows; if the server rejects an answer, the flow jumps back to that question with its message, and on a network error a toast appears and your answers stay.
 5. **View results** on the Results tab (`/forms/{id}/results`); the header shows the response count.
    - **Summary:** the response count and average time to complete, then one card per question with "X out of Y people answered": bars with count and % for choices, a split bar for yes/no, the average and a per-score distribution for ratings, average/min/max for numbers, and the latest answers for text and email (with "See all N responses"). Deleted questions and options that still have answers are marked "(deleted)".
    - **Responses:** a table, newest first, 20 per page, one column per question (sticky header and first column; scroll sideways for more). Click a row to open the full response in a side drawer; step through the page with its arrows, ↑/↓ or k/j. **Delete response** removes it (after a confirmation) and updates the counts everywhere. **Download CSV** exports every response (`GET /forms/{id}/responses/export.csv`, UTF-8 with a BOM for Excel, formula-like text escaped).
@@ -127,7 +132,7 @@ Exact installed versions, from `uv.lock` / `uv pip list` and `package-lock.json`
 | clsx · tailwind-merge | 2.1.1 · 3.7.3 | | | |
 | Zustand | 5.1.0 | | httpx (test client) | 0.29.0 |
 | dnd-kit (core · sortable · utilities) | 6.3.1 · 10.0.0 · 3.2.2 | | | |
-| Framer Motion | not installed yet (transitions, Phase 3) | | | |
+| Framer Motion | 15.0.2 | | | |
 
 ## Documentation
 
