@@ -112,7 +112,7 @@ welcome? → question[0] → … → question[n-1] → submitting → thank-you
 | Submit | On the final OK. A server `422` sends the user back to the first invalid question with the server's message. |
 | Mobile | Full-height layout using `dvh` units; tap targets ≥ 44 px |
 | Accessibility | Focus moves to each new question's input; `aria-live` announces errors; respects `prefers-reduced-motion` |
-| Theme | `themeStyle(form.theme)` (`lib/theme.ts`) turns the colours into the `--form-*` CSS variables and the font into `font-family` on the flow's root, in the server-rendered HTML, so there is no flash of default colours. The four theme fonts are `next/font` instances with `preload: false` and the Latin subset only, so a page downloads just the font its form uses (Inter is the app font). The welcome, question and thank-you screens all inherit them; the not-found page has no form and keeps the defaults. |
+| Theme | `themeStyle(form.theme)` (`lib/theme.ts`) turns the colours into the `--form-*` CSS variables and the font into `font-family` on the flow's root, in the server-rendered HTML (only the streaming `Suspense` fallback briefly shows the default background). The four theme fonts are `next/font` instances with `preload: false`, so a page downloads just the font its form uses (Inter is the app font). The welcome, question and thank-you screens all inherit them; the not-found page has no form and keeps the defaults. |
 
 ## Results
 - **Summary tab:** one card per question, each rendered by the type's `SummaryView` (from `creator-registry.ts`): bar list for choices, average plus distribution for rating, yes/no split, latest answers for text.

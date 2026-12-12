@@ -296,8 +296,10 @@ Shared bases keep the types small: `TextHandlerBase` (`_text.py`) is used by sho
 
 - **`Theme`:** `background_color`, `question_color`, `answer_color`, `button_color`, `button_text_color` (each `HexColor`, `^#[0-9a-fA-F]{6}$`) and `font` (`Literal["inter", "montserrat", "lora", "nunito", "jetbrains_mono"]`).
 - **`FormSettings`:** `welcome_screen` (`title`, `description`, `button_label`) and `thank_you_screen` (`title`, `description`, `button_text` of at most 40 characters, `button_url` matching `^https?://\S+$`).
+- Screen texts are trimmed (`strip_whitespace`), and the link check ignores case.
+- **Lenient reads:** `lenient(model, stored)` drops unknown keys and invalid values from stored JSON instead of raising, so an old or hand-edited row can't cause a 500.
 - Every key is optional, and the models extend `RequestSchema`, so an unknown key, a bad colour or font, or a `javascript:` link is a 422. Responses (`FormDetail`, `PublicForm`) return every key, `null` when unset.
-- **Merge on PATCH:** `FormService.update` runs `_merge(stored, data.theme.model_dump(exclude_unset=True))`, and the same for `settings`. Keys that are sent replace stored ones, keys that are left out stay, `null` removes a key, and nested objects (the screens) merge key by key. `exclude_unset` is what tells "sent as null" apart from "not sent". The builder's autosave relies on this to send only the changed key.
+- **Merge on PATCH:** `FormService.update` runs `_merge(stored, data.theme.model_dump(exclude_unset=True))`, and the same for `settings`. Keys that are sent replace stored ones, keys that are left out stay, `null` removes a key, and nested objects (the screens) merge key by key. `exclude_unset` is what tells "sent as null" apart from "not sent". `"theme": null` (or `"settings": null`) clears the whole object. `_merged` starts from the lenient copy of the stored JSON and validates the result before the transaction, so nothing invalid commits. The builder's autosave relies on this to send only the changed key.
 - **`accent_color`:** the workspace list reads the theme's button colour in the same grouped query with `func.json_extract(Form.theme, "$.button_color")` (SQLite JSON1), so it costs no extra query and no JSON parsing in Python.
 - The seed writes `theme` / `settings` directly; `test_seeded_theme_and_settings_match_the_schema` checks them against the models.
 
@@ -341,7 +343,7 @@ Shared bases keep the types small: `TextHandlerBase` (`_text.py`) is used by sho
 ## Testing
 
 ```bash
-uv run pytest                       # 116 tests, under 3 s
+uv run pytest                       # 119 tests, under 3 s
 uv run pytest tests/unit -k rating  # one area
 ```
 

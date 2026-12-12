@@ -174,7 +174,7 @@ edit(store, id, change) {
 
 `features/builder/api.ts` wires it to the cache (`useEditQuestion`) and to Zustand (`saveStatus`).
 
-**Form-level edits** (theme and thank-you text) use a second `createSaveQueue` keyed by form ID. `useEditForm(formId)` merges the edit into the cached form at once with `mergeJson` (`form-edit.ts`: objects merge key by key, `null` replaces, exactly like the backend's PATCH), and the queue merges pending edits the same way, so one debounced `PATCH /forms/{id}` carries only the changed keys. The theme and settings as last saved are kept per form; a failed save restores them and shows a toast. The top bar's status combines both queues (`saving` if either is saving, else `failed` if either failed). `useFlushOnLeave` flushes when the builder unmounts. On `beforeunload` it sets `leaving = true`, flushes (the PATCHes go out with **`keepalive: true`**, so they survive the tab closing) and calls `preventDefault()` to show the browser's "leave site?" prompt. Publishing also flushes both queues first (`flushAll`).
+**Form-level edits** (theme and thank-you text) go through `createFormAutosave` (`form-autosave.ts`, tested), the same pattern keyed by form ID. `useEditForm(formId)` merges the edit into the cached form at once with `mergeJson` (`form-edit.ts`: objects merge key by key, anything else replaces). A `null` stays `null` in the cache, while the backend removes that key; the two read the same, because the API returns `null` for every unset key. Pending edits merge the same way, so one debounced `PATCH /forms/{id}` carries only the changed keys. The theme and settings as last saved are kept per form; a failed save restores them and shows a toast, and a failure counter skips saves that were queued behind the failed one. The top bar's status combines both queues (`saving` if either is saving, else `failed` if either failed). `useFlushOnLeave` flushes when the builder unmounts. On `beforeunload` it sets `leaving = true`, flushes (the PATCHes go out with **`keepalive: true`**, so they survive the tab closing) and calls `preventDefault()` to show the browser's "leave site?" prompt. Publishing also flushes both queues first (`flushAll`).
 
 ### Drag-and-drop reorder
 
@@ -215,7 +215,7 @@ stateDiagram-v2
 ### Custom themes and the Design panel
 
 - **Theme → CSS variables** (`lib/theme.ts`, tested): `themeStyle(theme)` maps the five colour keys to `--form-bg`, `--form-question`, `--form-answer`, `--form-button`, `--form-button-text` and the font to `font-family`, skipping unset (`null`) keys so the `:root` defaults in `globals.css` apply. `fullTheme()` fills in `DEFAULT_THEME`; a test checks those defaults match `globals.css`. The respondent `<main>`, the builder canvas and each preset card all use it, so they can't differ.
-- **Fonts:** Montserrat, Lora, Nunito and JetBrains Mono are `next/font/google` instances with `preload: false` and `subsets: ["latin"]`. Their `@font-face` rules ship with the CSS, but the browser downloads a file only when text actually uses it, so a form downloads just its own font. Inter is the app font (`--font-inter`), so `"inter"` sets nothing.
+- **Fonts:** Montserrat, Lora, Nunito and JetBrains Mono are `next/font/google` instances with `preload: false`. With preloading off, `subsets` doesn't trim the CSS: the `@font-face` rules for every subset ship with the page (about 2.4 KB of gzipped CSS for the four fonts). The browser downloads a font file only when text actually uses it and its `unicode-range` matches, so a form downloads just its own font (usually one Latin file). Inter is the app font (`--font-inter`), so `"inter"` sets nothing.
 - **Design panel** (`design-panel.tsx`, `next/dynamic`, loaded on first open): the top bar's **Design** button (Create tab only) sets `designOpen` in the store, and the panel replaces the right column. It has the 8 `PRESETS` as mini previews (`aria-pressed` on the one matching the current theme), a native `<input type="color">` plus a labelled hex field per colour (a valid hex applies as you type), a Radix font select (each item in its own font), and **Reset to default**, which sends every key as `null`.
 - **Contrast** (`contrast.ts`, tested): `contrastRatio(a, b)` is the WCAG 2 formula; `lowContrast(theme)` returns the pairs below AA (4.5:1): questions and answers on the background, button text on the button. The panel lists them in an `aria-live` warning. A test checks that every preset passes.
 - **`EndingScreen`** (`components/common/ending-screen.tsx`): the thank-you layout (tick, title, description, button) shared by the respondent flow and the builder canvas, like `QuestionScreen`. Clicking **Endings › Thank you screen** selects it (`selectedId = THANK_YOU`): `ThankYouCanvas` passes `InlineText` fields with the defaults as placeholders, and `ThankYouSettings` edits the button link (http(s) only, checked before saving).
@@ -287,7 +287,7 @@ Do the backend half first (see [backend/README.md](../backend/README.md#the-ques
 Vitest (`vitest.config.mts`) runs `src/**/*.test.ts` in Node with the `@/` alias. `src/test-setup.ts` stubs `next/font/google`, which only works inside the Next.js compiler. The tests cover pure logic, which is where the tricky behaviour lives; there are no DOM or component tests.
 
 ```bash
-npm test                          # 11 files, 66 tests, well under two seconds
+npm test                          # 12 files, 68 tests, well under two seconds
 npx vitest run src/features/builder
 ```
 
@@ -303,6 +303,7 @@ npx vitest run src/features/builder
 | `lib/api/errors.test.ts`                     | `ApiError.fromResponse` with and without an envelope                                                                           |
 | `lib/theme.test.ts`                          | Theme → `--form-*` variables and font, defaults match `globals.css`                                                            |
 | `features/builder/form-edit.test.ts`         | `mergeJson`: nested merge, queued edits, `null` clears, inputs unchanged                                                       |
+| `features/builder/form-autosave.test.ts`     | Merged form PATCH, rollback, a save chained behind a failure is skipped, recovery                                              |
 | `features/builder/contrast.test.ts`          | WCAG contrast ratio, low-contrast pairs, every preset passes AA                                                                |
 
 ## Conventions
@@ -335,7 +336,7 @@ npx vitest run src/features/builder
 
 **How do you avoid layout shift and keep it accessible?** Skeletons match the final layout, the question sits at a fixed top so errors don't move it, it uses ARIA listbox/combobox/tabs patterns, focus is managed between slides, and reduced motion is respected.
 
-**How do themes avoid a colour flash?** The public page renders the form on the server, and `themeStyle` puts the `--form-*` variables and the font inline on `<main>` in that HTML, so the first paint already has the form's colours. Nothing waits for client JavaScript or a `useEffect`.
+**How do themes avoid a colour flash?** Mostly. The public page renders the form on the server, and `themeStyle` puts the `--form-*` variables and the font inline on `<main>` in that HTML, so nothing waits for client JavaScript or a `useEffect`. One gap remains: with partial prerendering the static shell streams first, and its `Suspense` fallback uses the default (white) background until the form arrives, so a dark theme can flash white briefly. Fixing that would need the theme before the form is fetched.
 
 **How does the builder preview stay exactly like the themed form?** The canvas applies the same `themeStyle` to its container and renders the same `QuestionScreen` / `EndingScreen` components, and the Design panel's edits update the cached form at once, so the preview changes as you drag a colour picker while the save is debounced.
 
