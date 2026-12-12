@@ -1,0 +1,145 @@
+"""Form use cases: workspace list, CRUD, duplicate, publish / unpublish, public lookup."""
+
+from sqlalchemy.orm import Session
+
+from app.core.config import Settings
+from app.core.errors import Conflict, NotFound
+from app.core.ids import new_slug
+from app.core.time import utcnow
+from app.db.session import transaction
+from app.models import (
+    DEFAULT_FORM_TITLE,
+    Form,
+    FormStatus,
+    Question,
+    QuestionOption,
+    User,
+)
+from app.repositories.form_repo import FormRepository
+from app.schemas.form import (
+    FORM_TITLE_MAX,
+    FormCreate,
+    FormListItem,
+    FormUpdate,
+    PublishResult,
+)
+
+MAX_SLUG_ATTEMPTS = 10
+COPY_PREFIX = "Copy of "
+
+
+class FormService:
+    def __init__(self, session: Session, settings: Settings, owner: User) -> None:
+        self.session = session
+        self.settings = settings
+        self.owner = owner
+        self.forms = FormRepository(session)
+
+    def list(self) -> list[FormListItem]:
+        rows = self.forms.list_with_counts(self.owner.id)
+        return [FormListItem.model_validate(row._mapping) for row in rows]
+
+    def get(self, form_id: str) -> Form:
+        form = self.forms.get(self.owner.id, form_id)
+        if form is None:
+            raise NotFound("Form not found.")
+        return form
+
+    def public_url(self, form: Form) -> str:
+        return self.settings.public_url_for(form.slug)
+
+    def create(self, data: FormCreate) -> Form:
+        form = Form(
+            owner_id=self.owner.id,
+            title=data.title or DEFAULT_FORM_TITLE,
+            slug=self._unique_slug(),
+            status=FormStatus.DRAFT,
+            questions=[],
+        )
+        with transaction(self.session):
+            self.session.add(form)
+        return form
+
+    def update(self, form_id: str, data: FormUpdate) -> Form:
+        form = self.get(form_id)
+        with transaction(self.session):
+            if data.title is not None:
+                form.title = data.title
+            if data.theme is not None:
+                form.theme = data.theme
+            if data.settings is not None:
+                form.settings = data.settings
+            form.updated_at = utcnow()
+        return form
+
+    def delete(self, form_id: str) -> None:
+        form = self.get(form_id)
+        with transaction(self.session):
+            self.session.delete(form)  # ON DELETE CASCADE removes everything below it
+
+    def duplicate(self, form_id: str) -> Form:
+        """Deep-copy active questions and options with new IDs. Responses are not copied."""
+        source = self.get(form_id)
+        copy = Form(
+            owner_id=self.owner.id,
+            title=f"{COPY_PREFIX}{source.title}"[:FORM_TITLE_MAX],
+            slug=self._unique_slug(),
+            status=FormStatus.DRAFT,
+            theme=dict(source.theme),
+            settings=dict(source.settings),
+            questions=[
+                Question(
+                    position=position,
+                    type=q.type,
+                    title=q.title,
+                    description=q.description,
+                    required=q.required,
+                    properties=dict(q.properties),
+                    options=[
+                        QuestionOption(position=i, label=o.label)
+                        for i, o in enumerate(q.active_options)
+                    ],
+                )
+                for position, q in enumerate(source.active_questions)
+            ],
+        )
+        with transaction(self.session):
+            self.session.add(copy)
+        return copy
+
+    def publish(self, form_id: str) -> PublishResult:
+        form = self.get(form_id)
+        if not form.active_questions:
+            raise Conflict("Add at least one question before publishing.")
+        with transaction(self.session):
+            form.status = FormStatus.PUBLISHED
+            if form.published_at is None:
+                form.published_at = utcnow()
+        return PublishResult(status=FormStatus.PUBLISHED, public_url=self.public_url(form))
+
+    def unpublish(self, form_id: str) -> PublishResult:
+        form = self.get(form_id)
+        with transaction(self.session):
+            form.status = FormStatus.DRAFT
+        return PublishResult(status=FormStatus.DRAFT, public_url=self.public_url(form))
+
+    def _unique_slug(self) -> str:
+        for _ in range(MAX_SLUG_ATTEMPTS):
+            slug = new_slug()
+            if not self.forms.slug_exists(slug):
+                return slug
+        raise RuntimeError("Could not generate a unique slug.")
+
+
+class PublicFormService:
+    """Respondent-facing lookups. No owner: anyone with the link may read a published form."""
+
+    def __init__(self, session: Session) -> None:
+        self.forms = FormRepository(session)
+
+    def get_published(self, slug: str) -> Form:
+        form = self.forms.get_by_slug(slug)
+        # Drafts get the same 404 as missing forms, so their existence can't be detected.
+        if form is None or form.status != FormStatus.PUBLISHED:
+            raise NotFound("This form doesn't exist or is no longer accepting responses.")
+        return form
