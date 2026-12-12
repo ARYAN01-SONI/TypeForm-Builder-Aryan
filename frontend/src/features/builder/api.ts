@@ -6,7 +6,14 @@ import { formQuery, formsQuery } from "@/lib/api/forms";
 import { showError } from "@/lib/notify";
 import type { QuestionCreate, QuestionOut } from "@/types/api";
 import { createAutosave, type QuestionStore } from "./autosave";
-import { insertAt, moveQuestion, orderBy, removeQuestion, type QuestionEdit } from "./questions";
+import {
+  insertAt,
+  labelOrDefault,
+  moveQuestion,
+  orderBy,
+  removeQuestion,
+  type QuestionEdit,
+} from "./questions";
 import { useBuilderStore } from "./store";
 
 const saves = createAutosave({
@@ -100,7 +107,9 @@ export const copyOf = (q: QuestionOut, position: number): QuestionCreate => ({
   description: q.description,
   required: q.required,
   properties: q.properties,
-  options: q.options.length ? q.options.map((o) => ({ label: o.label })) : undefined,
+  options: q.options.length
+    ? q.options.map((o, i) => ({ label: labelOrDefault(o.label, i) }))
+    : undefined,
   position,
 });
 
