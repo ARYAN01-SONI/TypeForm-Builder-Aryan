@@ -28,6 +28,8 @@ from app.schemas.summary import FormSummary
 
 USER_AGENT_MAX = 500
 EXPORT_BATCH = 500
+# Spreadsheets run cells starting with these as formulas (CSV injection).
+FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
 
 def result_questions(form: Form) -> list[Question]:
@@ -124,27 +126,34 @@ class ResponseService:
             self.session.delete(response)
 
     def export_csv(self, form: Form) -> Iterator[str]:
-        """CSV lines, newest response first, loaded in batches so memory stays flat."""
+        """CSV lines, newest response first, read in keyset-paged batches."""
         columns = result_questions(form)
         buffer = io.StringIO()
         writer = csv.writer(buffer)
 
         def line(cells: list[str]) -> str:
-            writer.writerow(cells)
+            writer.writerow([_safe(cell) for cell in cells])
             text = buffer.getvalue()
             buffer.seek(0)
             buffer.truncate()
             return text
 
         titles = [f"{q.title} (deleted)" if q.is_deleted else q.title for q in columns]
-        yield line(["Submitted at", *titles])
-        offset = 0
-        while batch := self.responses.list_completed(form.id, offset=offset, limit=EXPORT_BATCH):
+        # The BOM tells Excel the file is UTF-8.
+        yield "\ufeff" + line(["Response ID", "Submitted at", *titles])
+        last = None
+        while batch := self.responses.list_completed_after(form.id, last, EXPORT_BATCH):
             for response in batch:
                 answers = {a.question_id: a for a in response.answers}
-                submitted = response.submitted_at.isoformat() if response.submitted_at else ""
-                yield line([submitted, *(_cell(q, answers.get(q.id)) for q in columns)])
-            offset += EXPORT_BATCH
+                submitted = response.submitted_at or response.started_at
+                yield line(
+                    [
+                        response.id,
+                        submitted.replace(microsecond=0).isoformat(),
+                        *(_cell(q, answers.get(q.id)) for q in columns),
+                    ]
+                )
+            last = batch[-1]
 
     def summarize(self, form: Form) -> FormSummary:
         """Per-question stats: form-wide grouped SQL, then shaped by each type's handler."""
@@ -196,6 +205,17 @@ def _cell(q: Question, answer: Answer | None) -> str:
     handler = get_handler(q.type)
     value = handler.from_columns(answer) if answer else None
     return "" if value is None else handler.format_answer(q, value)
+
+
+def _safe(cell: str) -> str:
+    """Prefix formula-like text with ' so spreadsheets show it as text; numbers stay as is."""
+    if not cell.startswith(FORMULA_PREFIXES):
+        return cell
+    try:
+        float(cell)
+    except ValueError:
+        return f"'{cell}"
+    return cell
 
 
 def _clamp_start(started_at: datetime | None, now: datetime) -> datetime:

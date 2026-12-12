@@ -1,10 +1,12 @@
 import csv
 import io
+import re
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.services import response_service
 from tests.conftest import API, create_form, get_form, publish, submit
 
 QUESTIONS: list[dict[str, Any]] = [
@@ -198,28 +200,55 @@ def test_choices_come_back_in_option_order(client: TestClient, survey: Any) -> N
         assert [o["label"] for o in colours["selected_options"]] == ["Red", "Blue"]
 
 
-def test_csv_export(client: TestClient, survey: Any) -> None:
-    form_id, slug, q = survey
-    red, blue = (o["id"] for o in q["Colours"]["options"])
-    submit(client, slug, {q["Name"]["id"]: "=1+1", q["Rate us"]["id"]: 2})
+def test_csv_export(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(response_service, "EXPORT_BATCH", 1)  # exercise keyset paging
+    form_id = create_form(
+        client,
+        {"type": "short_text", "title": "=Name"},
+        {"type": "number", "title": "Delta"},
+        {
+            "type": "multiple_choice",
+            "title": "Pick",
+            "properties": {"allow_multiple": True},
+            "options": [{"label": "A"}, {"label": "=B"}, {"label": "C"}],
+        },
+        {"type": "yes_no", "title": "Recommend?"},
+    )
+    slug = publish(client, form_id)
+    q = {x["title"]: x for x in get_form(client, form_id)["questions"]}
+    a, b, c = (o["id"] for o in q["Pick"]["options"])
+    first = submit(
+        client, slug, {q["=Name"]["id"]: "=1+1", q["Delta"]["id"]: -5.5, q["Pick"]["id"]: [b]}
+    )
     submit(
         client,
         slug,
         {
-            q["Name"]["id"]: "Jane, Jr.",
-            q["Age"]["id"]: 31,
-            q["Rate us"]["id"]: 4,
+            q["=Name"]["id"]: "Jane, Jr.",
+            q["Delta"]["id"]: 3,
+            q["Pick"]["id"]: [c, b, a],
             q["Recommend?"]["id"]: False,
-            q["Colours"]["id"]: [red, blue],
         },
     )
+    pick_url = f"{API}/forms/{form_id}/questions/{q['Pick']['id']}"
+    client.patch(pick_url, json={"options": [{"id": a, "label": "A"}, {"id": b, "label": "=B"}]})
     client.delete(f"{API}/forms/{form_id}/questions/{q['Recommend?']['id']}")
 
     res = client.get(f"{API}/forms/{form_id}/responses/export.csv")
     assert res.status_code == 200
     assert res.headers["content-type"].startswith("text/csv")
     assert f'filename="{slug}-responses.csv"' in res.headers["content-disposition"]
-    header, newest, oldest = csv.reader(io.StringIO(res.text))
-    assert header[1:] == ["Name", "Email", "Age", "Rate us", "Colours", "Recommend? (deleted)"]
-    assert newest[1:] == ["Jane, Jr.", "", "31", "4 / 5", "Red, Blue", "No"]
-    assert oldest[1:] == ["'=1+1", "", "", "2 / 5", "", ""]
+    assert res.content.startswith(b"\xef\xbb\xbf")
+    header, newest, oldest = csv.reader(io.StringIO(res.content.decode("utf-8-sig")))
+    assert header == [
+        "Response ID",
+        "Submitted at",
+        "'=Name",
+        "Delta",
+        "Pick",
+        "Recommend? (deleted)",
+    ]
+    assert newest[2:] == ["Jane, Jr.", "3", "A, =B, C (deleted)", "No"]
+    assert oldest[0] == first.json()["response_id"]
+    assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00", oldest[1])
+    assert oldest[2:] == ["'=1+1", "-5.5", "'=B", ""]
