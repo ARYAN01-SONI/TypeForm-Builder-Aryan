@@ -27,7 +27,7 @@ class TextHandlerBase[P: TypeProperties](QuestionTypeHandler[P]):
         value = raw.strip()
         limit = self.max_length(q)
         if len(value) > limit:
-            raise AnswerError(f"Please keep it under {limit} characters.")
+            raise AnswerError(f"Please use at most {limit} characters.")
         return value
 
     def validate_answer(self, q: Question, raw: Any) -> AnswerValue:

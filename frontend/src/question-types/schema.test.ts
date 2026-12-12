@@ -40,7 +40,7 @@ describe("text", () => {
   it("enforces max length after trimming", () => {
     const s = shortText(question({ max_length: 3 }));
     expect(check(s, " abc ")).toBeNull();
-    expect(check(s, "abcd")).toBe("Please keep it under 3 characters.");
+    expect(check(s, "abcd")).toBe("Please use at most 3 characters.");
   });
 
   it("validates email format", () => {

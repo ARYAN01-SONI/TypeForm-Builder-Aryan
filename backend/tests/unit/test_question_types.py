@@ -156,3 +156,9 @@ def test_choice_rejects_soft_deleted_option() -> None:
     q.options[2].deleted_at = utcnow()
     with pytest.raises(AnswerError):
         get_handler(QuestionType.MULTIPLE_CHOICE).validate_answer(q, ["gone"])
+
+
+def test_max_length_is_inclusive_and_message_says_so() -> None:
+    assert validate(QuestionType.SHORT_TEXT, "x" * 10, {"max_length": 10}) == "x" * 10
+    with pytest.raises(AnswerError, match="at most 10 characters"):
+        validate(QuestionType.SHORT_TEXT, "x" * 11, {"max_length": 10})

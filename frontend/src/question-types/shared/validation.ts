@@ -7,7 +7,7 @@ export const messages = {
   number: "Please enter a number.",
   min: (n: number) => `Please enter a number of at least ${n}.`,
   max: (n: number) => `Please enter a number no greater than ${n}.`,
-  maxLength: (n: number) => `Please keep it under ${n} characters.`,
+  maxLength: (n: number) => `Please use at most ${n} characters.`,
   rating: (steps: number) => `Please choose a rating from 1 to ${steps}.`,
   option: "Please choose one of the listed options.",
   oneOption: "Please choose only one option.",
