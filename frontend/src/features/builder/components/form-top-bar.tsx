@@ -22,10 +22,13 @@ export function FormTopBar() {
         <Link href="/workspace" aria-label="Workspace" className="shrink-0 text-ink">
           <LogoMark className="size-6" />
         </Link>
-        <Link href="/workspace" className="shrink-0 px-1 text-ink-muted hover:text-ink">
+        {/* On narrower screens the logo alone links back, leaving room for the title. */}
+        <Link
+          href="/workspace"
+          className="hidden shrink-0 px-1 text-ink-muted hover:text-ink xl:block"
+        >
           My workspace
         </Link>
-        <ChevronRight className="size-4 shrink-0 text-ink-subtle" aria-hidden />
         <FormTitle formId={formId} />
       </div>
       <FormTabs formId={formId} />
@@ -45,7 +48,15 @@ function FormTitle({ formId }: { formId: string }) {
   const [draft, setDraft] = useState<string | null>(null);
   // On a load error the page below explains it and offers a retry.
   if (isError) return null;
-  if (!form) return <span className="h-5 w-32 animate-pulse rounded bg-canvas" />;
+  const chevron = <ChevronRight className="size-4 shrink-0 text-ink-subtle" aria-hidden />;
+  if (!form) {
+    return (
+      <>
+        {chevron}
+        <span className="h-5 w-32 animate-pulse rounded bg-canvas" />
+      </>
+    );
+  }
 
   const commit = () => {
     const title = draft?.trim();
@@ -54,16 +65,19 @@ function FormTitle({ formId }: { formId: string }) {
   };
 
   return (
-    <input
-      aria-label="Form title"
-      value={draft ?? form.title}
-      maxLength={500}
-      onFocus={() => setDraft(form.title)}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-      className="field-sizing-content max-w-72 min-w-12 truncate rounded-md px-1.5 py-1 font-medium text-ink outline-none hover:bg-canvas focus:bg-panel focus:ring-2 focus:ring-answer/30"
-    />
+    <>
+      {chevron}
+      <input
+        aria-label="Form title"
+        value={draft ?? form.title}
+        maxLength={500}
+        onFocus={() => setDraft(form.title)}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+        className="field-sizing-content max-w-72 min-w-28 truncate rounded-md px-1.5 py-1 font-medium text-ink outline-none hover:bg-canvas focus:bg-panel focus:ring-2 focus:ring-answer/30"
+      />
+    </>
   );
 }
 
