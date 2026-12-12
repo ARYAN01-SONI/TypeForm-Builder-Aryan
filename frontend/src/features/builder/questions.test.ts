@@ -72,6 +72,11 @@ describe("option IDs", () => {
     expect(toUpdate({ options }, realIds).options?.[1]).toEqual({ id: "o2", label: "New" });
   });
 
+  it("never sends a blank choice label", () => {
+    const options = [{ id: "o1", label: "  ", position: 0 }];
+    expect(toUpdate({ options }, new Map()).options).toEqual([{ id: "o1", label: "Choice 1" }]);
+  });
+
   it("leaves edits without options untouched", () => {
     expect(toUpdate({ required: true }, new Map())).toEqual({ required: true });
   });

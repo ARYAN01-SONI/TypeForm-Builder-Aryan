@@ -49,16 +49,17 @@ export function orderBy(questions: QuestionOut[], ids: string[]) {
 
 /**
  * The PATCH body for an edit. Draft option IDs become the real ID once the server has created
- * that option (from `realIds`), otherwise `null` so the server creates it.
+ * that option (from `realIds`), otherwise `null` so the server creates it. A blank choice is
+ * saved as "Choice N", the placeholder the builder shows for it.
  */
 export function toUpdate(edit: QuestionEdit, realIds: Map<string, string>): QuestionUpdate {
   const { options, ...rest } = edit;
   if (!options) return rest;
   return {
     ...rest,
-    options: options.map((o) => ({
+    options: options.map((o, index) => ({
       id: isDraftOption(o.id) ? (realIds.get(o.id) ?? null) : o.id,
-      label: o.label,
+      label: o.label.trim() ? o.label : `Choice ${index + 1}`,
     })),
   };
 }
