@@ -13,6 +13,7 @@ const toListItem = (form: FormDetail): FormListItem => ({
   response_count: 0,
   updated_at: form.updated_at,
   public_url: form.public_url,
+  accent_color: form.theme.button_color ?? null,
 });
 
 /** Creates a blank form and opens it in the builder (with its data already cached). */

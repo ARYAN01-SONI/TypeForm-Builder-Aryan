@@ -42,7 +42,7 @@ export function ChoiceOption({
       {keyHint && (
         <kbd
           className={cn(
-            "grid h-6 min-w-6 shrink-0 place-items-center rounded-[3px] border border-answer/50 bg-form-bg px-1 font-sans text-xs font-semibold",
+            "grid h-6 min-w-6 shrink-0 place-items-center rounded-[3px] border border-answer/50 bg-form-bg px-1 [font-family:inherit] text-xs font-semibold",
             selected && "border-answer bg-answer text-button-text",
           )}
         >

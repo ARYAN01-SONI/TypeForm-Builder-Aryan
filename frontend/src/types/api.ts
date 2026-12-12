@@ -25,3 +25,7 @@ export type ErrorResponse = Schemas["ErrorResponse"];
 export type QuestionCreate = Schemas["QuestionCreate"];
 export type PublicForm = Schemas["PublicForm"];
 export type AnswerIn = Schemas["AnswerIn"];
+export type FormUpdate = Schemas["FormUpdate"];
+export type Theme = Schemas["Theme"];
+export type WelcomeScreenText = Schemas["WelcomeScreen"];
+export type ThankYouScreenText = Schemas["ThankYouScreen"];
