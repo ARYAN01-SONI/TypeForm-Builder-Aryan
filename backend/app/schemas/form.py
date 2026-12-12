@@ -1,19 +1,20 @@
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from app.models import Form, FormStatus
+from app.schemas.common import Schema
 from app.schemas.question import QuestionOut
 
 FORM_TITLE_MAX = 500
 
 
-class FormCreate(BaseModel):
+class FormCreate(Schema):
     title: str | None = Field(default=None, min_length=1, max_length=FORM_TITLE_MAX)
 
 
-class FormUpdate(BaseModel):
+class FormUpdate(Schema):
     """Partial update. `theme` and `settings` replace the stored JSON objects."""
 
     title: str | None = Field(default=None, min_length=1, max_length=FORM_TITLE_MAX)
@@ -21,7 +22,7 @@ class FormUpdate(BaseModel):
     settings: dict[str, Any] | None = None
 
 
-class FormListItem(BaseModel):
+class FormListItem(Schema):
     id: str
     title: str
     status: FormStatus
@@ -29,7 +30,7 @@ class FormListItem(BaseModel):
     updated_at: datetime
 
 
-class FormDetail(BaseModel):
+class FormDetail(Schema):
     id: str
     title: str
     slug: str
@@ -59,12 +60,12 @@ class FormDetail(BaseModel):
         )
 
 
-class PublishResult(BaseModel):
+class PublishResult(Schema):
     status: FormStatus
     public_url: str
 
 
-class PublicForm(BaseModel):
+class PublicForm(Schema):
     """A published form for respondents. The internal form ID is not exposed."""
 
     slug: str

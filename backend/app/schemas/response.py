@@ -1,10 +1,10 @@
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from app.models import QuestionType, ResponseStatus
-from app.schemas.common import Page
+from app.schemas.common import Page, Schema
 
 MAX_ANSWERS = 500
 
@@ -12,7 +12,7 @@ MAX_ANSWERS = 500
 AnswerValueOut = str | float | bool | list[str]
 
 
-class AnswerIn(BaseModel):
+class AnswerIn(Schema):
     question_id: str
     value: Any = Field(
         default=None,
@@ -20,23 +20,23 @@ class AnswerIn(BaseModel):
     )
 
 
-class SubmitRequest(BaseModel):
+class SubmitRequest(Schema):
     answers: list[AnswerIn] = Field(default_factory=list, max_length=MAX_ANSWERS)
     started_at: datetime | None = Field(
         default=None, description="When the respondent opened the form (ISO 8601)."
     )
 
 
-class SubmitResult(BaseModel):
+class SubmitResult(Schema):
     response_id: str
 
 
-class SelectedOption(BaseModel):
+class SelectedOption(Schema):
     id: str
     label: str
 
 
-class AnswerOut(BaseModel):
+class AnswerOut(Schema):
     question_id: str
     type: QuestionType
     value: AnswerValueOut | None
@@ -46,7 +46,7 @@ class AnswerOut(BaseModel):
     )
 
 
-class ResponseOut(BaseModel):
+class ResponseOut(Schema):
     id: str
     status: ResponseStatus
     started_at: datetime
@@ -54,7 +54,7 @@ class ResponseOut(BaseModel):
     answers: list[AnswerOut]
 
 
-class ResultColumn(BaseModel):
+class ResultColumn(Schema):
     """A question as a results column. Includes soft-deleted questions that have answers."""
 
     question_id: str

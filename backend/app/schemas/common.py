@@ -3,7 +3,12 @@
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class ErrorDetail(BaseModel):
+class Schema(BaseModel):
+    # Response fields with defaults are always serialized, so mark them required in OpenAPI.
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
+
+class ErrorDetail(Schema):
     """One problem. `question_id` is set for answer errors, `field` for request-shape errors."""
 
     message: str
@@ -11,22 +16,22 @@ class ErrorDetail(BaseModel):
     field: str | None = None
 
 
-class ErrorBody(BaseModel):
+class ErrorBody(Schema):
     code: str = Field(examples=["validation_error"])
     message: str
     details: list[ErrorDetail] = Field(default_factory=list)
 
 
-class ErrorResponse(BaseModel):
+class ErrorResponse(Schema):
     error: ErrorBody
 
 
-class Page[T](BaseModel):
+class Page[T](Schema):
     items: list[T]
     total: int
     page: int
     page_size: int
 
 
-class ORMModel(BaseModel):
+class ORMModel(Schema):
     model_config = ConfigDict(from_attributes=True)

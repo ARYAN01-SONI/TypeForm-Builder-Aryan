@@ -1366,7 +1366,8 @@
         "required": [
           "question_id",
           "type",
-          "value"
+          "value",
+          "selected_options"
         ],
         "title": "AnswerOut"
       },
@@ -1414,6 +1415,7 @@
           "title",
           "deleted",
           "answered",
+          "kind",
           "options"
         ],
         "title": "ChoiceSummary"
@@ -1442,7 +1444,8 @@
         "type": "object",
         "required": [
           "code",
-          "message"
+          "message",
+          "details"
         ],
         "title": "ErrorBody"
       },
@@ -1477,7 +1480,9 @@
         },
         "type": "object",
         "required": [
-          "message"
+          "message",
+          "question_id",
+          "field"
         ],
         "title": "ErrorDetail",
         "description": "One problem. `question_id` is set for answer errors, `field` for request-shape errors."
@@ -1793,6 +1798,7 @@
           "title",
           "deleted",
           "answered",
+          "kind",
           "average",
           "min",
           "max"
@@ -1876,7 +1882,8 @@
           "option_id",
           "label",
           "count",
-          "percent"
+          "percent",
+          "deleted"
         ],
         "title": "OptionStat"
       },
@@ -2233,6 +2240,7 @@
           "title",
           "deleted",
           "answered",
+          "kind",
           "steps",
           "average",
           "distribution"
@@ -2462,6 +2470,7 @@
           "title",
           "deleted",
           "answered",
+          "kind",
           "latest"
         ],
         "title": "TextSummary"
@@ -2548,6 +2557,7 @@
           "title",
           "deleted",
           "answered",
+          "kind",
           "yes",
           "no",
           "yes_percent",

@@ -2,12 +2,13 @@
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from app.models.enums import QuestionType
+from app.schemas.common import Schema
 
 
-class SummaryBase(BaseModel):
+class SummaryBase(Schema):
     question_id: str
     type: QuestionType
     title: str
@@ -15,7 +16,7 @@ class SummaryBase(BaseModel):
     answered: int = Field(description="Number of completed responses that answered it.")
 
 
-class OptionStat(BaseModel):
+class OptionStat(Schema):
     option_id: str
     label: str
     count: int
@@ -60,7 +61,7 @@ QuestionSummaryItem = ChoiceSummary | RatingSummary | NumberSummary | YesNoSumma
 QuestionSummary = Annotated[QuestionSummaryItem, Field(discriminator="kind")]
 
 
-class FormSummary(BaseModel):
+class FormSummary(Schema):
     total_responses: int
     questions: list[QuestionSummary]
 

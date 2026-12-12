@@ -1,6 +1,6 @@
 """Write the OpenAPI schema to a file without starting a server.
 
-    python -m app.scripts.export_openapi [path]   (default: openapi.json)
+python -m app.scripts.export_openapi [path]   (default: openapi.json)
 """
 
 import json

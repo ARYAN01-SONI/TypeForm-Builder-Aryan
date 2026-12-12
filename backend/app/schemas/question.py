@@ -1,8 +1,9 @@
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from app.models import Question, QuestionOption, QuestionType
+from app.schemas.common import Schema
 
 TITLE_MAX = 1000
 DESCRIPTION_MAX = 2000
@@ -10,14 +11,14 @@ OPTION_LABEL_MAX = 500
 OPTIONS_MAX = 100
 
 
-class OptionIn(BaseModel):
+class OptionIn(Schema):
     """An option in a question PATCH. With `id`: update it. Without: create it."""
 
     id: str | None = None
     label: str = Field(default="", max_length=OPTION_LABEL_MAX)
 
 
-class OptionOut(BaseModel):
+class OptionOut(Schema):
     id: str
     label: str
     position: int
@@ -27,7 +28,7 @@ class OptionOut(BaseModel):
         return cls(id=option.id, label=option.label, position=option.position)
 
 
-class QuestionCreate(BaseModel):
+class QuestionCreate(Schema):
     type: QuestionType
     title: str = Field(default="", max_length=TITLE_MAX)
     description: str | None = Field(default=None, max_length=DESCRIPTION_MAX)
@@ -45,7 +46,7 @@ class QuestionCreate(BaseModel):
     )
 
 
-class QuestionUpdate(BaseModel):
+class QuestionUpdate(Schema):
     """Partial update. Omitted fields are left unchanged."""
 
     title: str | None = Field(default=None, max_length=TITLE_MAX)
@@ -60,11 +61,11 @@ class QuestionUpdate(BaseModel):
     )
 
 
-class QuestionReorder(BaseModel):
+class QuestionReorder(Schema):
     question_ids: list[str] = Field(description="Every active question ID, in the new order.")
 
 
-class QuestionOut(BaseModel):
+class QuestionOut(Schema):
     id: str
     type: QuestionType
     title: str
