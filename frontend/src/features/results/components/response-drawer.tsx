@@ -36,7 +36,9 @@ export function ResponseDrawer({
   const onKeyDown = (event: KeyboardEvent) => {
     if (confirming || event.metaKey || event.ctrlKey || event.altKey) return;
     const step = { ArrowUp: onPrev, k: onPrev, ArrowDown: onNext, j: onNext }[event.key];
-    if (!step) return;
+    // The focused answer list scrolls with the arrows; j/k still switch responses there.
+    const inList = event.target instanceof HTMLOListElement && event.key.startsWith("Arrow");
+    if (!step || inList) return;
     event.preventDefault();
     step();
   };

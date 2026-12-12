@@ -15,9 +15,11 @@ export function TextSummaryView({ summary, onShowResponses }: SummaryProps<TextS
           </li>
         ))}
       </ul>
-      <Button variant="secondary" size="sm" className="mt-4" onClick={onShowResponses}>
-        See all {summary.answered} responses
-      </Button>
+      {summary.answered > summary.latest.length && (
+        <Button variant="secondary" size="sm" className="mt-4" onClick={onShowResponses}>
+          See all {summary.answered} responses
+        </Button>
+      )}
     </>
   );
 }

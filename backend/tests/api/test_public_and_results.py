@@ -6,7 +6,9 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
+from app.models import Response
 from app.services import response_service
 from tests.conftest import API, create_form, get_form, publish, submit
 
@@ -271,3 +273,19 @@ def test_summary_average_completion_time(client: TestClient, survey: Any) -> Non
 
     average = client.get(f"{API}/forms/{form_id}/summary").json()["average_seconds"]
     assert average == pytest.approx(90, abs=2)
+
+
+def test_summary_average_never_negative(client: TestClient, survey: Any) -> None:
+    form_id, slug, q = survey
+    body = {
+        "answers": [
+            {"question_id": q["Name"]["id"], "value": "A"},
+            {"question_id": q["Rate us"]["id"], "value": 3},
+        ]
+    }
+    assert client.post(f"{API}/public/forms/{slug}/responses", json=body).status_code == 201
+    with client.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        for response in session.scalars(select(Response)):
+            response.started_at = response.submitted_at + timedelta(hours=1)
+        session.commit()
+    assert client.get(f"{API}/forms/{form_id}/summary").json()["average_seconds"] == 0

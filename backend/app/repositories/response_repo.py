@@ -47,9 +47,9 @@ class ResponseRepository:
         )
 
     def average_seconds(self, form_id: str) -> float | None:
-        """Mean completion time (SQLite: julianday is in days)."""
+        """Mean completion time (julianday is in days); a start after submit counts as 0."""
         days = func.julianday(Response.submitted_at) - func.julianday(Response.started_at)
-        stmt = select(func.avg(days) * 86400).where(
+        stmt = select(func.avg(func.max(days, 0)) * 86400).where(
             Response.form_id == form_id, Response.status == ResponseStatus.COMPLETED
         )
         seconds = self.session.scalar(stmt)
