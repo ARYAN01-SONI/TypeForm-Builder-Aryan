@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings, get_settings
 from app.core.time import utcnow
 from app.db.session import create_db_engine, create_session_factory
-from app.models import Form
+from app.models import User
 from app.schemas.form import FormCreate
 from app.schemas.question import OptionIn, QuestionCreate
 from app.schemas.response import AnswerIn, SubmitRequest
@@ -21,6 +21,7 @@ from app.services.response_service import ResponseService
 from app.services.user_service import ensure_default_creator
 
 RANDOM_SEED = 2026
+CREATED_DAYS_AGO = 45  # responses are spread over the last 30 days
 
 
 def seed(session: Session, settings: Settings) -> None:
@@ -32,7 +33,8 @@ def seed(session: Session, settings: Settings) -> None:
 
 
 def seed_if_empty(session: Session, settings: Settings) -> bool:
-    if session.scalar(select(func.count(Form.id))):
+    """Seed a brand-new database only (no users yet), so deleted demo forms stay deleted."""
+    if session.scalar(select(func.count(User.id))):
         return False
     seed(session, settings)
     return True
@@ -57,11 +59,14 @@ def _seed_form(session: Session, forms: FormService, spec: SeedForm, rng: Random
         )
         for q in spec.questions
     ]
+    now = utcnow()
+    # Backdate the form so every seeded response falls between its creation and now.
+    form.created_at = now - timedelta(days=CREATED_DAYS_AGO)
     if spec.published:
         forms.publish(form.id)
+        form.published_at = form.created_at
 
     responses = ResponseService(session)
-    now = utcnow()
     for _ in range(spec.response_count):
         answers = []
         for q, model in zip(spec.questions, created, strict=True):
@@ -80,13 +85,13 @@ def _seed_form(session: Session, forms: FormService, spec: SeedForm, rng: Random
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Seed the database with demo forms.")
-    parser.add_argument("--reset", action="store_true", help="delete all forms, then seed")
+    parser.add_argument("--reset", action="store_true", help="delete all data, then seed")
     args = parser.parse_args()
 
     settings = get_settings()
     with create_session_factory(create_db_engine(settings.database_url))() as session:
         if args.reset:
-            session.execute(delete(Form))  # cascades to questions, responses, answers
+            session.execute(delete(User))  # cascades to forms and everything below them
             session.commit()
         print("Seeded demo data." if seed_if_empty(session, settings) else "Already seeded.")
 
