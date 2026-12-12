@@ -51,7 +51,7 @@ class FormService:
     def create(self, data: FormCreate) -> Form:
         form = Form(
             owner_id=self.owner.id,
-            title=(data.title or "").strip() or DEFAULT_FORM_TITLE,
+            title=data.title or DEFAULT_FORM_TITLE,
             slug=self._unique_slug(),
             status=FormStatus.DRAFT,
             questions=[],
@@ -64,7 +64,7 @@ class FormService:
         form = self.get(form_id)
         with transaction(self.session):
             if data.title is not None:
-                form.title = data.title.strip() or form.title
+                form.title = data.title
             if data.theme is not None:
                 form.theme = data.theme
             if data.settings is not None:

@@ -1,9 +1,9 @@
 from typing import Any
 
-from pydantic import Field
+from pydantic import Field, StrictBool, StrictInt
 
 from app.models import Question, QuestionOption, QuestionType
-from app.schemas.common import Schema
+from app.schemas.common import RequestSchema, Schema
 
 TITLE_MAX = 1000
 DESCRIPTION_MAX = 2000
@@ -11,7 +11,7 @@ OPTION_LABEL_MAX = 500
 OPTIONS_MAX = 100
 
 
-class OptionIn(Schema):
+class OptionIn(RequestSchema):
     """An option in a question PATCH. With `id`: update it. Without: create it."""
 
     id: str | None = None
@@ -28,30 +28,30 @@ class OptionOut(Schema):
         return cls(id=option.id, label=option.label, position=option.position)
 
 
-class QuestionCreate(Schema):
+class QuestionCreate(RequestSchema):
     type: QuestionType
     title: str = Field(default="", max_length=TITLE_MAX)
     description: str | None = Field(default=None, max_length=DESCRIPTION_MAX)
-    required: bool = False
+    required: StrictBool = False
     properties: dict[str, Any] | None = None
     options: list[OptionIn] | None = Field(
         default=None,
         max_length=OPTIONS_MAX,
         description="Choice types only. Defaults to two placeholder options.",
     )
-    position: int | None = Field(
+    position: StrictInt | None = Field(
         default=None,
         ge=0,
         description="0-based insert position; appended when omitted.",
     )
 
 
-class QuestionUpdate(Schema):
+class QuestionUpdate(RequestSchema):
     """Partial update. Omitted fields are left unchanged."""
 
     title: str | None = Field(default=None, max_length=TITLE_MAX)
     description: str | None = Field(default=None, max_length=DESCRIPTION_MAX)
-    required: bool | None = None
+    required: StrictBool | None = None
     properties: dict[str, Any] | None = None
     options: list[OptionIn] | None = Field(
         default=None,
@@ -61,7 +61,7 @@ class QuestionUpdate(Schema):
     )
 
 
-class QuestionReorder(Schema):
+class QuestionReorder(RequestSchema):
     question_ids: list[str] = Field(description="Every active question ID, in the new order.")
 
 

@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from tests.conftest import API, create_form, get_form, publish, submit
@@ -49,13 +50,25 @@ def test_get_rename_and_settings(client: TestClient) -> None:
     assert get_form(client, form_id)["settings"] == {"thank_you_screen": {"title": "Thanks!"}}
 
 
-def test_rename_rejects_empty_title_with_envelope(client: TestClient) -> None:
-    form_id = create_form(client)
-    res = client.patch(f"{API}/forms/{form_id}", json={"title": ""})
+@pytest.mark.parametrize("title", ["", "   "])
+def test_rename_rejects_blank_title_with_envelope(client: TestClient, title: str) -> None:
+    form_id = create_form(client, title="Kept")
+    res = client.patch(f"{API}/forms/{form_id}", json={"title": title})
     assert res.status_code == 422
     error = res.json()["error"]
     assert error["code"] == "validation_error"
     assert error["details"][0]["field"] == "body.title"
+    assert get_form(client, form_id)["title"] == "Kept"
+
+
+def test_rename_trims_whitespace(client: TestClient) -> None:
+    form_id = create_form(client)
+    assert client.patch(f"{API}/forms/{form_id}", json={"title": "  Hi  "}).json()["title"] == "Hi"
+
+
+def test_unknown_fields_are_rejected(client: TestClient) -> None:
+    form_id = create_form(client)
+    assert client.patch(f"{API}/forms/{form_id}", json={"titel": "typo"}).status_code == 422
 
 
 def test_unknown_form_is_404_envelope(client: TestClient) -> None:

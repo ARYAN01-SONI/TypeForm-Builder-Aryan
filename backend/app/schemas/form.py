@@ -1,23 +1,27 @@
 from datetime import datetime
-from typing import Any
+from typing import Annotated, Any
 
-from pydantic import Field
+from pydantic import Field, StringConstraints
 
 from app.models import Form, FormStatus
-from app.schemas.common import Schema
+from app.schemas.common import RequestSchema, Schema
 from app.schemas.question import QuestionOut
 
 FORM_TITLE_MAX = 500
 
+FormTitle = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=FORM_TITLE_MAX)
+]
 
-class FormCreate(Schema):
-    title: str | None = Field(default=None, min_length=1, max_length=FORM_TITLE_MAX)
+
+class FormCreate(RequestSchema):
+    title: FormTitle | None = None
 
 
-class FormUpdate(Schema):
+class FormUpdate(RequestSchema):
     """Partial update. `theme` and `settings` replace the stored JSON objects."""
 
-    title: str | None = Field(default=None, min_length=1, max_length=FORM_TITLE_MAX)
+    title: FormTitle | None = None
     theme: dict[str, Any] | None = None
     settings: dict[str, Any] | None = None
 

@@ -811,6 +811,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 10000,
               "minimum": 1,
               "default": 1,
               "title": "Page"
@@ -1308,6 +1309,7 @@
             "description": "Text, number, boolean, or a list of option IDs (choice types)."
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "question_id"
@@ -1515,6 +1517,7 @@
             "title": "Title"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "title": "FormCreate"
       },
@@ -1724,6 +1727,7 @@
             "title": "Settings"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "title": "FormUpdate",
         "description": "Partial update. `theme` and `settings` replace the stored JSON objects."
@@ -1825,6 +1829,7 @@
             "default": ""
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "title": "OptionIn",
         "description": "An option in a question PATCH. With `id`: update it. Without: create it."
@@ -2013,6 +2018,7 @@
             "description": "0-based insert position; appended when omitted."
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "type"
@@ -2089,6 +2095,7 @@
             "description": "Every active question ID, in the new order."
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "question_ids"
@@ -2176,6 +2183,7 @@
             "description": "The full ordered list. Missing existing options are deleted."
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "title": "QuestionUpdate",
         "description": "Partial update. Omitted fields are left unchanged."
@@ -2409,6 +2417,7 @@
             "description": "When the respondent opened the form (ISO 8601)."
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "title": "SubmitRequest"
       },

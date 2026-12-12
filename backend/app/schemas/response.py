@@ -4,7 +4,7 @@ from typing import Any
 from pydantic import Field
 
 from app.models import QuestionType, ResponseStatus
-from app.schemas.common import Page, Schema
+from app.schemas.common import Page, RequestSchema, Schema
 
 MAX_ANSWERS = 500
 
@@ -12,7 +12,7 @@ MAX_ANSWERS = 500
 AnswerValueOut = str | float | bool | list[str]
 
 
-class AnswerIn(Schema):
+class AnswerIn(RequestSchema):
     question_id: str
     value: Any = Field(
         default=None,
@@ -20,7 +20,7 @@ class AnswerIn(Schema):
     )
 
 
-class SubmitRequest(Schema):
+class SubmitRequest(RequestSchema):
     answers: list[AnswerIn] = Field(default_factory=list, max_length=MAX_ANSWERS)
     started_at: datetime | None = Field(
         default=None, description="When the respondent opened the form (ISO 8601)."

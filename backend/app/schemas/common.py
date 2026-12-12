@@ -8,6 +8,12 @@ class Schema(BaseModel):
     model_config = ConfigDict(json_schema_serialization_defaults_required=True)
 
 
+class RequestSchema(BaseModel):
+    """Request bodies: unknown fields are an error, not silently ignored."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
 class ErrorDetail(Schema):
     """One problem. `question_id` is set for answer errors, `field` for request-shape errors."""
 

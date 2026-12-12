@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from tests.conftest import API, create_form, get_form, publish, submit
@@ -146,10 +147,27 @@ def test_removing_answered_option_soft_deletes_it(client: TestClient) -> None:
     a, b = q["options"]
     submit(client, slug, {q["id"]: [a["id"]]})
 
-    client.patch(f"{API}/forms/{form_id}/questions/{q['id']}", json={"options": [b]})
+    client.patch(
+        f"{API}/forms/{form_id}/questions/{q['id']}",
+        json={"options": [{"id": b["id"], "label": b["label"]}]},
+    )
     assert [o["label"] for o in get_form(client, form_id)["questions"][0]["options"]] == ["B"]
     stats = client.get(f"{API}/forms/{form_id}/summary").json()["questions"][0]["options"]
     assert [(o["label"], o["count"], o["deleted"]) for o in stats] == [
         ("A", 1, True),
         ("B", 0, False),
     ]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"type": "multiple_choice", "properties": {"allow_multiple": "yes"}},
+        {"type": "short_text", "required": "yes"},
+        {"type": "short_text", "position": "1"},
+        {"type": "short_text", "colour": "red"},
+    ],
+)
+def test_question_bodies_are_strict(client: TestClient, body: dict[str, object]) -> None:
+    form_id = create_form(client)
+    assert client.post(f"{API}/forms/{form_id}/questions", json=body).status_code == 422

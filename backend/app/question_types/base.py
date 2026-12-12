@@ -40,7 +40,8 @@ class AnswerColumns:
 
 
 class TypeProperties(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    # Strict: `"allow_multiple": "yes"` is a mistake, not `true`.
+    model_config = ConfigDict(extra="forbid", strict=True)
 
 
 class QuestionTypeHandler[P: TypeProperties](ABC):
