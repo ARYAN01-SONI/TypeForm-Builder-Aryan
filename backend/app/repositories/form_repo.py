@@ -36,15 +36,18 @@ class FormRepository:
 
     def get(self, owner_id: str, form_id: str) -> Form | None:
         return self.session.scalar(
-            select(Form).where(Form.id == form_id, Form.owner_id == owner_id).options(_tree)
+            select(Form).where(Form.id == form_id, Form.owner_id == owner_id).options(*_tree)
         )
 
     def get_by_slug(self, slug: str) -> Form | None:
-        return self.session.scalar(select(Form).where(Form.slug == slug).options(_tree))
+        return self.session.scalar(select(Form).where(Form.slug == slug).options(*_tree))
 
     def slug_exists(self, slug: str) -> bool:
         return bool(self.session.scalar(select(exists().where(Form.slug == slug))))
 
 
-# Form → questions → options in two extra queries, never one per question.
-_tree = selectinload(Form.questions).selectinload(Question.options)
+# Form → questions → options, and the logic rules: three extra queries, never one per question.
+_tree = (
+    selectinload(Form.questions).selectinload(Question.options),
+    selectinload(Form.logic_rules),
+)

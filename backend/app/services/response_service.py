@@ -12,7 +12,7 @@ from app.core.errors import NotFound, ValidationFailed
 from app.core.time import utcnow
 from app.db.session import transaction
 from app.models import Answer, AnswerChoice, Form, Question, Response, ResponseStatus
-from app.question_types.base import AnswerColumns, AnswerError
+from app.question_types.base import AnswerColumns, AnswerError, AnswerValue
 from app.question_types.registry import get_handler, uses_options
 from app.repositories.response_repo import ResponseRepository
 from app.schemas.common import ErrorDetail
@@ -25,6 +25,7 @@ from app.schemas.response import (
     SubmitRequest,
 )
 from app.schemas.summary import FormSummary
+from app.services.logic_service import compute_path
 
 USER_AGENT_MAX = 500
 EXPORT_BATCH = 500
@@ -43,7 +44,8 @@ class ResponseService:
         self.responses = ResponseRepository(session)
 
     def submit(self, form: Form, data: SubmitRequest, user_agent: str | None = None) -> Response:
-        """Validate every answer, collecting all errors, then store them in one transaction."""
+        """Validate the answers on the respondent's path, collecting all errors, then store them
+        in one transaction. Answers to questions that logic skipped are ignored (ADR-0009)."""
         questions = form.active_questions
         known = {q.id for q in questions}
         details: list[ErrorDetail] = []
@@ -58,18 +60,28 @@ class ResponseService:
                 continue
             details.append(ErrorDetail(question_id=answer.question_id, message=message))
 
-        rows: list[tuple[Question, AnswerColumns]] = []
+        # Validate every answer first: the path follows valid answers only.
+        valid: dict[str, AnswerValue] = {}
+        invalid: dict[str, str] = {}
         for q in questions:
             handler = get_handler(q.type)
             raw = submitted.get(q.id)
             if handler.is_empty(raw):
-                if q.required:
-                    details.append(ErrorDetail(question_id=q.id, message=handler.required_message))
                 continue
             try:
-                rows.append((q, handler.to_columns(handler.validate_answer(q, raw))))
+                valid[q.id] = handler.validate_answer(q, raw)
             except AnswerError as exc:
-                details.append(ErrorDetail(question_id=q.id, message=exc.message))
+                invalid[q.id] = exc.message
+
+        rows: list[tuple[Question, AnswerColumns]] = []
+        for q in compute_path(questions, form.logic_rules, valid):
+            handler = get_handler(q.type)
+            if q.id in invalid:
+                details.append(ErrorDetail(question_id=q.id, message=invalid[q.id]))
+            elif q.id in valid:
+                rows.append((q, handler.to_columns(valid[q.id])))
+            elif q.required:
+                details.append(ErrorDetail(question_id=q.id, message=handler.required_message))
         if details:
             raise ValidationFailed("Some answers are invalid.", details)
 

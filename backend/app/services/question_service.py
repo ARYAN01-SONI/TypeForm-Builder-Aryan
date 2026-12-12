@@ -1,4 +1,6 @@
-"""Question use cases: add, edit (including options), delete (hard or soft), reorder."""
+"""Question use cases: add, edit (including options), delete (hard or soft), reorder.
+
+Deleting a question or option, or a reorder, also deletes the logic rules it breaks."""
 
 from typing import Any
 
@@ -13,6 +15,7 @@ from app.models import Answer, AnswerChoice, Form, Question, QuestionOption
 from app.question_types.registry import get_handler, uses_options
 from app.schemas.common import ErrorDetail
 from app.schemas.question import OptionIn, QuestionCreate, QuestionUpdate
+from app.services.logic_service import prune_logic
 
 DEFAULT_OPTION_LABELS = ("Choice 1", "Choice 2")
 
@@ -81,6 +84,7 @@ class QuestionService:
                 question.properties = properties
             if data.options is not None:
                 self._sync_options(question, data.options)
+                prune_logic(form)
             question.updated_at = utcnow()
             form.updated_at = utcnow()
         return question
@@ -94,6 +98,7 @@ class QuestionService:
             else:
                 form.questions.remove(question)  # delete-orphan → DELETE on flush
             self._renumber(form)
+            prune_logic(form)
 
     def reorder(self, form: Form, question_ids: list[str]) -> list[Question]:
         active = {q.id: q for q in form.active_questions}
@@ -106,6 +111,7 @@ class QuestionService:
             for position, question_id in enumerate(question_ids):
                 active[question_id].position = position
             self._renumber(form)
+            prune_logic(form)
         return form.active_questions
 
     def _exists(self, condition: Any) -> bool:

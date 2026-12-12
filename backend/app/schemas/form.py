@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, StringConstraints, ValidationError
 
 from app.models import Form, FormStatus
 from app.schemas.common import RequestSchema, Schema
+from app.schemas.logic import LogicRuleOut, logic_out
 from app.schemas.question import DESCRIPTION_MAX, TITLE_MAX, QuestionOut
 
 FORM_TITLE_MAX = 500
@@ -109,6 +110,7 @@ class FormDetail(Schema):
     created_at: datetime
     updated_at: datetime
     questions: list[QuestionOut] = Field(description="Active questions, in order.")
+    logic: list[LogicRuleOut] = Field(description="Logic rules, each question's in order.")
 
     @classmethod
     def from_model(cls, form: Form, public_url: str) -> "FormDetail":
@@ -124,6 +126,7 @@ class FormDetail(Schema):
             created_at=form.created_at,
             updated_at=form.updated_at,
             questions=[QuestionOut.from_model(q) for q in form.active_questions],
+            logic=logic_out(form),
         )
 
 
@@ -140,6 +143,7 @@ class PublicForm(Schema):
     theme: Theme
     settings: FormSettings
     questions: list[QuestionOut]
+    logic: list[LogicRuleOut]
 
     @classmethod
     def from_model(cls, form: Form) -> "PublicForm":
@@ -149,4 +153,5 @@ class PublicForm(Schema):
             theme=lenient(Theme, form.theme),
             settings=lenient(FormSettings, form.settings),
             questions=[QuestionOut.from_model(q) for q in form.active_questions],
+            logic=logic_out(form),
         )
