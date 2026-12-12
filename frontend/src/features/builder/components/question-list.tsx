@@ -16,7 +16,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Copy, Flag, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { Copy, Flag, GitBranch, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { TypeBadge } from "@/components/common/type-badge";
@@ -36,11 +36,14 @@ import { THANK_YOU, useBuilderStore } from "../store";
 export function QuestionList({
   formId,
   questions,
+  branching,
   selectedId,
   onAdd,
 }: {
   formId: string;
   questions: QuestionOut[];
+  /** Questions that have logic rules. */
+  branching: Set<string>;
   selectedId: string | undefined;
   onAdd: () => void;
 }) {
@@ -95,6 +98,7 @@ export function QuestionList({
                   key={question.id}
                   question={question}
                   number={index + 1}
+                  branching={branching.has(question.id)}
                   selected={question.id === selectedId}
                   onSelect={() => select(question.id)}
                   onDuplicate={() => add.mutate(copyOf(question, index + 1))}
@@ -140,6 +144,7 @@ export function QuestionList({
 function QuestionItem({
   question,
   number,
+  branching,
   selected,
   onSelect,
   onDuplicate,
@@ -147,6 +152,7 @@ function QuestionItem({
 }: {
   question: QuestionOut;
   number: number;
+  branching: boolean;
   selected: boolean;
   onSelect: () => void;
   onDuplicate: () => void;
@@ -180,6 +186,13 @@ function QuestionItem({
         >
           {question.title || "Untitled question"}
         </span>
+        {branching && (
+          <GitBranch
+            role="img"
+            aria-label="Has logic"
+            className="mt-1 ml-auto size-3.5 shrink-0 text-ink-muted"
+          />
+        )}
       </button>
       <DropdownMenu>
         <DropdownMenuTrigger

@@ -1,6 +1,7 @@
 "use client";
 
 import { GitBranch } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { SoonBadge } from "@/components/common/soon-badge";
 import { TypeBadge } from "@/components/common/type-badge";
@@ -11,10 +12,15 @@ import type { QuestionOut } from "@/types/api";
 import type { QuestionEdit } from "../questions";
 
 export function SettingsPanel({
+  formId,
   question,
+  ruleCount,
   onEdit,
 }: {
+  formId: string;
   question: QuestionOut;
+  /** Logic rules that start at this question. */
+  ruleCount: number;
   onEdit: (edit: QuestionEdit) => void;
 }) {
   const { label } = getQuestionType(question.type);
@@ -37,8 +43,18 @@ export function SettingsPanel({
           <TypeSettings question={question} onChange={(properties) => onEdit({ properties })} />
         )}
       </Section>
-      <Section title="Logic" icon={<GitBranch />} comingSoon>
-        Send people to different questions based on their answers.
+      <Section title="Logic" icon={<GitBranch />}>
+        <p className="text-sm text-ink-muted">
+          {ruleCount === 0
+            ? "Send people to different questions based on their answers."
+            : `${ruleCount} logic ${ruleCount === 1 ? "rule" : "rules"} on this question.`}
+        </p>
+        <Link
+          href={`/forms/${formId}/workflow`}
+          className="mt-2 inline-block text-sm font-medium text-answer hover:underline"
+        >
+          Edit logic
+        </Link>
       </Section>
     </aside>
   );

@@ -62,7 +62,7 @@ export function Builder() {
   }
   if (!form) return <BuilderSkeleton />;
 
-  const { questions, theme, settings } = form;
+  const { questions, theme, settings, logic } = form;
   const thankYou = selectedId === THANK_YOU;
   const index = thankYou
     ? questions.length - 1
@@ -80,6 +80,7 @@ export function Builder() {
       <QuestionList
         formId={formId}
         questions={questions}
+        branching={new Set(logic.map((r) => r.question_id))}
         selectedId={thankYou ? THANK_YOU : selected?.id}
         onAdd={openAdd}
       />
@@ -128,7 +129,9 @@ export function Builder() {
         selected && (
           <SettingsPanel
             key={selected.id}
+            formId={formId}
             question={selected}
+            ruleCount={logic.filter((r) => r.question_id === selected.id).length}
             onEdit={(change) => edit(selected.id, change)}
           />
         )
