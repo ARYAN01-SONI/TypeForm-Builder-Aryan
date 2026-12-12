@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import type { FC } from "react";
 import type { ZodType } from "zod";
-import type { QuestionOut, QuestionSummary, QuestionType } from "@/types/api";
+import type { OptionOut, QuestionOut, QuestionSummary, QuestionType } from "@/types/api";
 
 export type { QuestionType };
 
@@ -25,7 +25,14 @@ export interface InputProps<TValue, TProps> {
 
 export interface SettingsProps<TProps> {
   question: Question<TProps>;
-  onChange: (properties: TProps) => void;
+  /** Only the changed keys; the backend merges them into the stored properties. */
+  onChange: (properties: Partial<TProps>) => void;
+}
+
+export interface EditorProps<TProps> {
+  question: Question<TProps>;
+  /** Applied to the latest options, so quick successive edits never build on a stale list. */
+  onOptionsChange: (update: (options: OptionOut[]) => OptionOut[]) => void;
 }
 
 export interface SummaryProps {
@@ -44,8 +51,10 @@ export interface QuestionTypeDefinition<TValue, TProps> {
   /** Client-side validation, mirroring the backend handler's rules. */
   schema: (question: Question<TProps>) => ZodType<TValue | undefined>;
   formatAnswer: (value: TValue, question: Question<TProps>) => string;
-  /** Builder settings panel (Phase 2). */
-  SettingsPanel?: FC<SettingsProps<TProps>>;
+  /** Type-specific settings in the builder's right panel; null when the type has none. */
+  SettingsPanel: FC<SettingsProps<TProps>> | null;
+  /** Edits the answer area on the builder canvas (choice options); otherwise `Input` previews it. */
+  Editor?: FC<EditorProps<TProps>>;
   /** Results summary card (Phase 4). */
   SummaryView?: FC<SummaryProps>;
 }

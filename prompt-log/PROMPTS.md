@@ -76,3 +76,13 @@ Every prompt given during this project is recorded here, in order: first the ori
 >    Keep the README updated in every later phase.
 
 ---
+
+## Prompt 4 — Parallelise with more sub-agents
+
+**Original:**
+> use subagents to delecate the tasks and fast completion.
+
+**Refined:**
+> Speed up delivery by running the remaining phases in parallel instead of one after another. While Phase 2 is in QA, start Phase 3 (respondent flow) and Phase 4 (results) at the same time. Give each phase its own developer sub-agent, its own git branch and worktree, and its own dev-server ports, so they don't conflict. Keep the QA gate for every phase, then rebase and merge each branch into `main` in order (2 → 3 → 4), followed by a final full-regression QA pass on `main`.
+
+---

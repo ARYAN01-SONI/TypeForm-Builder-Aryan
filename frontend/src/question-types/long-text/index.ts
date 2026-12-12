@@ -2,6 +2,7 @@ import { AlignLeft } from "lucide-react";
 import type { QuestionTypeDefinition } from "../types";
 import { LongTextInput } from "./Input";
 import { schema, type LongTextProperties } from "./schema";
+import { LongTextSettings } from "./Settings";
 
 export const longText: QuestionTypeDefinition<string, LongTextProperties> = {
   type: "long_text",
@@ -12,4 +13,5 @@ export const longText: QuestionTypeDefinition<string, LongTextProperties> = {
   Input: LongTextInput,
   schema,
   formatAnswer: (value) => value,
+  SettingsPanel: LongTextSettings,
 };

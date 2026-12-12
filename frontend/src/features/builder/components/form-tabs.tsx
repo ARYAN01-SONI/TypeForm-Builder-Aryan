@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useSelectedLayoutSegment } from "next/navigation";
+import { useSelectedLayoutSegment } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -12,11 +12,10 @@ const TABS = [
   { segment: "results", label: "Results" },
 ];
 
-export function FormTabs() {
-  const { formId } = useParams<{ formId: string }>();
+export function FormTabs({ formId }: { formId: string }) {
   const current = useSelectedLayoutSegment();
   return (
-    <nav aria-label="Form sections" className="flex h-full gap-1 overflow-x-auto">
+    <nav aria-label="Form sections" className="flex h-full">
       {TABS.map(({ segment, label }) => (
         <Link
           key={segment}
@@ -33,17 +32,5 @@ export function FormTabs() {
         </Link>
       ))}
     </nav>
-  );
-}
-
-export function FormTabsFallback() {
-  return (
-    <div className="flex h-full gap-1" aria-hidden>
-      {TABS.map(({ label }) => (
-        <span key={label} className="flex items-center px-3 text-sm font-medium text-ink-subtle">
-          {label}
-        </span>
-      ))}
-    </div>
   );
 }

@@ -2,7 +2,8 @@ import { z } from "zod";
 import { answer, messages } from "../shared/validation";
 import type { Question } from "../types";
 
-export type RatingShape = "star" | "heart" | "thumb" | "crown" | "lightning";
+export const RATING_SHAPES = ["star", "heart", "thumb", "crown", "lightning"] as const;
+export type RatingShape = (typeof RATING_SHAPES)[number];
 
 export interface RatingProperties {
   steps: number;

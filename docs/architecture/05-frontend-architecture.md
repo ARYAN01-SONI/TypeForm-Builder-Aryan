@@ -75,13 +75,13 @@ Three-column layout, like Typeform:
 ```
 ┌───────────────┬──────────────────────────────┬──────────────┐
 │ Question list │  Canvas (live preview)        │  Settings    │
-│ (dnd-kit)     │  = respondent <QuestionScreen>│  Required ⏻  │
+│ (dnd-kit)     │  = the registry's <Input>     │  Required ⏻  │
 │ + Add question│    rendered in "preview" mode │  Type props  │
 └───────────────┴──────────────────────────────┴──────────────┘
 ```
 
-- **Live preview = the real component.** The canvas renders the same `QuestionScreen` the respondent sees, so the preview can't drift from the real thing. Titles and descriptions are edited inline on the canvas (`contentEditable` text).
-- **State:** a Zustand store holds the form, the selected question and the dirty fields. Edits update the store instantly. A debounced (≈600 ms) TanStack mutation then autosaves through the API, rolls back on error, and shows a toast.
+- **Live preview = the real component.** The canvas renders the selected question with the registry's `Input` in `preview` mode, the same component the respondent flow uses, on the respondent theme. So the preview can't drift from the real thing. Titles and descriptions are edited inline on the canvas (`contentEditable` text). Choice types render the registry's `Editor` instead, which looks like the answer list but edits the options in place. A desktop/mobile toggle switches the frame to a phone's width (375 px).
+- **State:** the form lives in the TanStack Query cache; a small Zustand store holds UI state (selected question, saving status). Edits update the cache instantly. A save queue then sends one debounced (≈600 ms) PATCH per question with only the changed fields, in order per question. On error it restores that question from the server copy it kept before the first unsaved edit (no request needed), shows a toast, and the top bar says *Not saved*. Pending saves are flushed before leaving the builder or publishing.
 - **Reorder:** dnd-kit `SortableContext` on the sidebar. On drop, the store reorders optimistically and sends one `PUT .../questions/order`.
 - **Add question:** a modal type picker grouped like Typeform's (Text · Choice · Rating · Contact info), plus "Coming soon" tiles for payment and file upload.
 - **Publish:** a button in the top bar; on success, a toast and a share dialog with a copy-link button.
