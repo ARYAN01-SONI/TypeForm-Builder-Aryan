@@ -1,0 +1,117 @@
+# 04 · API design
+
+REST over JSON. Base path **`/api/v1`**. Interactive docs come for free at `/docs` (Swagger) and `/openapi.json`.
+
+## Conventions
+
+| Topic | Rule |
+|-------|------|
+| Resource naming | Plural nouns; nesting shows ownership (`/forms/{id}/questions`) |
+| Verbs | `GET` read · `POST` create / action · `PATCH` partial update · `PUT` full replace · `DELETE` remove |
+| Actions | State changes that aren't plain field edits get an action sub-resource: `POST /forms/{id}/publish` |
+| Casing | `snake_case` in JSON (Pydantic default). The generated TS types keep the same names. |
+| IDs | UUID strings. Public forms are addressed by `slug`. |
+| Pagination | `?page=1&page_size=25` → `{ "items": [...], "total", "page", "page_size" }` |
+| Timestamps | ISO 8601, UTC |
+| Status codes | `200` read/update · `201` created · `204` deleted · `404` not found · `409` conflict · `422` validation |
+
+### Error envelope
+Every error has the same shape, so the frontend handles errors in one place:
+
+```json
+{
+  "error": {
+    "code": "validation_error",
+    "message": "Some answers are invalid.",
+    "details": [{ "question_id": "…", "message": "Please enter a valid email." }]
+  }
+}
+```
+
+## Creator endpoints
+
+The current user is always the seeded creator (no auth header). Every lookup is still scoped by `owner_id`, so adding auth later is a one-line change in a dependency.
+
+### Forms
+| Method | Path | Purpose |
+|--------|------|---------|
+| `GET` | `/forms` | Workspace list: `id, title, status, response_count, updated_at` |
+| `POST` | `/forms` | Create a blank form → `201` with the full form |
+| `GET` | `/forms/{form_id}` | Full form for the builder (questions + options, in order) |
+| `PATCH` | `/forms/{form_id}` | Rename; update `theme` / `settings` |
+| `DELETE` | `/forms/{form_id}` | Delete form and all its data → `204` |
+| `POST` | `/forms/{form_id}/duplicate` | Deep copy → `201` |
+| `POST` | `/forms/{form_id}/publish` | → `{ status, public_url }`. `409` if the form has no questions. |
+| `POST` | `/forms/{form_id}/unpublish` | Back to draft; the public link then returns 404 |
+
+### Questions
+| Method | Path | Purpose |
+|--------|------|---------|
+| `POST` | `/forms/{form_id}/questions` | Add a question (`type`, optional `position`, otherwise appended) |
+| `PATCH` | `/forms/{form_id}/questions/{question_id}` | Edit title, description, required, properties, options |
+| `DELETE` | `/forms/{form_id}/questions/{question_id}` | Hard or soft delete (see [03](03-database-schema.md)) |
+| `PUT` | `/forms/{form_id}/questions/order` | Body `{ "question_ids": [...] }`: the full new order, applied in one transaction |
+
+**Why per-question endpoints rather than saving the whole form document?** Smaller payloads for autosave, no lost updates between fields, and a cleaner REST design to defend. Reorder is a separate `PUT` because it is one atomic operation on the collection.
+
+**Options** are sent inside the question `PATCH` as an ordered array. Items with an `id` are updated; items without one are created; existing options that are missing from the array are deleted (soft-deleted if they have answers).
+
+### Results
+| Method | Path | Purpose |
+|--------|------|---------|
+| `GET` | `/forms/{form_id}/responses` | Paginated submissions, newest first, with answers inline (for the table) |
+| `GET` | `/forms/{form_id}/responses/{response_id}` | One response in full |
+| `DELETE` | `/forms/{form_id}/responses/{response_id}` | Remove a response |
+| `GET` | `/forms/{form_id}/summary` | Per-question stats (below) |
+| `GET` | `/forms/{form_id}/responses/export.csv` | ✱ Bonus: CSV export (streamed) |
+
+Summary shape, which varies by question type:
+
+```json
+{
+  "total_responses": 42,
+  "questions": [
+    { "question_id": "…", "type": "multiple_choice", "answered": 40,
+      "options": [{ "option_id": "…", "label": "Red", "count": 25, "percent": 62.5 }] },
+    { "question_id": "…", "type": "rating", "answered": 38, "average": 4.2,
+      "distribution": { "1": 0, "2": 2, "3": 5, "4": 12, "5": 19 } },
+    { "question_id": "…", "type": "short_text", "answered": 35, "latest": ["…", "…"] }
+  ]
+}
+```
+
+## Public endpoints (no auth)
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| `GET` | `/public/forms/{slug}` | A published form's respondent view. `404` if it doesn't exist **or** is a draft (so drafts can't be detected). |
+| `POST` | `/public/forms/{slug}/responses` | Submit all answers → `201 { response_id }`, or `422` with per-question details |
+
+Submit body:
+
+```json
+{
+  "answers": [
+    { "question_id": "…", "value": "Jane" },
+    { "question_id": "…", "value": 7 },
+    { "question_id": "…", "value": true },
+    { "question_id": "…", "value": ["option-id-1", "option-id-3"] }
+  ],
+  "started_at": "2026-12-12T10:00:00Z"
+}
+```
+
+The server-side validation, driven by the question-type registry:
+1. The form exists and is published.
+2. Every `question_id` belongs to this form and is not deleted.
+3. Every required question has a non-empty answer.
+4. Each value has the right type and passes its rules (email format, number within min/max, rating within 1..steps, option IDs belong to that question, single-select gets one option, text length limits).
+5. Everything is written in one transaction: `responses` + `answers` + `answer_choices`.
+
+✱ **Partial-response tracking (bonus):** add `POST /public/forms/{slug}/responses/start` → `in_progress` response, `PUT /public/responses/{id}/answers/{question_id}` for each answer, and `POST /public/responses/{id}/complete`. The core endpoint above stays unchanged.
+
+## System
+| Method | Path | Purpose |
+|--------|------|---------|
+| `GET` | `/health` | Liveness check for the host (outside `/api/v1`) |
+| `GET` | `/api/v1/me` | The current (seeded) creator |

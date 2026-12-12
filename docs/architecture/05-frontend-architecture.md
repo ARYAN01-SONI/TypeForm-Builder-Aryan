@@ -1,0 +1,120 @@
+# 05 · Frontend architecture
+
+Next.js App Router, TypeScript strict, in `frontend/`.
+
+## Routes
+
+The URLs follow Typeform's own structure, which makes the app feel familiar.
+
+| URL | Screen | Rendering |
+|-----|--------|-----------|
+| `/` | Redirect → `/workspace` | Server redirect |
+| `/workspace` | Forms list: create, rename, duplicate, delete, status, response count | Client (TanStack Query) |
+| `/forms/[formId]/create` | **Builder** | Client |
+| `/forms/[formId]/workflow` | Logic placeholder ("Coming soon") | Static |
+| `/forms/[formId]/connect` | Integrations placeholder | Static |
+| `/forms/[formId]/share` | Public link, copy button, publish state | Client |
+| `/forms/[formId]/results` | Summary tab + Responses tab | Client |
+| `/to/[slug]` | **Public respondent flow** | Server fetches the form (fast first paint, OG metadata); then client-side interaction |
+
+Route groups keep layouts apart:
+- `(creator)/` gets the app chrome: top bar and the form tabs Create · Workflow · Connect · Share · Results.
+- `(public)/` is bare and full-screen, with no creator chrome.
+
+## Code organisation: feature folders
+
+```
+src/
+├── app/                    # routes only — thin, compose features
+├── features/
+│   ├── workspace/          # forms list, form card, create/rename/duplicate dialogs
+│   ├── builder/            # sidebar question list, canvas, settings panel, store
+│   ├── respondent/         # flow engine, question screen, progress, thank-you
+│   └── results/            # summary charts, responses table, response drawer
+├── question-types/         # ⭐ registry: one folder per type
+├── components/ui/          # design-system primitives (button, dialog, switch…)
+├── lib/                    # api client, query keys, utils
+└── types/                  # api.generated.ts (from OpenAPI)
+```
+
+**Why feature folders?** Everything for one screen lives together. Each feature has its own `components/`, `hooks/` and `api.ts`, and features never import each other's internals. That is the separation of concerns the assignment grades.
+
+## The question-type registry ⭐
+
+The core modularity decision. Each of the 8 types is one folder that exports one definition:
+
+```ts
+// question-types/types.ts
+export interface QuestionTypeDefinition<TValue, TProps> {
+  type: QuestionType;                 // 'rating'
+  label: string;                      // 'Rating'
+  icon: LucideIcon;
+  color: string;                      // Typeform colour-codes each type
+  defaultProperties: TProps;
+  SettingsPanel: FC<SettingsProps<TProps>>;   // builder right panel
+  Input: FC<InputProps<TValue, TProps>>;      // respondent + live preview
+  schema: (q: Question<TProps>) => ZodType<TValue>; // client validation
+  SummaryView: FC<SummaryProps>;              // results tab
+  formatAnswer: (v: TValue, q: Question<TProps>) => string; // table cell
+}
+```
+
+```
+question-types/
+├── registry.ts             # { short_text: shortText, rating: rating, ... }
+├── short-text/  long-text/  email/  number/
+├── multiple-choice/  dropdown/  yes-no/  rating/
+```
+
+Builder, respondent flow and results all look up the type in `registry[question.type]` instead of using `switch` statements. Adding a type means adding one folder and one registry line.
+
+## Builder
+
+Three-column layout, like Typeform:
+
+```
+┌───────────────┬──────────────────────────────┬──────────────┐
+│ Question list │  Canvas (live preview)        │  Settings    │
+│ (dnd-kit)     │  = respondent <QuestionScreen>│  Required ⏻  │
+│ + Add question│    rendered in "preview" mode │  Type props  │
+└───────────────┴──────────────────────────────┴──────────────┘
+```
+
+- **Live preview = the real component.** The canvas renders the same `QuestionScreen` the respondent sees, so the preview can't drift from the real thing. Titles and descriptions are edited inline on the canvas (`contentEditable` text).
+- **State:** a Zustand store holds the form, the selected question and the dirty fields. Edits update the store instantly. A debounced (≈600 ms) TanStack mutation then autosaves through the API, rolls back on error, and shows a toast.
+- **Reorder:** dnd-kit `SortableContext` on the sidebar. On drop, the store reorders optimistically and sends one `PUT .../questions/order`.
+- **Add question:** a modal type picker grouped like Typeform's (Text · Choice · Rating · Contact info), plus "Coming soon" tiles for payment and file upload.
+- **Publish:** a button in the top bar; on success, a toast and a share dialog with a copy-link button.
+
+## Respondent flow
+
+A small state machine in `features/respondent/useFormFlow.ts`:
+
+```
+welcome? → question[0] → … → question[n-1] → submitting → thank-you
+                ↑ back (↑ / Shift+Enter)  ↓ next (Enter / ↓ / OK button)
+```
+
+| Concern | Implementation |
+|---------|----------------|
+| Transitions | Framer Motion `AnimatePresence` with a direction-aware vertical slide + fade; ~400 ms ease-out, like Typeform |
+| Keyboard | Enter = OK/next; Shift+Enter = newline in long text; ↑/↓ = previous/next; A/B/C… pick choice options; Y/N for yes/no; 1–9/0 for rating |
+| Progress | Bar at the top plus "x of n" = answered / total |
+| Validation | Zod schema from the registry runs on "next". The inline error ("Please fill this in") shakes slightly and blocks advancing. |
+| Submit | On the final OK. A server `422` sends the user back to the first invalid question with the server's message. |
+| Mobile | Full-height layout using `dvh` units; tap targets ≥ 44 px |
+| Accessibility | Focus moves to each new question's input; `aria-live` announces errors; respects `prefers-reduced-motion` |
+
+## Results
+- **Summary tab:** one card per question, each rendered by the registry's `SummaryView`: bar list for choices, average plus distribution for rating, yes/no split, latest answers for text.
+- **Responses tab:** a table with a column per question and a row per response (formatted by `formatAnswer`). Clicking a row opens a side drawer with the full response.
+
+## Design system
+- Tailwind theme tokens copy Typeform's visual language: generous whitespace, large type, rounded inputs, the pill-shaped "OK ✓" button, and colour-coded question-type icons.
+- Per-form theme values (colours, font) are applied as CSS variables on the respondent root, so a theme change is a runtime swap ✱.
+- Toasts: Sonner, bottom-centre. Modals: Radix Dialog.
+
+## Data fetching
+- `lib/api/client.ts`: a typed `fetch` wrapper that reads `NEXT_PUBLIC_API_URL`, parses the error envelope and throws an `ApiError`.
+- `lib/api/query-keys.ts`: a single source of query keys (`['forms']`, `['form', id]`, `['responses', id, page]`).
+- `types/api.generated.ts`: generated by `npm run gen:api` from the backend's `openapi.json`. Never edited by hand.
