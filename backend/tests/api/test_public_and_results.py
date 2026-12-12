@@ -133,7 +133,7 @@ def test_summary_numbers(client: TestClient, survey: Any) -> None:
     stats = {s["title"]: s for s in summary["questions"]}
 
     assert stats["Rate us"]["kind"] == "rating"
-    assert stats["Rate us"]["average"] == 3.5
+    assert (stats["Rate us"]["average"], stats["Rate us"]["shape"]) == (3.5, "star")
     assert stats["Rate us"]["distribution"] == {"1": 1, "2": 0, "3": 0, "4": 2, "5": 1}
 
     assert (stats["Recommend?"]["yes"], stats["Recommend?"]["no"]) == (2, 1)
@@ -160,6 +160,7 @@ def test_responses_pagination_and_delete(client: TestClient, survey: Any) -> Non
     page = client.get(f"{API}/forms/{form_id}/responses", params={"page_size": 2}).json()
     assert (page["total"], page["page"], page["page_size"], len(page["items"])) == (3, 1, 2, 2)
     assert [c["title"] for c in page["questions"]] == [q["title"] for q in QUESTIONS]
+    assert page["questions"][3]["properties"] == {"steps": 5, "shape": "star"}
 
     response_id = page["items"][0]["id"]
     url = f"{API}/forms/{form_id}/responses/{response_id}"

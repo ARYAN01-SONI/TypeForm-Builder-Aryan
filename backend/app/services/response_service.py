@@ -100,7 +100,13 @@ class ResponseService:
             page=page,
             page_size=page_size,
             questions=[
-                ResultColumn(question_id=q.id, type=q.type, title=q.title, deleted=q.is_deleted)
+                ResultColumn(
+                    question_id=q.id,
+                    type=q.type,
+                    title=q.title,
+                    deleted=q.is_deleted,
+                    properties=q.properties,
+                )
                 for q in columns
             ],
         )

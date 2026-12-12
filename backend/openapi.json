@@ -2239,6 +2239,17 @@
             "type": "integer",
             "title": "Steps"
           },
+          "shape": {
+            "type": "string",
+            "enum": [
+              "star",
+              "heart",
+              "thumb",
+              "crown",
+              "lightning"
+            ],
+            "title": "Shape"
+          },
           "average": {
             "anyOf": [
               {
@@ -2268,6 +2279,7 @@
           "answered",
           "kind",
           "steps",
+          "shape",
           "average",
           "distribution"
         ],
@@ -2381,6 +2393,12 @@
           "deleted": {
             "type": "boolean",
             "title": "Deleted"
+          },
+          "properties": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Properties",
+            "description": "The type's settings, e.g. rating `steps`."
           }
         },
         "type": "object",
@@ -2388,7 +2406,8 @@
           "question_id",
           "type",
           "title",
-          "deleted"
+          "deleted",
+          "properties"
         ],
         "title": "ResultColumn",
         "description": "A question as a results column. Includes soft-deleted questions that have answers."

@@ -660,6 +660,11 @@ export interface components {
       kind: "rating";
       /** Steps */
       steps: number;
+      /**
+       * Shape
+       * @enum {string}
+       */
+      shape: "star" | "heart" | "thumb" | "crown" | "lightning";
       /** Average */
       average: number | null;
       /**
@@ -718,6 +723,13 @@ export interface components {
       title: string;
       /** Deleted */
       deleted: boolean;
+      /**
+       * Properties
+       * @description The type's settings, e.g. rating `steps`.
+       */
+      properties: {
+        [key: string]: unknown;
+      };
     };
     /** SelectedOption */
     SelectedOption: {

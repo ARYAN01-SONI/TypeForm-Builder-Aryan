@@ -7,6 +7,8 @@ from pydantic import Field
 from app.models.enums import QuestionType
 from app.schemas.common import Schema
 
+RatingShape = Literal["star", "heart", "thumb", "crown", "lightning"]
+
 
 class SummaryBase(Schema):
     question_id: str
@@ -32,6 +34,7 @@ class ChoiceSummary(SummaryBase):
 class RatingSummary(SummaryBase):
     kind: Literal["rating"] = "rating"
     steps: int
+    shape: RatingShape
     average: float | None
     distribution: dict[str, int] = Field(description='Count per score, keys "1".."steps".')
 

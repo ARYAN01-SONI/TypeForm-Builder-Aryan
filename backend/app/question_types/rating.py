@@ -1,4 +1,4 @@
-from typing import Any, Literal
+from typing import Any
 
 from pydantic import Field
 
@@ -12,9 +12,7 @@ from app.question_types.base import (
     require_number,
 )
 from app.repositories.response_repo import SummaryStats, number_summary
-from app.schemas.summary import RatingSummary
-
-RatingShape = Literal["star", "heart", "thumb", "crown", "lightning"]
+from app.schemas.summary import RatingShape, RatingSummary
 
 
 class RatingProperties(TypeProperties):
@@ -42,11 +40,13 @@ class RatingHandler(QuestionTypeHandler[RatingProperties]):
         return int(answer.value_number) if answer.value_number is not None else None
 
     def summarize(self, q: Question, stats: SummaryStats) -> RatingSummary:
-        steps = self.props(q).steps
+        props = self.props(q)
+        steps = props.steps
         counts = stats.number_counts[q.id]
         return RatingSummary(
             **self.summary_base(q, stats),
             steps=steps,
+            shape=props.shape,
             average=number_summary(counts)[0],
             # Scores above a since-lowered `steps` still count, so the totals add up.
             distribution={
