@@ -2,6 +2,7 @@ import { Hash } from "lucide-react";
 import type { QuestionTypeDefinition } from "../types";
 import { NumberInput } from "./Input";
 import { schema, type NumberProperties } from "./schema";
+import { NumberSettings } from "./Settings";
 
 export const number: QuestionTypeDefinition<number, NumberProperties> = {
   type: "number",
@@ -12,4 +13,5 @@ export const number: QuestionTypeDefinition<number, NumberProperties> = {
   Input: NumberInput,
   schema,
   formatAnswer: (value) => value.toLocaleString(),
+  SettingsPanel: NumberSettings,
 };

@@ -2,6 +2,7 @@ import { Star } from "lucide-react";
 import type { QuestionTypeDefinition } from "../types";
 import { RatingInput } from "./Input";
 import { schema, type RatingProperties } from "./schema";
+import { RatingSettings } from "./Settings";
 
 export const rating: QuestionTypeDefinition<number, RatingProperties> = {
   type: "rating",
@@ -12,4 +13,5 @@ export const rating: QuestionTypeDefinition<number, RatingProperties> = {
   Input: RatingInput,
   schema,
   formatAnswer: (value, q) => `${value} / ${q.properties.steps}`,
+  SettingsPanel: RatingSettings,
 };

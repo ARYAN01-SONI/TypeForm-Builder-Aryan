@@ -2,6 +2,7 @@ import { TextCursorInput } from "lucide-react";
 import type { QuestionTypeDefinition } from "../types";
 import { ShortTextInput } from "./Input";
 import { schema, type ShortTextProperties } from "./schema";
+import { ShortTextSettings } from "./Settings";
 
 export const shortText: QuestionTypeDefinition<string, ShortTextProperties> = {
   type: "short_text",
@@ -12,4 +13,5 @@ export const shortText: QuestionTypeDefinition<string, ShortTextProperties> = {
   Input: ShortTextInput,
   schema,
   formatAnswer: (value) => value,
+  SettingsPanel: ShortTextSettings,
 };

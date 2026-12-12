@@ -12,4 +12,5 @@ export const email: QuestionTypeDefinition<string, EmailProperties> = {
   Input: EmailInput,
   schema,
   formatAnswer: (value) => value,
+  SettingsPanel: null,
 };

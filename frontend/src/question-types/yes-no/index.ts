@@ -12,4 +12,5 @@ export const yesNo: QuestionTypeDefinition<boolean, YesNoProperties> = {
   Input: YesNoInput,
   schema,
   formatAnswer: (value) => (value ? "Yes" : "No"),
+  SettingsPanel: null,
 };
