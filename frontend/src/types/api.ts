@@ -23,3 +23,5 @@ export type ResultColumn = Schemas["ResultColumn"];
 export type ErrorDetail = Schemas["ErrorDetail"];
 export type ErrorResponse = Schemas["ErrorResponse"];
 export type QuestionCreate = Schemas["QuestionCreate"];
+export type PublicForm = Schemas["PublicForm"];
+export type AnswerIn = Schemas["AnswerIn"];
