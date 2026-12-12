@@ -1,7 +1,7 @@
 "use client";
 
 import { Crown, Heart, Star, ThumbsUp, Zap } from "lucide-react";
-import { useState } from "react";
+import { useId, useState, type KeyboardEvent } from "react";
 import { cn } from "@/lib/utils";
 import { SubmitRow } from "../shared/submit-row";
 import { useHotkeys } from "../shared/use-hotkeys";
@@ -30,6 +30,18 @@ export function RatingInput({
   const [hovered, setHovered] = useState<number | null>(null);
   const filled = hovered ?? value ?? 0;
   const pick = (score: number) => onChange(score, { submit: true });
+  const errorId = useId();
+
+  // Roving tabindex: one tab stop for the group; ←/→ move focus between scores.
+  // (↑/↓ stay free for the respondent flow's previous/next question.)
+  const onArrow = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const radios = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')];
+    const index = radios.indexOf(document.activeElement as HTMLElement);
+    radios[Math.min(Math.max(index + step, 0), radios.length - 1)]?.focus();
+  };
 
   // 1–9 pick a score; 0 means 10.
   useHotkeys(live, (event) => {
@@ -45,7 +57,9 @@ export function RatingInput({
       <div
         role="radiogroup"
         aria-label={question.title}
+        aria-describedby={error ? errorId : undefined}
         className="flex max-w-full gap-0.5 sm:gap-2"
+        onKeyDown={live ? onArrow : undefined}
         onMouseLeave={() => setHovered(null)}
       >
         {Array.from({ length: steps }, (_, i) => i + 1).map((score) => (
@@ -55,7 +69,7 @@ export function RatingInput({
             role="radio"
             aria-checked={value === score}
             aria-label={`${score} of ${steps}`}
-            tabIndex={live ? 0 : -1}
+            tabIndex={live && score === (value ?? 1) ? 0 : -1}
             onClick={live ? () => pick(score) : undefined}
             onMouseEnter={live ? () => setHovered(score) : undefined}
             className={cn(
@@ -75,7 +89,9 @@ export function RatingInput({
           </button>
         ))}
       </div>
-      {error && <SubmitRow interactive={live} onSubmit={onSubmit} error={error} />}
+      {error && (
+        <SubmitRow interactive={live} onSubmit={onSubmit} error={error} errorId={errorId} />
+      )}
     </div>
   );
 }

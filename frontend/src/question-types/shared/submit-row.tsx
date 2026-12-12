@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 export function SubmitRow({
   onSubmit,
   error,
+  errorId,
   hint = (
     <>
       press <strong className="font-semibold">Enter</strong>
@@ -18,6 +19,8 @@ export function SubmitRow({
 }: {
   onSubmit: () => void;
   error?: string;
+  /** Inputs point `aria-describedby` at this id while an error shows. */
+  errorId?: string;
   hint?: ReactNode;
   label?: string;
   interactive: boolean;
@@ -26,6 +29,7 @@ export function SubmitRow({
   if (error) {
     return (
       <div
+        id={errorId}
         role="alert"
         className="mt-4 inline-flex animate-shake items-center gap-2 rounded-md bg-error-bg px-3 py-1.5 text-sm text-error"
       >

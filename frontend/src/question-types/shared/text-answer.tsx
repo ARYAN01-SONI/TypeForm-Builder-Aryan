@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentProps, ReactNode } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 import { AnswerField } from "./text-field";
 import { SubmitRow } from "./submit-row";
 
@@ -21,6 +21,7 @@ export function TextAnswer({
   error?: string;
   label: ReactNode;
 }) {
+  const errorId = useId();
   return (
     <div className="w-full">
       <AnswerField
@@ -37,9 +38,10 @@ export function TextAnswer({
         autoFocus={live}
         aria-label={typeof label === "string" ? label : undefined}
         aria-invalid={Boolean(error)}
+        aria-describedby={error ? errorId : undefined}
         {...inputProps}
       />
-      <SubmitRow interactive={live} onSubmit={onSubmit} error={error} />
+      <SubmitRow interactive={live} onSubmit={onSubmit} error={error} errorId={errorId} />
     </div>
   );
 }

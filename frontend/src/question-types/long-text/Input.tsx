@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { SubmitRow } from "../shared/submit-row";
 import { answerFieldClass } from "../shared/text-field";
 import type { InputProps } from "../types";
@@ -14,6 +15,7 @@ export function LongTextInput({
   error,
 }: InputProps<string, LongTextProperties>) {
   const live = mode === "live";
+  const errorId = useId();
   return (
     <div className="w-full">
       <textarea
@@ -34,12 +36,13 @@ export function LongTextInput({
         autoFocus={live}
         aria-label={question.title}
         aria-invalid={Boolean(error)}
+        aria-describedby={error ? errorId : undefined}
         className={`${answerFieldClass} field-sizing-content max-h-[40vh] resize-none`}
       />
       <p className="mt-2 text-xs text-question/70">
         <strong className="font-semibold">Shift ⇧ + Enter ↵</strong> to make a line break
       </p>
-      <SubmitRow interactive={live} onSubmit={onSubmit} error={error} />
+      <SubmitRow interactive={live} onSubmit={onSubmit} error={error} errorId={errorId} />
     </div>
   );
 }

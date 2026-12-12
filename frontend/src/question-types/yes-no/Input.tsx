@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { ChoiceOption } from "../shared/choice-option";
 import { SubmitRow } from "../shared/submit-row";
 import { useHotkeys } from "../shared/use-hotkeys";
@@ -20,6 +21,7 @@ export function YesNoInput({
   error,
 }: InputProps<boolean, YesNoProperties>) {
   const live = mode === "live";
+  const errorId = useId();
   const pick = (choice: boolean) => onChange(choice, { submit: true });
 
   useHotkeys(live, (event) => {
@@ -32,7 +34,12 @@ export function YesNoInput({
 
   return (
     <div>
-      <div role="listbox" aria-label={question.title} className="inline-flex w-44 flex-col gap-2">
+      <div
+        role="listbox"
+        aria-label={question.title}
+        aria-describedby={error ? errorId : undefined}
+        className="inline-flex w-44 flex-col gap-2"
+      >
         {CHOICES.map((choice) => (
           <ChoiceOption
             key={choice.key}
@@ -45,7 +52,9 @@ export function YesNoInput({
           </ChoiceOption>
         ))}
       </div>
-      {error && <SubmitRow interactive={live} onSubmit={onSubmit} error={error} />}
+      {error && (
+        <SubmitRow interactive={live} onSubmit={onSubmit} error={error} errorId={errorId} />
+      )}
     </div>
   );
 }

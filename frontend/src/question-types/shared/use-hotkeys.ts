@@ -9,6 +9,8 @@ export function useHotkeys(enabled: boolean, onKey: (event: KeyboardEvent) => bo
     if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
     const target = event.target as HTMLElement | null;
     if (target?.isContentEditable || target?.closest("input, textarea, select")) return;
+    // Enter/Space on a focused button or link must activate it, not trigger a shortcut.
+    if ((event.key === "Enter" || event.key === " ") && target?.closest("button, a")) return;
     if (onKey(event)) event.preventDefault();
   });
 
