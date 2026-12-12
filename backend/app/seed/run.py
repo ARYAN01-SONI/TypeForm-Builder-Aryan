@@ -12,10 +12,12 @@ from app.core.time import utcnow
 from app.db.session import create_db_engine, create_session_factory
 from app.models import User
 from app.schemas.form import FormCreate
+from app.schemas.logic import LogicRuleIn, LogicUpdate
 from app.schemas.question import OptionIn, QuestionCreate
 from app.schemas.response import AnswerIn, SubmitRequest
 from app.seed.data import SEED_FORMS, SeedForm
 from app.services.form_service import FormService
+from app.services.logic_service import LogicService
 from app.services.question_service import QuestionService
 from app.services.response_service import ResponseService
 from app.services.user_service import ensure_default_creator
@@ -60,6 +62,16 @@ def _seed_form(session: Session, forms: FormService, spec: SeedForm, rng: Random
         )
         for q in spec.questions
     ]
+    rules = [
+        LogicRuleIn(
+            question_id=created[rule.source].id,
+            op=rule.op,
+            value=rule.value,
+            target_question_id=None if rule.target is None else created[rule.target].id,
+        )
+        for rule in spec.logic
+    ]
+    LogicService(session).replace(form, LogicUpdate(rules=rules))
     now = utcnow()
     # Backdate the form so every seeded response falls between its creation and now.
     form.created_at = now - timedelta(days=CREATED_DAYS_AGO)
@@ -67,6 +79,7 @@ def _seed_form(session: Session, forms: FormService, spec: SeedForm, rng: Random
         forms.publish(form.id)
         form.published_at = form.created_at
 
+    # Answers are generated for every question; submit keeps only those on the logic path.
     responses = ResponseService(session)
     for _ in range(spec.response_count):
         answers = []
