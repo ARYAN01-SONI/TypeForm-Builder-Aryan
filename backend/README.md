@@ -167,7 +167,7 @@ erDiagram
 ```
 
 - **IDs** are UUID strings (`new_id`). A form also has a unique 8-character `slug` for its public link, which can't be guessed.
-- **JSON columns:** `forms.theme`, `forms.settings` (welcome and thank-you screen text), `questions.properties` (type settings such as `steps` or `max_length`) and `responses.metadata` (user agent; the ORM attribute is `meta` because `metadata` is reserved).
+- **JSON columns:** `forms.theme` (colours and font) and `forms.settings` (welcome and thank-you screen text), both typed by Pydantic models (see [Theme and settings](#theme-and-settings-typed-json)), `questions.properties` (type settings such as `steps` or `max_length`) and `responses.metadata` (user agent; the ORM attribute is `meta` because `metadata` is reserved).
 - **Typed answers** ([ADR-0003](../docs/architecture/adr/0003-typed-answer-columns.md)): each `answers` row uses at most one of `value_text`, `value_number` and `value_bool`, enforced by the `single_value_column` CHECK. Choice answers use none of them and store rows in `answer_choices` instead. `UNIQUE(response_id, question_id)` allows one answer per question.
 - **Enums as CHECKs:** `forms.status`, `questions.type` and `responses.status` are limited by CHECK constraints generated from `models/enums.py`.
 - **Positions** are 0-based and kept contiguous by `QuestionService._renumber`. The index on `(form_id, position)` is deliberately **not** unique, because SQLite checks uniqueness row by row, which would break swapping two positions inside one transaction.
@@ -222,7 +222,7 @@ All routes are under `/api/v1` except `/health`. Detail and examples: [docs/arch
 | GET    | `/forms`                                      | Workspace list with response counts, newest update first   | 200               |
 | POST   | `/forms`                                      | Create a draft (body optional: `{"title"}`)                | 201, 422          |
 | GET    | `/forms/{form_id}`                            | Form with its active questions and options                 | 200, 404          |
-| PATCH  | `/forms/{form_id}`                            | Update `title`, `theme`, `settings`                        | 200, 404, 422     |
+| PATCH  | `/forms/{form_id}`                            | Update `title`; `theme` / `settings` merged                | 200, 404, 422     |
 | DELETE | `/forms/{form_id}`                            | Delete with everything below it                            | 204, 404          |
 | POST   | `/forms/{form_id}/duplicate`                  | Deep copy as a draft, without responses                    | 201, 404          |
 | POST   | `/forms/{form_id}/publish`                    | Publish (needs ≥ 1 question)                               | 200, 404, 409     |
@@ -290,6 +290,17 @@ Shared bases keep the types small: `TextHandlerBase` (`_text.py`) is used by sho
 5. Write a migration by hand that recreates the `ck_questions_type` CHECK constraint with the new value, inside `op.batch_alter_table("questions")`.
 6. Add unit tests in `tests/unit/test_question_types.py` (`test_registry_covers_every_type` fails until step 3 is done), then run `make gen-api` and do the frontend half (see [frontend/README.md](../frontend/README.md#how-to-add-a-new-question-type)).
 
+### Theme and settings: typed JSON
+
+[ADR-0008](../docs/architecture/adr/0008-typed-theme-json.md). `forms.theme` and `forms.settings` stay JSON columns (no migration), but every request and response goes through models in `schemas/form.py`:
+
+- **`Theme`:** `background_color`, `question_color`, `answer_color`, `button_color`, `button_text_color` (each `HexColor`, `^#[0-9a-fA-F]{6}$`) and `font` (`Literal["inter", "montserrat", "lora", "nunito", "jetbrains_mono"]`).
+- **`FormSettings`:** `welcome_screen` (`title`, `description`, `button_label`) and `thank_you_screen` (`title`, `description`, `button_text` of at most 40 characters, `button_url` matching `^https?://\S+$`).
+- Every key is optional, and the models extend `RequestSchema`, so an unknown key, a bad colour or font, or a `javascript:` link is a 422. Responses (`FormDetail`, `PublicForm`) return every key, `null` when unset.
+- **Merge on PATCH:** `FormService.update` runs `_merge(stored, data.theme.model_dump(exclude_unset=True))`, and the same for `settings`. Keys that are sent replace stored ones, keys that are left out stay, `null` removes a key, and nested objects (the screens) merge key by key. `exclude_unset` is what tells "sent as null" apart from "not sent". The builder's autosave relies on this to send only the changed key.
+- **`accent_color`:** the workspace list reads the theme's button colour in the same grouped query with `func.json_extract(Form.theme, "$.button_color")` (SQLite JSON1), so it costs no extra query and no JSON parsing in Python.
+- The seed writes `theme` / `settings` directly; `test_seeded_theme_and_settings_match_the_schema` checks them against the models.
+
 ### Transactions
 
 `get_db` gives each request one session. Services wrap every write in `transaction(session)` from `db/session.py`: it commits on success and rolls back on any exception. Unlike `with session.begin():`, it also works when the session has already started a transaction by reading, which SQLAlchemy does automatically. Multi-row changes are therefore all-or-nothing: a submit with all its answers, a duplicate with all questions and options, a reorder, a question insert that shifts later positions. The session factory uses `expire_on_commit=False`, so objects can still be read after the commit to build the response.
@@ -303,7 +314,7 @@ Shared bases keep the types small: `TextHandlerBase` (`_text.py`) is used by sho
 
 ### Seeding
 
-`seed/data.py` describes three forms as frozen dataclasses (`SeedForm`, `SeedQuestion`): **Customer Feedback Survey** (`feedback`, all 8 types, 25 responses), **Event Registration** (`devsummt`, 15 responses) and **Product Ideas** (`ideasbox`, a draft). `seed/run.py` creates them **through the services**, so seeded data follows every business rule. `Random(2026)` makes the answers the same on every run, and responses are spread over the last 30 days.
+`seed/data.py` describes three forms as frozen dataclasses (`SeedForm`, `SeedQuestion`): **Customer Feedback Survey** (`feedback`, all 8 types, 25 responses), **Event Registration** (`devsummt`, 15 responses, the "Lavender" theme and a custom thank-you screen) and **Product Ideas** (`ideasbox`, a draft). `seed/run.py` creates them **through the services**, so seeded data follows every business rule. `Random(2026)` makes the answers the same on every run, and responses are spread over the last 30 days.
 
 - `seed_if_empty` only seeds when the `users` table is empty. Demo forms you delete stay deleted after a restart.
 - `create_app` calls it in the lifespan when `SEED_ON_STARTUP` is true.
@@ -330,7 +341,7 @@ Shared bases keep the types small: `TextHandlerBase` (`_text.py`) is used by sho
 ## Testing
 
 ```bash
-uv run pytest                       # 105 tests, under 2 s
+uv run pytest                       # 116 tests, under 3 s
 uv run pytest tests/unit -k rating  # one area
 ```
 
@@ -338,12 +349,12 @@ uv run pytest tests/unit -k rating  # one area
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `tests/conftest.py`                    | `client` fixture: a fresh `create_app(Settings(database_url="sqlite://", _env_file=None))` on in-memory SQLite with `create_all`, per test. Helpers `create_form`, `get_form`, `publish`, `submit`. |
 | `tests/unit/test_question_types.py`    | Every handler: empty values, valid and invalid answers, columns, property defaults and limits, `percent()` rounding                                                                                 |
-| `tests/api/test_forms.py`              | Health, `/me`, CRUD, strict bodies, cascade delete, duplicate, publish rules, drafts 404 publicly                                                                                                   |
+| `tests/api/test_forms.py`              | Health, `/me`, CRUD, strict bodies, cascade delete, duplicate, publish rules, drafts 404 publicly, theme/settings validation and merge, `accent_color`                                              |
 | `tests/api/test_questions.py`          | Insert position, reorder rules, option sync, hard vs soft delete, property merge, strict bodies                                                                                                     |
 | `tests/api/test_public_and_results.py` | Submit success and full 422 lists, summary numbers, pagination, delete, CSV (keyset paging with `EXPORT_BATCH=1`, escaping, BOM), average time                                                      |
 | `tests/api/test_http.py`               | 413 with and without `Content-Length`, 500 envelope with CORS headers, page bounds                                                                                                                  |
 | `tests/test_migrations.py`             | Alembic `head` matches the models                                                                                                                                                                   |
-| `tests/test_seed.py`                   | Seed is idempotent, runs only without users, and dates are consistent                                                                                                                               |
+| `tests/test_seed.py`                   | Seed is idempotent, runs only without users, dates are consistent, theme and settings match the schema                                                                                              |
 
 ## Conventions and tooling
 
@@ -377,9 +388,10 @@ uv run pytest tests/unit -k rating  # one area
 
 **How does the CSV export scale?** It streams from a generator in batches of 500 using keyset paging (no `OFFSET`), so memory and time per batch stay flat. Cells are escaped against formula injection.
 
+**Why is the theme JSON and not columns?** It is only ever read and written whole, never filtered or aggregated, and most keys are unset for most forms. Typed Pydantic models give the same validation and a typed OpenAPI contract without a migration; a `PATCH` merges key by key, with `null` clearing a key ([ADR-0008](../docs/architecture/adr/0008-typed-theme-json.md)).
+
 **How would you add authentication?** Replace `get_current_user` in `api/deps.py`. Every creator route already depends on it and every query is scoped by `owner_id`, so nothing else changes.
 
 ## Planned / in progress
 
-- **Custom themes and thank-you screen editing:** a theme editor and thank-you settings in the builder (`forms.theme` and `forms.settings` already exist and are returned).
 - **Logic jumps:** a `logic_rules` table (migration 0002) and `GET/PUT /forms/{id}/logic`, used for path-based navigation in the respondent flow.
