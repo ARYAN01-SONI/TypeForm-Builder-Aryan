@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { GitBranch, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { EmptyState } from "@/components/common/empty-state";
 import { TypeBadge } from "@/components/common/type-badge";
 import { Button, buttonClass } from "@/components/ui/button";
@@ -105,6 +105,7 @@ function QuestionLogic({
   onChange: (rules: LogicRule[]) => void;
 }) {
   const titleId = useId();
+  const addButton = useRef<HTMLButtonElement>(null);
   const add = () => {
     const op = CONDITIONS[question.type]?.[0] ?? "always";
     // Starts as a harmless jump to the next question, so a live form doesn't change yet.
@@ -122,7 +123,7 @@ function QuestionLogic({
         <h2 id={titleId} className="min-w-0 flex-1 truncate text-sm font-medium">
           {question.title || "Untitled question"}
         </h2>
-        <Button variant="secondary" size="sm" onClick={add}>
+        <Button ref={addButton} variant="secondary" size="sm" onClick={add}>
           <Plus /> Add rule
         </Button>
       </div>
@@ -137,7 +138,12 @@ function QuestionLogic({
               later={later}
               targetName={name}
               onChange={(changed) => onChange(rules.map((r, j) => (j === i ? changed : r)))}
-              onDelete={() => onChange(rules.filter((_, j) => j !== i))}
+              unreachable={rules.slice(0, i).some((r) => r.op === "always")}
+              onDelete={() => {
+                onChange(rules.filter((_, j) => j !== i));
+                // The delete button goes away with its rule; keep focus in this card.
+                addButton.current?.focus();
+              }}
             />
           ))}
           {/* After an unconditional jump there are no other cases. */}
@@ -161,6 +167,7 @@ function RuleRow({
   questionName,
   later,
   targetName,
+  unreachable,
   onChange,
   onDelete,
 }: {
@@ -170,6 +177,8 @@ function RuleRow({
   later: QuestionOut[];
   targetName: (q: QuestionOut) => string;
   onChange: (rule: LogicRule) => void;
+  /** An earlier rule always jumps, so this one is never checked. */
+  unreachable: boolean;
   onDelete: () => void;
 }) {
   const sentenceId = useId();
@@ -179,65 +188,74 @@ function RuleRow({
   const trigger = "h-9 w-auto min-w-0 bg-panel [&>span]:truncate";
 
   return (
-    <li role="group" aria-labelledby={sentenceId} className="rounded-lg bg-canvas p-3">
-      <p id={sentenceId} className="text-sm">
-        {rule.op === "always" ? (
-          "Always"
-        ) : (
-          <>
-            If <strong>{questionName}</strong> {opLabel(rule.op, question)}{" "}
-            <strong>{valueLabel(rule, question)}</strong>
-          </>
-        )}{" "}
-        → jump to <strong>{target ? targetName(target) : END_LABEL}</strong>
-      </p>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <Select
-          value={rule.op}
-          onValueChange={(op) => onChange(withOp(rule, op as LogicOp, question))}
-        >
-          <SelectTrigger aria-label="Condition" className={trigger} />
-          <SelectContent>
-            {ops.map((op) => (
-              <SelectItem key={op} value={op}>
-                {opLabel(op, question)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {rule.op !== "always" && (
-          <ValueField
-            rule={rule}
-            question={question}
-            onChange={(value) => onChange({ ...rule, value })}
-          />
+    <li>
+      <div role="group" aria-labelledby={sentenceId} className="rounded-lg bg-canvas p-3">
+        <p id={sentenceId} className="text-sm">
+          {rule.op === "always" ? (
+            "Always"
+          ) : (
+            <>
+              If <strong>{questionName}</strong> {opLabel(rule.op, question)}{" "}
+              <strong>{valueLabel(rule, question)}</strong>
+            </>
+          )}{" "}
+          → jump to <strong>{target ? targetName(target) : END_LABEL}</strong>
+        </p>
+        {unreachable && (
+          <p className="mt-1 text-xs text-danger">
+            Never reached: an earlier rule on this question always jumps.
+          </p>
         )}
-        <span aria-hidden className="text-ink-muted">
-          → jump to
-        </span>
-        <Select
-          value={rule.target_question_id ?? END}
-          onValueChange={(id) => onChange({ ...rule, target_question_id: id === END ? null : id })}
-        >
-          <SelectTrigger aria-label="Jump to" className={`${trigger} max-w-64`} />
-          <SelectContent>
-            {later.map((q) => (
-              <SelectItem key={q.id} value={q.id}>
-                {targetName(q)}
-              </SelectItem>
-            ))}
-            <SelectItem value={END}>{END_LABEL}</SelectItem>
-          </SelectContent>
-        </Select>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Delete rule"
-          onClick={onDelete}
-          className="ml-auto"
-        >
-          <Trash2 />
-        </Button>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <Select
+            value={rule.op}
+            onValueChange={(op) => onChange(withOp(rule, op as LogicOp, question))}
+          >
+            <SelectTrigger aria-label="Condition" className={trigger} />
+            <SelectContent>
+              {ops.map((op) => (
+                <SelectItem key={op} value={op}>
+                  {opLabel(op, question)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {rule.op !== "always" && (
+            <ValueField
+              rule={rule}
+              question={question}
+              onChange={(value) => onChange({ ...rule, value })}
+            />
+          )}
+          <span aria-hidden className="text-ink-muted">
+            → jump to
+          </span>
+          <Select
+            value={rule.target_question_id ?? END}
+            onValueChange={(id) =>
+              onChange({ ...rule, target_question_id: id === END ? null : id })
+            }
+          >
+            <SelectTrigger aria-label="Jump to" className={`${trigger} max-w-64`} />
+            <SelectContent>
+              {later.map((q) => (
+                <SelectItem key={q.id} value={q.id}>
+                  {targetName(q)}
+                </SelectItem>
+              ))}
+              <SelectItem value={END}>{END_LABEL}</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Delete rule"
+            onClick={onDelete}
+            className="ml-auto"
+          >
+            <Trash2 />
+          </Button>
+        </div>
       </div>
     </li>
   );
@@ -294,6 +312,12 @@ function ValueField({
 /** Keeps what's typed; only a valid number is saved. */
 function NumberField({ value, onChange }: { value: number; onChange: (value: number) => void }) {
   const [draft, setDraft] = useState(String(value));
+  // A failed save rolls the rule back: show the restored value (set during render, not in an effect).
+  const [shown, setShown] = useState(value);
+  if (shown !== value) {
+    setShown(value);
+    if (Number(draft) !== value) setDraft(String(value));
+  }
   return (
     <Input
       type="number"

@@ -92,6 +92,7 @@ function useQuestionsCache(formId: string) {
 
 /** Applies an edit at once and autosaves it (debounced, merged per question). */
 export function useEditQuestion(formId: string) {
+  const queryClient = useQueryClient();
   const questions = useQuestionsCache(formId);
   const refreshList = useRefreshFormsList();
   const syncLogic = useSyncLogic(formId);
@@ -105,7 +106,20 @@ export function useEditQuestion(formId: string) {
         keepalive: leaving,
       });
       refreshList();
-      if (body.options) syncLogic("A rule can't use a choice that was removed.");
+      // Only a removed choice can break a rule; reload the rules only if one used it.
+      const kept = new Set(saved.options.map((o) => o.id));
+      const logic = queryClient.getQueryData(formQuery(formId).queryKey)?.logic ?? [];
+      if (
+        logic.some(
+          (r) =>
+            r.question_id === id &&
+            r.op !== "always" &&
+            typeof r.value === "string" &&
+            !kept.has(r.value),
+        )
+      ) {
+        syncLogic("A rule can't use a choice that was removed.");
+      }
       return saved;
     },
     onError: showError,
