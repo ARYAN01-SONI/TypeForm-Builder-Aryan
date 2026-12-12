@@ -33,6 +33,7 @@ class SeedForm:
     response_count: int
     questions: tuple[SeedQuestion, ...]
     settings: dict[str, Any] = field(default_factory=dict)
+    theme: dict[str, Any] = field(default_factory=dict)
 
 
 FIRST_NAMES = (
@@ -206,9 +207,19 @@ EVENT_REGISTRATION = SeedForm(
             "button_label": "Register",
         },
         "thank_you_screen": {
-            "title": "You're on the list!",
+            "title": "You're on the list. See you in Lisbon!",
             "description": "We'll email your ticket within 24 hours.",
+            "button_text": "Plan your own event form",
         },
+    },
+    # The builder's "Lavender" preset.
+    theme={
+        "background_color": "#efeaff",
+        "question_color": "#2d1b69",
+        "answer_color": "#5b3cc4",
+        "button_color": "#5b3cc4",
+        "button_text_color": "#ffffff",
+        "font": "montserrat",
     },
     questions=(
         SeedQuestion(

@@ -26,6 +26,7 @@ class FormRepository:
                 Form.status,
                 func.coalesce(counts.c.n, 0).label("response_count"),
                 Form.updated_at,
+                func.json_extract(Form.theme, "$.button_color").label("accent_color"),
             )
             .outerjoin(counts, counts.c.form_id == Form.id)
             .where(Form.owner_id == owner_id)

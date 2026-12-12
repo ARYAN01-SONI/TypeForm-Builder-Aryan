@@ -1,5 +1,7 @@
 """Form use cases: workspace list, CRUD, duplicate, publish / unpublish, public lookup."""
 
+from typing import Any
+
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
@@ -69,9 +71,9 @@ class FormService:
             if data.title is not None:
                 form.title = data.title
             if data.theme is not None:
-                form.theme = data.theme
+                form.theme = _merge(form.theme, data.theme.model_dump(exclude_unset=True))
             if data.settings is not None:
-                form.settings = data.settings
+                form.settings = _merge(form.settings, data.settings.model_dump(exclude_unset=True))
             form.updated_at = utcnow()
         return form
 
@@ -132,6 +134,19 @@ class FormService:
             if not self.forms.slug_exists(slug):
                 return slug
         raise RuntimeError("Could not generate a unique slug.")
+
+
+def _merge(stored: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
+    """Like `properties`: sent keys replace stored ones, `null` removes one, objects merge."""
+    merged = dict(stored)
+    for key, value in patch.items():
+        if value is None:
+            merged.pop(key, None)
+        elif isinstance(value, dict):
+            merged[key] = _merge(merged.get(key) or {}, value)
+        else:
+            merged[key] = value
+    return merged
 
 
 class PublicFormService:
