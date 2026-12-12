@@ -1827,6 +1827,18 @@
             "maxLength": 500,
             "title": "Label",
             "default": ""
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position",
+            "description": "Ignored; the array order wins."
           }
         },
         "additionalProperties": false,

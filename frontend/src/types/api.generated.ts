@@ -476,6 +476,11 @@ export interface components {
        * @default
        */
       label?: string;
+      /**
+       * Position
+       * @description Ignored; the array order wins.
+       */
+      position?: number | null;
     };
     /** OptionOut */
     OptionOut: {

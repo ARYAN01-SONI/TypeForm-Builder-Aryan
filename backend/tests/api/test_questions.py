@@ -149,7 +149,7 @@ def test_removing_answered_option_soft_deletes_it(client: TestClient) -> None:
 
     client.patch(
         f"{API}/forms/{form_id}/questions/{q['id']}",
-        json={"options": [{"id": b["id"], "label": b["label"]}]},
+        json={"options": [b]},  # OptionOut round-trips as OptionIn
     )
     assert [o["label"] for o in get_form(client, form_id)["questions"][0]["options"]] == ["B"]
     stats = client.get(f"{API}/forms/{form_id}/summary").json()["questions"][0]["options"]

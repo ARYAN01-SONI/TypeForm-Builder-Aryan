@@ -16,6 +16,7 @@ class OptionIn(RequestSchema):
 
     id: str | None = None
     label: str = Field(default="", max_length=OPTION_LABEL_MAX)
+    position: int | None = Field(default=None, description="Ignored; the array order wins.")
 
 
 class OptionOut(Schema):

@@ -67,8 +67,9 @@ export function DropdownInput({
       Escape: close,
       Enter: () => {
         const match = open ? matches[active] : undefined;
-        if (match) pick(match.id);
-        else onSubmit(); // validates the current value
+        if (match) return pick(match.id);
+        close(); // so the validation error below is visible
+        onSubmit();
       },
     };
     const handler = handlers[event.key];
