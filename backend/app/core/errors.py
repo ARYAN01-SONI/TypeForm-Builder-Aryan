@@ -5,7 +5,6 @@ Every error response has the shape::
     {"error": {"code": "...", "message": "...", "details": [...]}}
 """
 
-import logging
 from typing import Any
 
 from fastapi import FastAPI, Request, status
@@ -14,8 +13,6 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.schemas.common import ErrorBody, ErrorDetail, ErrorResponse
-
-logger = logging.getLogger(__name__)
 
 
 class AppError(Exception):
@@ -89,19 +86,13 @@ async def _request_validation_handler(_: Request, exc: Exception) -> JSONRespons
 
 async def _http_exception_handler(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, StarletteHTTPException)
-    code = {404: "not_found", 405: "method_not_allowed"}.get(exc.status_code, "http_error")
-    return error_response(exc.status_code, code, str(exc.detail))
-
-
-async def _unhandled_handler(_: Request, exc: Exception) -> JSONResponse:
-    logger.exception("Unhandled error", exc_info=exc)
-    return error_response(
-        status.HTTP_500_INTERNAL_SERVER_ERROR, "internal_error", "Something went wrong."
+    code = {404: "not_found", 405: "method_not_allowed", 413: "payload_too_large"}.get(
+        exc.status_code, "http_error"
     )
+    return error_response(exc.status_code, code, str(exc.detail))
 
 
 def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(AppError, _app_error_handler)
     app.add_exception_handler(RequestValidationError, _request_validation_handler)
     app.add_exception_handler(StarletteHTTPException, _http_exception_handler)
-    app.add_exception_handler(Exception, _unhandled_handler)
