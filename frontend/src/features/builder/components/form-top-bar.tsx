@@ -92,9 +92,10 @@ function DesignButton() {
     <Button
       variant="ghost"
       size="sm"
-      aria-pressed={open}
+      aria-expanded={open}
+      aria-controls={open ? "design-panel" : undefined}
       onClick={() => setOpen(!open)}
-      className="aria-pressed:bg-canvas aria-pressed:text-ink"
+      className="aria-expanded:bg-canvas aria-expanded:text-ink"
     >
       <Palette /> Design
     </Button>
@@ -114,7 +115,7 @@ function SaveStatus() {
       aria-live="polite"
       title={status === "failed" ? "Your last change couldn't be saved and was undone." : undefined}
       className={cn(
-        "mr-2 hidden items-center gap-1 text-xs lg:inline-flex",
+        "mr-2 hidden items-center gap-1 text-xs whitespace-nowrap lg:inline-flex",
         status === "failed" ? "text-danger" : "text-ink-subtle",
       )}
     >

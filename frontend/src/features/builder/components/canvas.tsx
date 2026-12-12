@@ -1,6 +1,7 @@
 "use client";
 
 import { QuestionScreen } from "@/components/common/question-screen";
+import { DESCRIPTION_MAX, TITLE_MAX } from "@/lib/constants";
 import { getCreatorParts } from "@/question-types/creator-registry";
 import { getQuestionType } from "@/question-types/registry";
 import type { QuestionOut } from "@/types/api";
@@ -30,7 +31,7 @@ export function Canvas({
             label="Question"
             placeholder="Your question here."
             value={question.title}
-            maxLength={1000}
+            maxLength={TITLE_MAX}
             onChange={(title) => onEdit({ title })}
             suffix={question.required ? " *" : undefined}
           />
@@ -40,7 +41,7 @@ export function Canvas({
             label="Description"
             placeholder="Description (optional)"
             value={question.description ?? ""}
-            maxLength={2000}
+            maxLength={DESCRIPTION_MAX}
             onChange={(description) => onEdit({ description: description || null })}
           />
         }

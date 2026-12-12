@@ -26,12 +26,12 @@ export function WelcomeScreen({
   return (
     <div className="mx-auto max-w-2xl text-center">
       <h1 id={titleId} className="text-3xl leading-tight font-medium sm:text-4xl">
-        {screen.title}
+        {screen.title?.trim()}
       </h1>
-      {screen.description && (
+      {screen.description?.trim() && (
         <p className="mt-3 text-lg text-question/70 sm:text-xl">{screen.description}</p>
       )}
-      <SubmitContext value={{ label: screen.button_label || "Start", pending: false }}>
+      <SubmitContext value={{ label: screen.button_label?.trim() || "Start", pending: false }}>
         <SubmitRow interactive onSubmit={onStart} className="mt-8 justify-center" />
       </SubmitContext>
       <p className="mt-4 inline-flex items-center gap-1.5 text-sm text-question/70">
@@ -52,15 +52,15 @@ export function ThankYouScreen({
   return (
     <EndingScreen
       titleId={titleId}
-      title={screen?.title || ENDING_DEFAULTS.title}
-      description={screen?.description}
+      title={screen?.title?.trim() || ENDING_DEFAULTS.title}
+      description={screen?.description?.trim()}
       button={
         <Link
-          href={screen?.button_url || ENDING_DEFAULTS.buttonUrl}
+          href={screen?.button_url?.trim() || ENDING_DEFAULTS.buttonUrl}
           prefetch={false}
           className={endingButtonClass}
         >
-          {screen?.button_text || ENDING_DEFAULTS.buttonText}
+          {screen?.button_text?.trim() || ENDING_DEFAULTS.buttonText}
         </Link>
       }
     />

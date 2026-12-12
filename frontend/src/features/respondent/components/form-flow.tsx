@@ -31,7 +31,7 @@ const slide = {
 
 export function FormFlow({ form }: { form: PublicForm }) {
   const welcome = form.settings.welcome_screen;
-  const { state, dispatch } = useFormFlow(form, Boolean(welcome?.title));
+  const { state, dispatch } = useFormFlow(form, Boolean(welcome?.title?.trim()));
   const { questions, index, direction, status } = state;
   const question = status === "done" ? undefined : questions[index];
   const isLast = index === questions.length - 1;

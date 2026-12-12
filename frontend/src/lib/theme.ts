@@ -7,7 +7,11 @@ import type { Theme } from "@/types/api";
 const montserrat = Montserrat({ subsets: ["latin"], preload: false });
 const lora = Lora({ subsets: ["latin"], preload: false });
 const nunito = Nunito({ subsets: ["latin"], preload: false });
-const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], preload: false });
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  preload: false,
+  fallback: ["ui-monospace", "monospace"],
+});
 
 export type ThemeFont = NonNullable<Theme["font"]>;
 export type ThemeColor = Exclude<keyof Theme, "font">;

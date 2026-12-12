@@ -8,7 +8,7 @@ import {
   endingButtonClass,
 } from "@/components/common/ending-screen";
 import { Input } from "@/components/ui/input";
-import { APP_NAME } from "@/lib/constants";
+import { APP_NAME, BUTTON_TEXT_MAX, DESCRIPTION_MAX, TITLE_MAX, URL_MAX } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { ThankYouScreenText } from "@/types/api";
 import { InlineText } from "./inline-text";
@@ -32,7 +32,7 @@ export function ThankYouCanvas({
             label="Thank-you title"
             placeholder={ENDING_DEFAULTS.title}
             value={screen?.title ?? ""}
-            maxLength={1000}
+            maxLength={TITLE_MAX}
             onChange={(title) => onEdit({ title: title || null })}
           />
         }
@@ -41,7 +41,7 @@ export function ThankYouCanvas({
             label="Thank-you description"
             placeholder="Description (optional)"
             value={screen?.description ?? ""}
-            maxLength={2000}
+            maxLength={DESCRIPTION_MAX}
             onChange={(description) => onEdit({ description: description || null })}
           />
         }
@@ -51,7 +51,7 @@ export function ThankYouCanvas({
               label="Button text"
               placeholder={ENDING_DEFAULTS.buttonText}
               value={screen?.button_text ?? ""}
-              maxLength={40}
+              maxLength={BUTTON_TEXT_MAX}
               onChange={(text) => onEdit({ button_text: text || null })}
             />
           </div>
@@ -61,7 +61,7 @@ export function ThankYouCanvas({
   );
 }
 
-const isUrl = (text: string) => /^https?:\/\/\S+$/.test(text);
+const isUrl = (text: string) => /^https?:\/\/\S+$/i.test(text);
 
 /** Right panel for the thank-you screen: where its button leads. */
 export function ThankYouSettings({
@@ -94,7 +94,7 @@ export function ThankYouSettings({
           type="url"
           inputMode="url"
           placeholder="https://"
-          maxLength={2000}
+          maxLength={URL_MAX}
           aria-invalid={invalid}
           aria-describedby={hintId}
           value={draft ?? screen?.button_url ?? ""}

@@ -1,7 +1,7 @@
 "use client";
 
 import { RotateCcw, TriangleAlert, X } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
@@ -50,10 +50,21 @@ export default function DesignPanel({
   const current = fullTheme(theme);
   const warnings = lowContrast(current);
   const fontId = useId();
+  const ref = useRef<HTMLElement>(null);
+  // Focus moves into the panel on open, and back to where it was (the Design button) on close.
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    ref.current?.focus();
+    return () => previous?.focus();
+  }, []);
   return (
     <aside
+      ref={ref}
+      id="design-panel"
+      tabIndex={-1}
       aria-label="Design"
-      className="flex w-80 shrink-0 flex-col overflow-hidden rounded-lg border border-line bg-panel"
+      onKeyDown={(e) => e.key === "Escape" && !e.defaultPrevented && onClose()}
+      className="flex w-72 shrink-0 flex-col overflow-hidden rounded-lg border border-line bg-panel outline-none"
     >
       <div className="flex h-12 shrink-0 items-center justify-between border-b border-line pr-2 pl-4">
         <h2 className="text-sm font-semibold">Design</h2>
@@ -180,37 +191,46 @@ function ColorField({
   onChange: (color: string) => void;
 }) {
   const id = useId();
+  const errorId = useId();
   const [draft, setDraft] = useState<string | null>(null);
   const invalid = draft !== null && !HEX.test(draft);
   return (
-    <SettingRow label={label} htmlFor={id}>
-      <div className="flex items-center gap-1.5">
-        <input
-          type="color"
-          aria-label={`${label} colour picker`}
-          value={value.toLowerCase()}
-          onChange={(e) => onChange(e.target.value)}
-          className="size-8 shrink-0 cursor-pointer rounded-md border border-line bg-panel p-0.5"
-        />
-        <Input
-          id={id}
-          value={draft ?? value}
-          maxLength={7}
-          spellCheck={false}
-          aria-invalid={invalid}
-          onChange={(e) => {
-            const text = e.target.value.trim();
-            setDraft(text);
-            if (HEX.test(text)) onChange(`#${text.replace("#", "")}`.toLowerCase());
-          }}
-          onBlur={() => setDraft(null)}
-          onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-          className={cn(
-            "h-8 w-24 font-mono uppercase",
-            invalid && "border-danger focus:border-danger",
-          )}
-        />
-      </div>
-    </SettingRow>
+    <div>
+      <SettingRow label={label} htmlFor={id}>
+        <div className="flex items-center gap-1.5">
+          <input
+            type="color"
+            aria-label={`${label} colour picker`}
+            value={value.toLowerCase()}
+            onChange={(e) => onChange(e.target.value)}
+            className="size-8 shrink-0 cursor-pointer rounded-md border border-line bg-panel p-0.5"
+          />
+          <Input
+            id={id}
+            value={draft ?? value}
+            maxLength={7}
+            spellCheck={false}
+            aria-invalid={invalid}
+            aria-describedby={invalid ? errorId : undefined}
+            onChange={(e) => {
+              const text = e.target.value.trim();
+              setDraft(text);
+              if (HEX.test(text)) onChange(`#${text.replace("#", "")}`.toLowerCase());
+            }}
+            onBlur={() => setDraft(null)}
+            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+            className={cn(
+              "h-8 w-24 font-mono uppercase",
+              invalid && "border-danger focus:border-danger",
+            )}
+          />
+        </div>
+      </SettingRow>
+      {invalid && (
+        <p id={errorId} className="mt-1 text-right text-xs text-danger">
+          Enter a hex colour like #1a2b3c
+        </p>
+      )}
+    </div>
   );
 }
