@@ -58,6 +58,9 @@ export function FormCard(props: FormItemProps) {
   const published = form.status === "published";
   return (
     <li className="relative flex flex-col overflow-hidden rounded-xl border border-line bg-panel transition-shadow hover:shadow-md">
+      {form.accent_color && (
+        <span className="h-1 shrink-0" style={{ background: form.accent_color }} aria-hidden />
+      )}
       <div
         className={cn(
           "flex h-36 flex-col justify-between p-4",
