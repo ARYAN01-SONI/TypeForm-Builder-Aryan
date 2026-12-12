@@ -27,7 +27,7 @@ flowchart LR
 
 ## Order of work inside the hard phases
 
-**Builder (Phase 4)**
+**Builder (Phase 2)**
 1. Static 3-pane layout matching Typeform
 2. Question list + selection + type icons
 3. Canvas renders the selected question using the registry `Input` (preview mode)
@@ -37,7 +37,7 @@ flowchart LR
 7. dnd-kit reorder
 8. Publish / unpublish + share dialog
 
-**Respondent flow (Phase 5)**
+**Respondent flow (Phase 3)**
 1. Server fetch + 404 for drafts
 2. `useFormFlow` state machine (index, answers, direction, errors)
 3. Question screen with the registry `Input` (live mode)
