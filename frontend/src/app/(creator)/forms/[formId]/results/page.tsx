@@ -1,13 +1,13 @@
-import { ChartColumn } from "lucide-react";
-import { EmptyState } from "@/components/common/empty-state";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { ResultsView } from "@/features/results/components/results-view";
+
+export const metadata: Metadata = { title: "Results" };
 
 export default function ResultsPage() {
   return (
-    <EmptyState
-      icon={ChartColumn}
-      title="Results"
-      description="Per-question summaries and every individual response will show up here."
-      className="m-auto"
-    />
+    <Suspense>
+      <ResultsView />
+    </Suspense>
   );
 }
