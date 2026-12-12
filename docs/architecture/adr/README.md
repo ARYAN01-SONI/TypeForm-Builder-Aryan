@@ -13,3 +13,4 @@ Rules: ADRs are numbered and never edited after they're accepted. To change a de
 | [0005](0005-question-type-registry.md) | Question-type registry on both frontend and backend | Accepted |
 | [0006](0006-granular-endpoints-autosave.md) | Granular question endpoints with debounced autosave | Accepted |
 | [0007](0007-sqlite-on-persistent-volume.md) | Host SQLite on a persistent volume | Accepted |
+| [0008](0008-typed-theme-json.md) | Typed JSON for the form theme and screen settings | Accepted |

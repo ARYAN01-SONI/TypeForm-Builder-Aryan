@@ -94,10 +94,33 @@ The creator. One row is seeded; there is no auth (see the assumptions in [01](01
 | `slug` | `UNIQUE NOT NULL` | 8-char URL-safe random ID, made when the form is created, so the public link stays the same across unpublish/republish |
 | `status` | `CHECK (status IN ('draft','published'))` | |
 | `published_at` | nullable | Set on first publish |
-| `theme` | JSON, default `{}` | Colors and font ✱ (bonus: custom themes) |
-| `settings` | JSON, default `{}` | Welcome / thank-you screen text |
+| `theme` | JSON, default `{}` | Colours and font (bonus: custom themes), shape below |
+| `settings` | JSON, default `{}` | Welcome / thank-you screen text, shape below |
 
 Index: `(owner_id, updated_at DESC)` for the workspace list.
+
+Both JSON columns are typed by Pydantic models (`Theme`, `FormSettings` in `app/schemas/form.py`), so the API rejects anything else ([ADR-0008](adr/0008-typed-theme-json.md)). Every key is optional; a missing key means the default.
+
+```jsonc
+// theme
+{
+  "background_color": "#efeaff",   // each colour is "#rrggbb"
+  "question_color": "#2d1b69",
+  "answer_color": "#5b3cc4",
+  "button_color": "#5b3cc4",
+  "button_text_color": "#ffffff",
+  "font": "montserrat"             // inter | montserrat | lora | nunito | jetbrains_mono
+}
+// settings
+{
+  "welcome_screen": { "title": "…", "description": "…", "button_label": "Register" },
+  "thank_you_screen": {
+    "title": "…", "description": "…",
+    "button_text": "…",            // ≤ 40 characters
+    "button_url": "https://…"      // http(s) only
+  }
+}
+```
 
 ### `questions`
 | Column | Constraint | Notes |
