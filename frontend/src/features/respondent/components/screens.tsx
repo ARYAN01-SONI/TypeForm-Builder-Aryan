@@ -1,5 +1,5 @@
 import { m } from "framer-motion";
-import { Check } from "lucide-react";
+import { Check, Clock } from "lucide-react";
 import Link from "next/link";
 import { APP_NAME } from "@/lib/constants";
 import { SubmitContext, SubmitRow } from "@/question-types/shared/submit-row";
@@ -11,21 +11,41 @@ export interface ScreenText {
   button_label?: string;
 }
 
-export function WelcomeScreen({ screen, onStart }: { screen: ScreenText; onStart: () => void }) {
+/** Typeform's estimate: about 10 seconds per question, at least a minute. */
+const minutes = (questions: number) => Math.max(1, Math.round(questions / 6));
+
+export function WelcomeScreen({
+  screen,
+  questionCount,
+  titleId,
+  onStart,
+}: {
+  screen: ScreenText;
+  questionCount: number;
+  titleId: string;
+  onStart: () => void;
+}) {
+  const takes = minutes(questionCount);
   return (
     <div className="mx-auto max-w-2xl text-center">
-      <h1 className="text-3xl leading-tight font-medium sm:text-4xl">{screen.title}</h1>
+      <h1 id={titleId} className="text-3xl leading-tight font-medium sm:text-4xl">
+        {screen.title}
+      </h1>
       {screen.description && (
         <p className="mt-3 text-lg text-question/70 sm:text-xl">{screen.description}</p>
       )}
       <SubmitContext value={{ label: screen.button_label || "Start", pending: false }}>
         <SubmitRow interactive onSubmit={onStart} className="mt-8 justify-center" />
       </SubmitContext>
+      <p className="mt-4 inline-flex items-center gap-1.5 text-sm text-question/70">
+        <Clock className="size-4" aria-hidden />
+        Takes {takes} {takes === 1 ? "minute" : "minutes"}
+      </p>
     </div>
   );
 }
 
-export function ThankYouScreen({ screen }: { screen?: ScreenText }) {
+export function ThankYouScreen({ screen, titleId }: { screen?: ScreenText; titleId: string }) {
   return (
     <div className="mx-auto max-w-2xl text-center">
       <m.div
@@ -36,7 +56,7 @@ export function ThankYouScreen({ screen }: { screen?: ScreenText }) {
       >
         <Check className="size-10" strokeWidth={3} aria-hidden />
       </m.div>
-      <h1 className="text-3xl leading-tight font-medium sm:text-5xl">
+      <h1 id={titleId} className="text-3xl leading-tight font-medium sm:text-5xl">
         {screen?.title || "Thanks for completing this form"}
       </h1>
       {screen?.description && (
@@ -44,7 +64,8 @@ export function ThankYouScreen({ screen }: { screen?: ScreenText }) {
       )}
       <Link
         href="/workspace"
-        className="mt-12 inline-flex min-h-11 items-center text-sm text-question/60 underline-offset-4 hover:text-question hover:underline"
+        prefetch={false}
+        className="mt-12 inline-flex h-11 items-center rounded-full bg-button px-6 font-semibold text-button-text shadow-sm transition hover:brightness-110"
       >
         Make your own form with {APP_NAME}
       </Link>

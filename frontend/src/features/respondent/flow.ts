@@ -14,12 +14,15 @@ export interface FlowState {
   status: "answering" | "submitting" | "done";
   /** A single choice was picked: move on after a short pause, unless something else happens first. */
   autoAdvance: boolean;
+  /** The next screen is still sliding in; input is ignored until it has `arrived`. */
+  moving: boolean;
 }
 
 export type FlowAction =
   | { type: "answer"; value: unknown; advance?: boolean }
   | { type: "next" }
   | { type: "back" }
+  | { type: "arrived" }
   | { type: "submitted" }
   | { type: "failed"; details: ErrorDetail[] };
 
@@ -31,6 +34,7 @@ export const initFlow = (questions: QuestionOut[], welcome: boolean): FlowState 
   errors: {},
   status: "answering",
   autoAdvance: false,
+  moving: false,
 });
 
 /** The registry schema's first message, or undefined when the answer is valid. */
@@ -40,7 +44,7 @@ export function validate(question: QuestionOut, value: unknown) {
 }
 
 export const countAnswered = ({ questions, answers }: FlowState) =>
-  questions.filter((q) => !isEmpty(answers[q.id])).length;
+  questions.filter((q) => !isEmpty(answers[q.id]) && !validate(q, answers[q.id])).length;
 
 export const toAnswers = ({ questions, answers }: FlowState): AnswerIn[] =>
   questions
@@ -53,9 +57,19 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
   const without = (id: string) =>
     Object.fromEntries(Object.entries(state.errors).filter(([key]) => key !== id));
 
+  const busy = state.status !== "answering" || state.moving;
+  const go = (index: number, direction: 1 | -1) => ({
+    index,
+    direction,
+    moving: index !== state.index,
+    autoAdvance: false,
+  });
+
   switch (action.type) {
+    case "arrived":
+      return { ...state, moving: false };
     case "answer":
-      if (!question || state.status !== "answering") return state;
+      if (!question || busy) return state;
       return {
         ...state,
         answers: { ...state.answers, [question.id]: action.value },
@@ -63,20 +77,18 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
         autoAdvance: Boolean(action.advance) && !isLast,
       };
     case "next": {
-      if (state.status !== "answering") return state;
-      if (!question) return { ...state, index: 0, direction: 1 };
+      if (busy) return state;
+      if (!question) return { ...state, ...go(0, 1) };
       const error = validate(question, state.answers[question.id]);
       if (error) {
         return { ...state, errors: { ...state.errors, [question.id]: error }, autoAdvance: false };
       }
       const moved = { ...state, errors: without(question.id), autoAdvance: false };
-      return isLast
-        ? { ...moved, status: "submitting" }
-        : { ...moved, index: state.index + 1, direction: 1 };
+      return isLast ? { ...moved, status: "submitting" } : { ...moved, ...go(state.index + 1, 1) };
     }
     case "back":
-      if (state.status !== "answering" || state.index <= 0) return state;
-      return { ...state, index: state.index - 1, direction: -1, autoAdvance: false };
+      if (busy || state.index <= 0) return state;
+      return { ...state, ...go(state.index - 1, -1) };
     case "submitted":
       return { ...state, status: "done", direction: 1 };
     case "failed": {
@@ -88,7 +100,7 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
         action.details.some((d) => d.question_id === q.id),
       );
       if (index < 0) return { ...state, status: "answering" };
-      return { ...state, status: "answering", errors, index, direction: -1 };
+      return { ...state, status: "answering", errors, ...go(index, -1) };
     }
   }
 }

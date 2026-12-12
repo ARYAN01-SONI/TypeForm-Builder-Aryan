@@ -8,7 +8,15 @@ import {
   m,
   useIsPresent,
 } from "framer-motion";
-import { useEffect, useEffectEvent, useRef, type CSSProperties, type ReactNode } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  type CSSProperties,
+  type ReactNode,
+  type TouchEvent,
+} from "react";
 import type { PublicForm } from "@/types/api";
 import { countAnswered } from "../flow";
 import { useFormFlow } from "../use-form-flow";
@@ -52,6 +60,12 @@ export function FormFlow({ form }: { form: PublicForm }) {
   const answered = countAnswered(state);
   const next = () => dispatch({ type: "next" });
   const back = () => dispatch({ type: "back" });
+  /** ↓ / ↑, a wheel step or a swipe. ↓ never submits; that takes Enter or the button. */
+  const step = (down: boolean) => {
+    if (status === "done") return;
+    if (!down) back();
+    else if (!isLast) next();
+  };
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     const modified = event.metaKey || event.ctrlKey || event.altKey;
@@ -62,8 +76,7 @@ export function FormFlow({ form }: { form: PublicForm }) {
       if (target.closest("input, textarea, button, a")) return;
       next();
     } else if ((up || event.key === "ArrowDown") && caretAtEdge(target, up)) {
-      if (up) back();
-      else if (!isLast) next();
+      step(!up);
     } else return;
     event.preventDefault();
   });
@@ -73,11 +86,53 @@ export function FormFlow({ form }: { form: PublicForm }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // One wheel gesture (events less than 200 ms apart, trackpad inertia included) is one step.
+  const main = useRef<HTMLElement>(null);
+  const wheel = useRef({ last: 0, sum: 0, done: false });
+  const onWheel = useEffectEvent((event: WheelEvent) => {
+    const gesture = wheel.current;
+    if (event.timeStamp - gesture.last > 200) Object.assign(gesture, { sum: 0, done: false });
+    gesture.last = event.timeStamp;
+    // A gesture that scrolls something (a long answer, the open list) never changes question.
+    gesture.done ||= canScroll(event.target, event.deltaY, main.current);
+    if (gesture.done) return;
+    gesture.sum += event.deltaY;
+    if (Math.abs(gesture.sum) < 50) return;
+    gesture.done = true;
+    step(gesture.sum > 0);
+  });
+
+  // Not passive, so the check above runs before the browser scrolls anything.
+  useEffect(() => {
+    const element = main.current;
+    element?.addEventListener("wheel", onWheel, { passive: false });
+    return () => element?.removeEventListener("wheel", onWheel);
+  }, []);
+
+  // A vertical swipe is one step, unless it could scroll something that way.
+  const swipe = useRef({ x: 0, y: 0, up: false, down: false });
+  const onTouchStart = (event: TouchEvent<HTMLElement>) => {
+    const { clientX: x = 0, clientY: y = 0 } = event.touches[0] ?? {};
+    const { target, currentTarget } = event;
+    const up = canScroll(target, -1, currentTarget);
+    swipe.current = { x, y, up, down: canScroll(target, 1, currentTarget) };
+  };
+  const onTouchEnd = (event: TouchEvent<HTMLElement>) => {
+    const { clientX = 0, clientY = 0 } = event.changedTouches[0] ?? {};
+    const { x, y, up, down } = swipe.current;
+    const dy = y - clientY;
+    if (Math.abs(dy) < 60 || Math.abs(dy) < Math.abs(x - clientX)) return;
+    if (!(dy > 0 ? down : up)) step(dy > 0);
+  };
+
   return (
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
         <main
           style={themeStyle(form.theme)}
+          ref={main}
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
           className="relative h-dvh overflow-hidden bg-form-bg text-question"
         >
           {question && <ProgressBar answered={answered} total={questions.length} />}
@@ -85,14 +140,20 @@ export function FormFlow({ form }: { form: PublicForm }) {
             <Slide
               key={status === "done" ? "done" : (question?.id ?? "welcome")}
               direction={direction}
+              ready={!state.moving}
+              onArrived={() => dispatch({ type: "arrived" })}
             >
-              {(live) =>
+              {({ live, titleId }) =>
                 status === "done" ? (
-                  <ThankYouScreen screen={form.settings.thank_you_screen as ScreenText} />
+                  <ThankYouScreen
+                    screen={form.settings.thank_you_screen as ScreenText}
+                    titleId={titleId}
+                  />
                 ) : question ? (
                   <QuestionStep
                     question={question}
                     number={index + 1}
+                    titleId={titleId}
                     value={state.answers[question.id]}
                     error={state.errors[question.id]}
                     live={live}
@@ -104,61 +165,82 @@ export function FormFlow({ form }: { form: PublicForm }) {
                     onSubmit={next}
                   />
                 ) : (
-                  welcome && <WelcomeScreen screen={welcome} onStart={next} />
+                  welcome && (
+                    <WelcomeScreen
+                      screen={welcome}
+                      questionCount={questions.length}
+                      titleId={titleId}
+                      onStart={next}
+                    />
+                  )
                 )
               }
             </Slide>
           </AnimatePresence>
-          <PoweredBy />
-          {question && (
-            <FlowNav
-              answered={answered}
-              total={questions.length}
-              onBack={index > 0 ? back : undefined}
-              onNext={isLast ? undefined : next}
-            />
-          )}
+          {/* Solid on phones so it never covers content; floating over the page on larger screens. */}
+          <footer className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-between gap-3 bg-form-bg px-4 py-3 sm:pointer-events-none sm:bg-transparent sm:p-6 sm:*:pointer-events-auto">
+            <PoweredBy />
+            {question && (
+              <FlowNav
+                answered={answered}
+                total={questions.length}
+                onBack={index > 0 ? back : undefined}
+                onNext={isLast ? undefined : next}
+              />
+            )}
+          </footer>
         </main>
       </MotionConfig>
     </LazyMotion>
   );
 }
 
-/** One full-screen step. A screen that is sliding out is inert and renders its input read-only. */
+/**
+ * One full-screen step. Its input stays read-only until it has slid in (`ready`), so a quick
+ * second Enter can't skip the question; a screen sliding out is inert.
+ */
 function Slide({
   direction,
+  ready,
+  onArrived,
   children,
 }: {
   direction: number;
-  children: (live: boolean) => ReactNode;
+  ready: boolean;
+  onArrived: () => void;
+  children: (screen: { live: boolean; titleId: string }) => ReactNode;
 }) {
-  const live = useIsPresent();
+  const isPresent = useIsPresent();
+  const live = isPresent && ready;
+  const titleId = useId();
   const ref = useRef<HTMLElement>(null);
 
-  // After the slide, focus the answer field, or the screen itself so shortcuts and Enter work.
-  const focus = () => {
+  // Once live, focus the answer field, or the screen itself so shortcuts and Enter work.
+  useEffect(() => {
     const screen = ref.current;
-    if (!screen || screen.contains(document.activeElement)) return;
+    if (!live || !screen || screen.contains(document.activeElement)) return;
     const field = screen.querySelector<HTMLElement>(
       "input:not([readonly]), textarea:not([readonly])",
     );
     (field ?? screen).focus({ preventScroll: true });
-  };
+  }, [live]);
 
   return (
     <m.section
       ref={ref}
       tabIndex={-1}
-      inert={!live}
+      inert={!isPresent}
+      aria-labelledby={titleId}
       custom={direction}
       variants={slide}
       initial="enter"
       animate="center"
       exit="exit"
-      onAnimationComplete={(definition) => definition === "center" && focus()}
-      className="absolute inset-0 flex overflow-y-auto outline-none"
+      onAnimationComplete={(definition) => definition === "center" && onArrived()}
+      className="absolute inset-0 overflow-y-auto outline-none"
     >
-      <div className="m-auto w-full px-6 pt-16 pb-28 sm:px-10">{children(live)}</div>
+      {/* A fixed top, not centred, so an error or an open list never shifts the question. */}
+      <div className="px-6 pt-[max(5rem,28dvh)] pb-28 sm:px-10">{children({ live, titleId })}</div>
     </m.section>
   );
 }
@@ -166,7 +248,18 @@ function Slide({
 /** ↑/↓ in a text field only change question once the caret is already at the start/end. */
 function caretAtEdge(target: HTMLElement, up: boolean) {
   if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return true;
+  if (target.role === "combobox") return true; // the dropdown handles the arrows it needs
   const { selectionStart: start, selectionEnd: end, value } = target;
   if (start === null) return true; // email fields don't expose the caret
   return up ? end === 0 : start === value.length;
+}
+
+/** Whether a wheel/swipe should scroll something (a long answer, the open list) instead. */
+function canScroll(target: EventTarget | null, delta: number, root: Element | null) {
+  for (let el = target as Element | null; el && el !== root; el = el.parentElement) {
+    if (!/auto|scroll/.test(getComputedStyle(el).overflowY)) continue;
+    const room = delta > 0 ? el.scrollHeight - el.clientHeight - el.scrollTop : el.scrollTop;
+    if (room > 1) return true;
+  }
+  return false;
 }

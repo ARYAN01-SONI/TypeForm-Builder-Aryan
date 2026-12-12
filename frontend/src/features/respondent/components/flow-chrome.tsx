@@ -36,9 +36,10 @@ export function FlowNav({
   const arrow =
     "grid size-11 place-items-center bg-button text-button-text transition hover:brightness-110 disabled:opacity-50 disabled:hover:brightness-100 sm:size-9";
   return (
-    <div className="absolute right-4 bottom-4 z-10 flex items-center gap-3 sm:right-6 sm:bottom-6">
+    <div className="flex items-center gap-3">
+      {/* One text node, so it is only announced when the count changes. */}
       <p aria-live="polite" className="sr-only text-xs text-question/70 sm:not-sr-only">
-        {answered} of {total} answered
+        {`${answered} of ${total} answered`}
       </p>
       <div className="flex gap-px overflow-hidden rounded-md shadow-sm">
         <button
@@ -68,7 +69,8 @@ export function PoweredBy() {
   return (
     <Link
       href="/"
-      className="absolute bottom-4 left-4 z-10 inline-flex h-11 items-center gap-1.5 rounded-md bg-panel px-2.5 text-xs text-ink shadow ring-1 ring-line sm:bottom-6 sm:left-6 sm:h-8"
+      prefetch={false}
+      className="inline-flex h-11 items-center gap-1.5 rounded-md bg-panel px-2.5 text-xs text-ink shadow ring-1 ring-line sm:h-8"
     >
       <LogoMark className="size-4" /> Powered by{" "}
       <strong className="font-semibold">{APP_NAME}</strong>

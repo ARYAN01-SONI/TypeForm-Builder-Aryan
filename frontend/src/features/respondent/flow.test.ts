@@ -20,7 +20,12 @@ const questions = [
   question("happy", { type: "yes_no", required: true, properties: {} }),
 ];
 
-const run = (...actions: FlowAction[]) => actions.reduce(flowReducer, initFlow(questions, false));
+/** Applies the actions, letting each screen finish sliding in. */
+const run = (...actions: FlowAction[]) =>
+  actions.reduce(
+    (state, action) => flowReducer(flowReducer(state, action), { type: "arrived" }),
+    initFlow(questions, false),
+  );
 
 describe("flowReducer", () => {
   it("starts on the welcome screen only when there is one", () => {
@@ -34,6 +39,26 @@ describe("flowReducer", () => {
     expect(forward).toMatchObject({ index: 1, direction: 1 });
     expect(flowReducer(forward, { type: "back" })).toMatchObject({ index: 0, direction: -1 });
     expect(run({ type: "back" }).index).toBe(0);
+  });
+
+  it("ignores input until the next question has slid in", () => {
+    const moving = flowReducer(run({ type: "answer", value: "Ada" }), { type: "next" });
+    expect(moving).toMatchObject({ index: 1, moving: true });
+    for (const action of [
+      { type: "next" },
+      { type: "back" },
+      { type: "answer", value: "x" },
+    ] as const) {
+      expect(flowReducer(moving, action)).toBe(moving);
+    }
+    const arrived = flowReducer(moving, { type: "arrived" });
+    expect(flowReducer(arrived, { type: "next" })).toMatchObject({ index: 2, moving: true });
+  });
+
+  it("counts only valid answers as answered", () => {
+    expect(countAnswered(run({ type: "answer", value: "Ada" }))).toBe(1);
+    const atEmail = run({ type: "answer", value: "Ada" }, { type: "next" });
+    expect(countAnswered(flowReducer(atEmail, { type: "answer", value: "nope" }))).toBe(1);
   });
 
   it("blocks an invalid required answer and clears the error on change", () => {

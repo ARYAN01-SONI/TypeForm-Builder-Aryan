@@ -7,6 +7,7 @@ import type { QuestionOut } from "@/types/api";
 export function QuestionStep({
   question,
   number,
+  titleId,
   live,
   submitLabel,
   pending,
@@ -14,6 +15,7 @@ export function QuestionStep({
 }: Pick<InputProps<unknown, unknown>, "value" | "error" | "onChange" | "onSubmit"> & {
   question: QuestionOut;
   number: number;
+  titleId: string;
   live: boolean;
   submitLabel: string;
   pending: boolean;
@@ -24,7 +26,7 @@ export function QuestionStep({
       <QuestionScreen
         number={number}
         title={
-          <h1>
+          <h1 id={titleId}>
             {question.title}
             {question.required && " *"}
           </h1>
