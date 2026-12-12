@@ -11,7 +11,6 @@ from app.models.enums import FormStatus, sql_in
 if TYPE_CHECKING:
     from app.models.question import Question
     from app.models.response import Response
-    from app.models.user import User
 
 DEFAULT_FORM_TITLE = "My new form"
 
@@ -42,7 +41,6 @@ class Form(UUIDPrimaryKey, Timestamps, Base):
         JSON, nullable=False, default=dict, server_default=text("'{}'")
     )
 
-    owner: Mapped["User"] = relationship(back_populates="forms")
     questions: Mapped[list["Question"]] = relationship(
         back_populates="form",
         order_by="Question.position",

@@ -11,6 +11,11 @@ from app.models import Answer, AnswerChoice, Response, ResponseStatus
 LATEST_TEXTS = 5
 
 
+# Answers and their choices in one batched query each (IN over the page's IDs), never
+# per row. Loading choices for every answer is cheaper than splitting the query by type.
+_answers = selectinload(Response.answers).selectinload(Answer.choices)
+
+
 @dataclass
 class SummaryStats:
     """Every aggregate a form summary needs, keyed by question (or option) ID."""
@@ -39,7 +44,7 @@ class ResponseRepository:
             .order_by(Response.submitted_at.desc(), Response.id)
             .offset(offset)
             .limit(limit)
-            .options(selectinload(Response.answers).selectinload(Answer.choices))
+            .options(_answers)
         )
         return list(self.session.scalars(stmt))
 
@@ -47,7 +52,7 @@ class ResponseRepository:
         stmt = (
             select(Response)
             .where(Response.id == response_id, Response.form_id == form_id)
-            .options(selectinload(Response.answers).selectinload(Answer.choices))
+            .options(_answers)
         )
         return self.session.scalar(stmt)
 

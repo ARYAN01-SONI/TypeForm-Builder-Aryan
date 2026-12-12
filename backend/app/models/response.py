@@ -22,7 +22,6 @@ from app.models.enums import ResponseStatus, sql_in
 
 if TYPE_CHECKING:
     from app.models.form import Form
-    from app.models.question import Question, QuestionOption
 
 
 class Response(UUIDPrimaryKey, Base):
@@ -80,7 +79,6 @@ class Answer(UUIDPrimaryKey, Base):
     value_bool: Mapped[bool | None] = mapped_column(Boolean)
 
     response: Mapped[Response] = relationship(back_populates="answers")
-    question: Mapped["Question"] = relationship()
     choices: Mapped[list["AnswerChoice"]] = relationship(
         back_populates="answer", cascade="all, delete-orphan", passive_deletes=True
     )
@@ -100,4 +98,3 @@ class AnswerChoice(Base):
     )
 
     answer: Mapped[Answer] = relationship(back_populates="choices")
-    option: Mapped["QuestionOption"] = relationship()
