@@ -3,6 +3,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.models import Form
 from tests.conftest import API, create_form, get_form, publish, submit
 
 TEXT = {"type": "short_text", "title": "Name?"}
@@ -224,3 +225,43 @@ def test_unpublished_form_is_404_for_respondents(client: TestClient) -> None:
     client.post(f"{API}/forms/{form_id}/unpublish")
     assert client.get(f"{API}/public/forms/{slug}").status_code == 404
     assert submit(client, slug, {question_id: "late"}).status_code == 404
+
+
+def test_invalid_stored_json_is_dropped_on_read_and_patch(client: TestClient) -> None:
+    form_id = create_form(client)
+    with client.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        form = session.get(Form, form_id)
+        form.theme = {"button_color": "red", "font": "lora", "legacy": 1}
+        form.settings = {"thank_you_screen": {"title": "Hi", "button_url": 5}, "footer": {}}
+        session.commit()
+
+    body = get_form(client, form_id)
+    assert (body["theme"]["button_color"], body["theme"]["font"]) == (None, "lora")
+    assert body["settings"]["thank_you_screen"] == {
+        "title": "Hi",
+        "description": None,
+        "button_text": None,
+        "button_url": None,
+    }
+
+    assert patch_form(client, form_id, {"theme": {"answer_color": "#123456"}}).status_code == 200
+    with client.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        assert session.get(Form, form_id).theme == {"font": "lora", "answer_color": "#123456"}
+
+
+def test_screen_text_is_stripped_and_links_ignore_case(client: TestClient) -> None:
+    form_id = create_form(client)
+    screen = {"title": "  Thanks  ", "button_text": "   ", "button_url": "HTTPS://X.IO"}
+    res = patch_form(client, form_id, {"settings": {"thank_you_screen": screen}})
+    assert res.status_code == 200
+    thank_you = res.json()["settings"]["thank_you_screen"]
+    assert (thank_you["title"], thank_you["button_text"]) == ("Thanks", "")
+    assert thank_you["button_url"] == "HTTPS://X.IO"
+
+
+def test_null_theme_or_settings_clears_it(client: TestClient) -> None:
+    form_id = create_form(client)
+    patch_form(client, form_id, {"theme": {"font": "lora"}, "settings": {"welcome_screen": {}}})
+    res = patch_form(client, form_id, {"theme": None})
+    assert res.json()["theme"]["font"] is None
+    assert res.json()["settings"]["welcome_screen"] is not None  # untouched

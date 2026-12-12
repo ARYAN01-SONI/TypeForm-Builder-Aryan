@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
@@ -22,8 +23,11 @@ from app.schemas.form import (
     FORM_TITLE_MAX,
     FormCreate,
     FormListItem,
+    FormSettings,
     FormUpdate,
     PublishResult,
+    Theme,
+    lenient,
 )
 
 MAX_SLUG_ATTEMPTS = 10
@@ -67,13 +71,19 @@ class FormService:
 
     def update(self, form_id: str, data: FormUpdate) -> Form:
         form = self.get(form_id)
+        sent = data.model_fields_set
+        # Validated before the transaction, so an invalid result never commits.
+        theme = _merged(Theme, form.theme, data.theme) if "theme" in sent else None
+        settings = (
+            _merged(FormSettings, form.settings, data.settings) if "settings" in sent else None
+        )
         with transaction(self.session):
             if data.title is not None:
                 form.title = data.title
-            if data.theme is not None:
-                form.theme = _merge(form.theme, data.theme.model_dump(exclude_unset=True))
-            if data.settings is not None:
-                form.settings = _merge(form.settings, data.settings.model_dump(exclude_unset=True))
+            if theme is not None:
+                form.theme = theme
+            if settings is not None:
+                form.settings = settings
             form.updated_at = utcnow()
         return form
 
@@ -134,6 +144,18 @@ class FormService:
             if not self.forms.slug_exists(slug):
                 return slug
         raise RuntimeError("Could not generate a unique slug.")
+
+
+def _merged[M: BaseModel](
+    model: type[M], stored: dict[str, Any], patch: M | None
+) -> dict[str, Any]:
+    """The stored JSON (invalid parts dropped) with `patch` merged in, validated. None clears."""
+    if patch is None:
+        return {}
+    merged = _merge(
+        lenient(model, stored).model_dump(exclude_none=True), patch.model_dump(exclude_unset=True)
+    )
+    return model.model_validate(merged).model_dump(exclude_none=True)
 
 
 def _merge(stored: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:

@@ -452,7 +452,8 @@ export interface components {
     };
     /**
      * FormUpdate
-     * @description Partial update. `theme` and `settings` merge into the stored JSON; `null` clears a key.
+     * @description Partial update. `theme` and `settings` merge into the stored JSON; `null` clears a key,
+     *     and `"theme": null` / `"settings": null` clears all of it.
      */
     FormUpdate: {
       /** Title */

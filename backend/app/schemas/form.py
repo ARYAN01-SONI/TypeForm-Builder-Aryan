@@ -1,7 +1,8 @@
+from copy import deepcopy
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, ValidationError
 
 from app.models import Form, FormStatus
 from app.schemas.common import RequestSchema, Schema
@@ -16,9 +17,11 @@ FormTitle = Annotated[
 ]
 HexColor = Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]
 Font = Literal["inter", "montserrat", "lora", "nunito", "jetbrains_mono"]
-ScreenTitle = Annotated[str, StringConstraints(max_length=TITLE_MAX)]
-ScreenDescription = Annotated[str, StringConstraints(max_length=DESCRIPTION_MAX)]
-ButtonText = Annotated[str, StringConstraints(max_length=BUTTON_TEXT_MAX)]
+ScreenTitle = Annotated[str, StringConstraints(strip_whitespace=True, max_length=TITLE_MAX)]
+ScreenDescription = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=DESCRIPTION_MAX)
+]
+ButtonText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=BUTTON_TEXT_MAX)]
 
 
 class Theme(RequestSchema):
@@ -32,6 +35,23 @@ class Theme(RequestSchema):
     font: Font | None = None
 
 
+def lenient[M: BaseModel](model: type[M], stored: Any) -> M:
+    """Stored JSON as `model`, dropping unknown keys and invalid values instead of failing."""
+    data = deepcopy(stored) if isinstance(stored, dict) else {}
+    while True:
+        try:
+            return model.model_validate(data)
+        except ValidationError as exc:
+            for error in exc.errors():
+                *parents, last = error["loc"]
+                target: Any = data
+                for key in parents:
+                    target = target.get(key) if isinstance(target, dict) else None
+                if not isinstance(target, dict) or last not in target:
+                    return model()  # nothing left to drop
+                del target[last]
+
+
 class WelcomeScreen(RequestSchema):
     title: ScreenTitle | None = None
     description: ScreenDescription | None = None
@@ -43,7 +63,7 @@ class ThankYouScreen(RequestSchema):
     description: ScreenDescription | None = None
     button_text: ButtonText | None = None
     button_url: (
-        Annotated[str, StringConstraints(pattern=r"^https?://\S+$", max_length=URL_MAX)] | None
+        Annotated[str, StringConstraints(pattern=r"^(?i:https?)://\S+$", max_length=URL_MAX)] | None
     ) = None
 
 
@@ -59,7 +79,8 @@ class FormCreate(RequestSchema):
 
 
 class FormUpdate(RequestSchema):
-    """Partial update. `theme` and `settings` merge into the stored JSON; `null` clears a key."""
+    """Partial update. `theme` and `settings` merge into the stored JSON; `null` clears a key,
+    and `"theme": null` / `"settings": null` clears all of it."""
 
     title: FormTitle | None = None
     theme: Theme | None = None
@@ -98,8 +119,8 @@ class FormDetail(Schema):
             status=FormStatus(form.status),
             public_url=public_url,
             published_at=form.published_at,
-            theme=Theme.model_validate(form.theme),
-            settings=FormSettings.model_validate(form.settings),
+            theme=lenient(Theme, form.theme),
+            settings=lenient(FormSettings, form.settings),
             created_at=form.created_at,
             updated_at=form.updated_at,
             questions=[QuestionOut.from_model(q) for q in form.active_questions],
@@ -125,7 +146,7 @@ class PublicForm(Schema):
         return cls(
             slug=form.slug,
             title=form.title,
-            theme=Theme.model_validate(form.theme),
-            settings=FormSettings.model_validate(form.settings),
+            theme=lenient(Theme, form.theme),
+            settings=lenient(FormSettings, form.settings),
             questions=[QuestionOut.from_model(q) for q in form.active_questions],
         )

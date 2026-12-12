@@ -1839,7 +1839,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "FormUpdate",
-        "description": "Partial update. `theme` and `settings` merge into the stored JSON; `null` clears a key."
+        "description": "Partial update. `theme` and `settings` merge into the stored JSON; `null` clears a key,\nand `\"theme\": null` / `\"settings\": null` clears all of it."
       },
       "NumberSummary": {
         "properties": {
@@ -2670,7 +2670,7 @@
               {
                 "type": "string",
                 "maxLength": 2000,
-                "pattern": "^https?://\\S+$"
+                "pattern": "^(?i:https?)://\\S+$"
               },
               {
                 "type": "null"
