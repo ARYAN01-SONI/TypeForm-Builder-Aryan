@@ -75,6 +75,30 @@ describe("createAutosave", () => {
     expect(questions.get("q1")?.title).toBe("Saved title");
   });
 
+  it("skips a save already chained behind one that fails, so the server keeps the old title", async () => {
+    let failFirst = () => {};
+    const { autosave, store, questions, statuses } = setup((_, body) =>
+      vi.mocked(store.save).mock.calls.length === 1
+        ? new Promise((_, reject) => (failFirst = () => reject(new Error("500"))))
+        : Promise.resolve({ ...question, ...body } as QuestionOut),
+    );
+    autosave.edit(store, "q1", { title: "Saved title A" });
+    await vi.advanceTimersByTimeAsync(600); // the first PATCH is in flight
+    autosave.edit(store, "q1", { title: "Saved title A B" });
+    await vi.advanceTimersByTimeAsync(700); // the second is sent, waiting behind the first
+    failFirst();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(store.save).toHaveBeenCalledOnce();
+    expect(questions.get("q1")?.title).toBe("Saved title");
+    expect(statuses.at(-1)).toBe("failed");
+
+    autosave.edit(store, "q1", { title: "Retyped" });
+    await vi.advanceTimersByTimeAsync(600);
+    expect(store.save).toHaveBeenLastCalledWith("q1", { title: "Retyped" });
+    expect(statuses.at(-1)).toBe("saved");
+  });
+
   it("rolls back to the last successful save and clears the failure on the next success", async () => {
     let attempt = 0;
     const { autosave, store, questions, statuses } = setup(async (_, body) => {

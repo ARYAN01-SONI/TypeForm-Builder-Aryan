@@ -35,20 +35,28 @@ export function createAutosave({
     onBusyChange: (busy) => onStatus(busy ? "saving" : failed ? "failed" : "saved"),
   });
 
-  const send = (store: QuestionStore, id: string) => async (edit: QuestionEdit) => {
-    try {
-      const saved = await store.save(id, toUpdate(edit, realOptionIds));
-      rememberOptionIds(edit.options, saved.options, realOptionIds);
-      serverCopies.set(id, saved);
-      failed = false;
-    } catch (error) {
-      queue.discard(id);
-      const copy = serverCopies.get(id);
-      const current = store.read(id);
-      if (copy && current) store.write(id, { ...copy, position: current.position });
-      failed = true;
-      store.onError(error);
-    }
+  /** Failed saves per question. A save queued before a failure builds on the rolled-back edit. */
+  const failures = new Map<string, number>();
+
+  const send = (store: QuestionStore, id: string) => {
+    const queuedAfter = failures.get(id) ?? 0;
+    return async (edit: QuestionEdit) => {
+      if ((failures.get(id) ?? 0) !== queuedAfter) return;
+      try {
+        const saved = await store.save(id, toUpdate(edit, realOptionIds));
+        rememberOptionIds(edit.options, saved.options, realOptionIds);
+        serverCopies.set(id, saved);
+        failed = false;
+      } catch (error) {
+        queue.discard(id);
+        const copy = serverCopies.get(id);
+        const current = store.read(id);
+        if (copy && current) store.write(id, { ...copy, position: current.position });
+        failures.set(id, queuedAfter + 1);
+        failed = true;
+        store.onError(error);
+      }
+    };
   };
 
   return {
