@@ -15,7 +15,6 @@ export function InlineText({
   label,
   maxLength,
   suffix,
-  className,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -24,7 +23,6 @@ export function InlineText({
   maxLength: number;
   /** Shown right after the text, e.g. the required asterisk. */
   suffix?: string;
-  className?: string;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
@@ -41,7 +39,7 @@ export function InlineText({
         getSelection()?.selectAllChildren(ref.current);
         getSelection()?.collapseToEnd();
       }}
-      className={cn("relative cursor-text", className)}
+      className="relative cursor-text"
     >
       {!value && (
         <span aria-hidden className="pointer-events-none absolute inset-0 opacity-40">
