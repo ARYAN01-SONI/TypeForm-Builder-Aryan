@@ -788,6 +788,147 @@
         }
       }
     },
+    "/api/v1/forms/{form_id}/logic": {
+      "get": {
+        "tags": [
+          "logic"
+        ],
+        "summary": "Get Logic",
+        "operationId": "get_logic",
+        "parameters": [
+          {
+            "name": "form_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Form Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LogicRuleOut"
+                  },
+                  "title": "Response Get Logic"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "logic"
+        ],
+        "summary": "Replace Logic",
+        "description": "Replace the whole rule set in one transaction.",
+        "operationId": "replace_logic",
+        "parameters": [
+          {
+            "name": "form_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Form Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogicUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LogicRuleOut"
+                  },
+                  "title": "Response Replace Logic"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/forms/{form_id}/responses": {
       "get": {
         "tags": [
@@ -1635,6 +1776,14 @@
             "type": "array",
             "title": "Questions",
             "description": "Active questions, in order."
+          },
+          "logic": {
+            "items": {
+              "$ref": "#/components/schemas/LogicRuleOut"
+            },
+            "type": "array",
+            "title": "Logic",
+            "description": "Logic rules, each question's in order."
           }
         },
         "type": "object",
@@ -1649,7 +1798,8 @@
           "settings",
           "created_at",
           "updated_at",
-          "questions"
+          "questions",
+          "logic"
         ],
         "title": "FormDetail"
       },
@@ -1840,6 +1990,142 @@
         "type": "object",
         "title": "FormUpdate",
         "description": "Partial update. `theme` and `settings` merge into the stored JSON; `null` clears a key,\nand `\"theme\": null` / `\"settings\": null` clears all of it."
+      },
+      "LogicOp": {
+        "type": "string",
+        "enum": [
+          "is",
+          "is_not",
+          "eq",
+          "neq",
+          "lt",
+          "lte",
+          "gt",
+          "gte",
+          "always"
+        ],
+        "title": "LogicOp",
+        "description": "How a logic rule compares the source question's answer with its value."
+      },
+      "LogicRuleIn": {
+        "properties": {
+          "question_id": {
+            "type": "string",
+            "title": "Question Id",
+            "description": "The source question."
+          },
+          "op": {
+            "$ref": "#/components/schemas/LogicOp"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "target_question_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Question Id",
+            "description": "A later question, or null for End (the thank-you screen)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "question_id",
+          "op",
+          "target_question_id"
+        ],
+        "title": "LogicRuleIn"
+      },
+      "LogicRuleOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "question_id": {
+            "type": "string",
+            "title": "Question Id"
+          },
+          "op": {
+            "$ref": "#/components/schemas/LogicOp"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "target_question_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Question Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "question_id",
+          "op",
+          "value",
+          "target_question_id"
+        ],
+        "title": "LogicRuleOut"
+      },
+      "LogicUpdate": {
+        "properties": {
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/LogicRuleIn"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Rules",
+            "description": "The form's whole rule set. Each question's rules are tried in array order."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rules"
+        ],
+        "title": "LogicUpdate"
       },
       "NumberSummary": {
         "properties": {
@@ -2035,6 +2321,13 @@
             },
             "type": "array",
             "title": "Questions"
+          },
+          "logic": {
+            "items": {
+              "$ref": "#/components/schemas/LogicRuleOut"
+            },
+            "type": "array",
+            "title": "Logic"
           }
         },
         "type": "object",
@@ -2043,7 +2336,8 @@
           "title",
           "theme",
           "settings",
-          "questions"
+          "questions",
+          "logic"
         ],
         "title": "PublicForm",
         "description": "A published form for respondents. The internal form ID is not exposed."
