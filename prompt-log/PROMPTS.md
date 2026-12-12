@@ -101,3 +101,42 @@ Every prompt given during this project is recorded here, in order: first the ori
 >    - (b) Does it require the UI to be identical to Typeform's?
 
 ---
+
+## Prompt 6 — Testing, completeness and "Coming soon" sections
+
+**Original:**
+> Okay,
+> So tell me have you tested the app ?
+> and Is whatever was mentioned there done?
+> and what those coming soon pages means?
+
+**Refined:**
+> Give me an honest status report:
+> 1. How was the app tested, by whom (agents or you), and what has not been tested?
+> 2. Has everything in the assignment brief been completed? Go through each deliverable, must-have feature and bonus item, and say clearly what is done and what is not.
+> 3. What are the "Coming soon" sections in the app, why are they there, and is that acceptable under the assignment?
+
+---
+
+## Prompt 7 — Build themes and logic jumps, per-app READMEs, video scripts
+
+**Original:**
+> Yess make both of Them and update it in the documentation. add the Md files in the frontend and backend folder saparately so that everything can be easliy understood. (use subagents that can finish the task fast).
+>
+> 2. I want you to give me 2 Scripts of video that I can get from the eleven labs v4 with emotions about this product.
+> video 1: Saas type video that explains the working and the features of the Software from the User's front and how to use it.
+> Video 2: That explains the UI/UX and how keeping Clean and light weight Components has been used and the thought process behind going with thi UI.
+>
+> give me both of the scripts.
+
+**Refined:**
+> 1. **Build the two bonus features** that are currently "Coming soon" placeholders, using parallel sub-agents (one developer per feature, each on its own branch, worktree and ports), followed by independent QA and merge:
+>    - **Custom themes:** a Design panel in the builder with preset themes plus custom colours and font, applied live to the preview and the public form.
+>    - **Basic logic jumps:** per-question "if answer … then jump to …" rules, edited in the Workflow tab, followed by the respondent flow, and respected by server-side validation.
+> 2. **Update the documentation** for both features: root README, architecture docs, new ADRs.
+> 3. **Add `frontend/README.md` and `backend/README.md`:** standalone guides that explain each app's structure, key concepts, commands, configuration and conventions, so either app can be understood on its own.
+> 4. **Write two ElevenLabs voice-over scripts with emotion tags:**
+>    - Video 1: a SaaS-style product walkthrough from the user's point of view: what Formflow does, its features and how to use it.
+>    - Video 2: a UI/UX deep dive on the design decisions: clean, lightweight components and the reasoning behind the interface.
+
+---
