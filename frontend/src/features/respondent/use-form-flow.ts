@@ -9,7 +9,9 @@ import { flowReducer, initFlow, toAnswers } from "./flow";
 const AUTO_ADVANCE_MS = 300;
 
 export function useFormFlow(form: PublicForm, welcome: boolean) {
-  const [state, dispatch] = useReducer(flowReducer, form.questions, (q) => initFlow(q, welcome));
+  const [state, dispatch] = useReducer(flowReducer, form, (f) =>
+    initFlow(f.questions, f.logic, welcome),
+  );
   const [startedAt] = useState(() => new Date().toISOString());
 
   useEffect(() => {

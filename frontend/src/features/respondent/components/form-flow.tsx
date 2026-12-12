@@ -11,7 +11,7 @@ import {
 import { useEffect, useEffectEvent, useId, useRef, type ReactNode, type TouchEvent } from "react";
 import { themeStyle } from "@/lib/theme";
 import type { PublicForm } from "@/types/api";
-import { countAnswered } from "../flow";
+import { countAnswered, isLastStep, pathOf } from "../flow";
 import { useFormFlow } from "../use-form-flow";
 import { FlowNav, PoweredBy, ProgressBar } from "./flow-chrome";
 import { QuestionStep } from "./question-step";
@@ -34,8 +34,10 @@ export function FormFlow({ form }: { form: PublicForm }) {
   const { state, dispatch } = useFormFlow(form, Boolean(welcome?.title?.trim()));
   const { questions, index, direction, status } = state;
   const question = status === "done" ? undefined : questions[index];
-  const isLast = index === questions.length - 1;
+  const isLast = isLastStep(state);
   const answered = countAnswered(state);
+  /** Progress counts the questions on the respondent's path, not the whole form. */
+  const total = pathOf(state).length;
   const next = () => dispatch({ type: "next" });
   const back = () => dispatch({ type: "back" });
   /** ↓ / ↑, a wheel step or a swipe. ↓ never submits; that takes Enter or the button. */
@@ -113,7 +115,7 @@ export function FormFlow({ form }: { form: PublicForm }) {
           onTouchEnd={onTouchEnd}
           className="relative h-dvh overflow-hidden bg-form-bg text-question"
         >
-          {question && <ProgressBar answered={answered} total={questions.length} />}
+          {question && <ProgressBar answered={answered} total={total} />}
           <AnimatePresence initial={false} custom={direction}>
             <Slide
               key={status === "done" ? "done" : (question?.id ?? "welcome")}
@@ -159,8 +161,8 @@ export function FormFlow({ form }: { form: PublicForm }) {
             {question && (
               <FlowNav
                 answered={answered}
-                total={questions.length}
-                onBack={index > 0 ? back : undefined}
+                total={total}
+                onBack={state.history.length > 0 ? back : undefined}
                 onNext={isLast ? undefined : next}
               />
             )}
