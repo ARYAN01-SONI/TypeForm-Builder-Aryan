@@ -48,5 +48,9 @@ class RatingHandler(QuestionTypeHandler[RatingProperties]):
             **self.summary_base(q, stats),
             steps=steps,
             average=number_summary(counts)[0],
-            distribution={str(score): counts.get(score, 0) for score in range(1, steps + 1)},
+            # Scores above a since-lowered `steps` still count, so the totals add up.
+            distribution={
+                str(score): counts.get(score, 0)
+                for score in range(1, int(max([steps, *counts])) + 1)
+            },
         )

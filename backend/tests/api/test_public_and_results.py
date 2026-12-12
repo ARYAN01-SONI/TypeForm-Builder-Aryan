@@ -166,3 +166,16 @@ def test_responses_pagination_and_delete(client: TestClient, survey: Any) -> Non
     assert client.delete(url).status_code == 204
     assert client.get(url).status_code == 404
     assert client.get(f"{API}/forms/{form_id}/summary").json()["total_responses"] == 2
+
+
+def test_rating_distribution_survives_lowering_steps(client: TestClient) -> None:
+    form_id = create_form(client, {"type": "rating", "title": "R", "properties": {"steps": 10}})
+    slug = publish(client, form_id)
+    qid = get_form(client, form_id)["questions"][0]["id"]
+    for score in (9, 2):
+        submit(client, slug, {qid: score})
+    client.patch(f"{API}/forms/{form_id}/questions/{qid}", json={"properties": {"steps": 5}})
+
+    stats = client.get(f"{API}/forms/{form_id}/summary").json()["questions"][0]
+    assert sum(stats["distribution"].values()) == stats["answered"] == 2
+    assert stats["distribution"]["9"] == 1
