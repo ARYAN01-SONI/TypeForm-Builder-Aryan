@@ -215,6 +215,14 @@ function Slide({
   const titleId = useId();
   const ref = useRef<HTMLElement>(null);
 
+  // Arrive anyway if the slide can't run, e.g. in a background tab where animation frames pause.
+  const arrive = useEffectEvent(onArrived);
+  useEffect(() => {
+    if (ready) return;
+    const timer = setTimeout(arrive, 700);
+    return () => clearTimeout(timer);
+  }, [ready]);
+
   // Once live, focus the answer field, or the screen itself so shortcuts and Enter work.
   useEffect(() => {
     const screen = ref.current;
