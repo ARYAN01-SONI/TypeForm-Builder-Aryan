@@ -170,9 +170,10 @@ def _to_out(response: Response, columns: list[Question]) -> ResponseOut:
             continue
         selected = None
         if uses_options(q.type):
-            labels = {o.id: o.label for o in q.options}
+            options = {o.id: o for o in q.options}
             selected = [
-                SelectedOption(id=c.option_id, label=labels[c.option_id]) for c in answer.choices
+                SelectedOption(id=o.id, label=o.label, deleted=o.deleted_at is not None)
+                for o in (options[c.option_id] for c in answer.choices)
             ]
         answers.append(
             AnswerOut(

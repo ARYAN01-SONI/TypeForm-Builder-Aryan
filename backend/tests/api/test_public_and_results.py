@@ -74,7 +74,7 @@ def test_submit_success(client: TestClient, survey: Any) -> None:
     assert values[q["Age"]["id"]] == 31
     assert values[q["Recommend?"]["id"]] is True
     colours = next(a for a in detail["answers"] if a["question_id"] == q["Colours"]["id"])
-    assert colours["selected_options"] == [{"id": red, "label": "Red"}]
+    assert colours["selected_options"] == [{"id": red, "label": "Red", "deleted": False}]
 
 
 def test_submit_422_lists_every_problem(client: TestClient, survey: Any) -> None:
@@ -182,6 +182,20 @@ def test_rating_distribution_survives_lowering_steps(client: TestClient) -> None
     stats = client.get(f"{API}/forms/{form_id}/summary").json()["questions"][0]
     assert sum(stats["distribution"].values()) == stats["answered"] == 2
     assert stats["distribution"]["9"] == 1
+
+
+def test_choices_come_back_in_option_order(client: TestClient, survey: Any) -> None:
+    form_id, slug, q = survey
+    red, blue = (o["id"] for o in q["Colours"]["options"])
+    for picked in ([blue, red], [red, blue]):
+        submit(
+            client, slug, {q["Name"]["id"]: "X", q["Rate us"]["id"]: 3, q["Colours"]["id"]: picked}
+        )
+
+    for response in client.get(f"{API}/forms/{form_id}/responses").json()["items"]:
+        colours = next(a for a in response["answers"] if a["question_id"] == q["Colours"]["id"])
+        assert colours["value"] == [red, blue]
+        assert [o["label"] for o in colours["selected_options"]] == ["Red", "Blue"]
 
 
 def test_csv_export(client: TestClient, survey: Any) -> None:

@@ -34,6 +34,7 @@ class SubmitResult(Schema):
 class SelectedOption(Schema):
     id: str
     label: str
+    deleted: bool = False
 
 
 class AnswerOut(Schema):
