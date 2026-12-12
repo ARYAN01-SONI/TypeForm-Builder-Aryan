@@ -22,6 +22,7 @@ class FormRepository:
             select(
                 Form.id,
                 Form.title,
+                Form.slug,
                 Form.status,
                 func.coalesce(counts.c.n, 0).label("response_count"),
                 Form.updated_at,

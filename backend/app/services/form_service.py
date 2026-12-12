@@ -37,7 +37,10 @@ class FormService:
 
     def list(self) -> list[FormListItem]:
         rows = self.forms.list_with_counts(self.owner.id)
-        return [FormListItem.model_validate(row._mapping) for row in rows]
+        return [
+            FormListItem(**row._mapping, public_url=self.settings.public_url_for(row.slug))
+            for row in rows
+        ]
 
     def get(self, form_id: str) -> Form:
         form = self.forms.get(self.owner.id, form_id)

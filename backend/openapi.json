@@ -1620,6 +1620,10 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "public_url": {
+            "type": "string",
+            "title": "Public Url"
           }
         },
         "type": "object",
@@ -1628,7 +1632,8 @@
           "title",
           "status",
           "response_count",
-          "updated_at"
+          "updated_at",
+          "public_url"
         ],
         "title": "FormListItem"
       },

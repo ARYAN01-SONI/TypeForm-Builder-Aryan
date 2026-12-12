@@ -36,7 +36,8 @@ def test_list_forms_with_response_counts(client: TestClient) -> None:
 
     forms = client.get(f"{API}/forms").json()
     assert [(f["title"], f["response_count"]) for f in forms] == [("Busy", 2), ("Empty", 0)]
-    assert set(forms[1]) == {"id", "title", "status", "response_count", "updated_at"}
+    assert set(forms[1]) == {"id", "title", "status", "response_count", "updated_at", "public_url"}
+    assert forms[0]["public_url"] == f"http://test/to/{slug}"
 
 
 def test_get_rename_and_settings(client: TestClient) -> None:

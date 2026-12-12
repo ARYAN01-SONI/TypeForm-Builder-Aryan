@@ -400,6 +400,8 @@ export interface components {
        * Format: date-time
        */
       updated_at: string;
+      /** Public Url */
+      public_url: string;
     };
     /**
      * FormStatus

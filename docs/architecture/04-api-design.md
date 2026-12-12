@@ -35,7 +35,7 @@ The current user is always the seeded creator (no auth header). Every lookup is 
 ### Forms
 | Method | Path | Purpose |
 |--------|------|---------|
-| `GET` | `/forms` | Workspace list: `id, title, status, response_count, updated_at` |
+| `GET` | `/forms` | Workspace list: `id, title, status, response_count, updated_at, public_url` |
 | `POST` | `/forms` | Create a blank form → `201` with the full form |
 | `GET` | `/forms/{form_id}` | Full form for the builder (questions + options, in order) |
 | `PATCH` | `/forms/{form_id}` | Rename; update `theme` / `settings` |

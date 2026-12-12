@@ -32,6 +32,7 @@ class FormListItem(Schema):
     status: FormStatus
     response_count: int
     updated_at: datetime
+    public_url: str
 
 
 class FormDetail(Schema):
