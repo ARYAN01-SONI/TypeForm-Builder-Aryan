@@ -1,6 +1,7 @@
 import csv
 import io
 import re
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -252,3 +253,21 @@ def test_csv_export(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None
     assert oldest[0] == first.json()["response_id"]
     assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00", oldest[1])
     assert oldest[2:] == ["'=1+1", "-5.5", "'=B", ""]
+
+
+def test_summary_average_completion_time(client: TestClient, survey: Any) -> None:
+    form_id, slug, q = survey
+    assert client.get(f"{API}/forms/{form_id}/summary").json()["average_seconds"] is None
+    for minutes in (1, 2):
+        started = (datetime.now(UTC) - timedelta(minutes=minutes)).isoformat()
+        body = {
+            "answers": [
+                {"question_id": q["Name"]["id"], "value": "A"},
+                {"question_id": q["Rate us"]["id"], "value": 3},
+            ],
+            "started_at": started,
+        }
+        assert client.post(f"{API}/public/forms/{slug}/responses", json=body).status_code == 201
+
+    average = client.get(f"{API}/forms/{form_id}/summary").json()["average_seconds"]
+    assert average == pytest.approx(90, abs=2)

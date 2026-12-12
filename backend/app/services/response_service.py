@@ -160,6 +160,7 @@ class ResponseService:
         stats = self.responses.summary_stats(form.id)
         return FormSummary(
             total_responses=self.responses.count_completed(form.id),
+            average_seconds=self.responses.average_seconds(form.id),
             questions=[get_handler(q.type).summarize(q, stats) for q in result_questions(form)],
         )
 

@@ -429,6 +429,11 @@ export interface components {
     FormSummary: {
       /** Total Responses */
       total_responses: number;
+      /**
+       * Average Seconds
+       * @description Average time from opening the form to submitting it.
+       */
+      average_seconds: number | null;
       /** Questions */
       questions: (
         | components["schemas"]["ChoiceSummary"]
@@ -754,6 +759,11 @@ export interface components {
       id: string;
       /** Label */
       label: string;
+      /**
+       * Deleted
+       * @default false
+       */
+      deleted: boolean;
     };
     /** SubmitRequest */
     SubmitRequest: {

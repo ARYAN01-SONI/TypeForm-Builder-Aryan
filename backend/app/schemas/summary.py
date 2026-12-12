@@ -66,8 +66,19 @@ QuestionSummary = Annotated[QuestionSummaryItem, Field(discriminator="kind")]
 
 class FormSummary(Schema):
     total_responses: int
+    average_seconds: float | None = Field(
+        description="Average time from opening the form to submitting it."
+    )
     questions: list[QuestionSummary]
 
 
 def percent(count: int, total: int) -> float:
-    return round(count * 100 / total, 1) if total else 0.0
+    """One decimal, but never 0 for some answers or 100 for not all of them."""
+    if not total:
+        return 0.0
+    value = round(count * 100 / total, 1)
+    if count and value == 0:
+        return 0.1
+    if count < total and value == 100:
+        return 99.9
+    return value
