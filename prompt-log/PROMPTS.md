@@ -86,3 +86,18 @@ Every prompt given during this project is recorded here, in order: first the ori
 > Speed up delivery by running the remaining phases in parallel instead of one after another. While Phase 2 is in QA, start Phase 3 (respondent flow) and Phase 4 (results) at the same time. Give each phase its own developer sub-agent, its own git branch and worktree, and its own dev-server ports, so they don't conflict. Keep the QA gate for every phase, then rebase and merge each branch into `main` in order (2 → 3 → 4), followed by a final full-regression QA pass on `main`.
 
 ---
+
+## Prompt 5 — Update README and memory; clarify UI requirements
+
+**Original:**
+> I want you update the readme and memory till here.
+> and One question: Was it mentioned that we have to use these UI elemets only the once those are being used right now? and The UI must be Identical?
+
+**Refined:**
+> 1. Update the root README so it reflects the project's current state: all four phases merged, how it was built and QA'd, what is complete, known limitations, and the remaining steps before submission (deployment, making the repo public, the release tag).
+> 2. Update Claude's project memory with the same status.
+> 3. Answer from the assignment brief:
+>    - (a) Does the assignment require specific UI elements or component libraries, i.e. the ones currently used, or were those our own choices?
+>    - (b) Does it require the UI to be identical to Typeform's?
+
+---
