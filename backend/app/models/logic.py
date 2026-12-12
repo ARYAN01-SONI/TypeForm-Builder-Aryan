@@ -18,7 +18,9 @@ class LogicRule(UUIDPrimaryKey, Base):
     __table_args__ = (
         CheckConstraint(f"op IN ({sql_in(LogicOp)})", name="op"),
         CheckConstraint("position >= 0", name="position_non_negative"),
-        Index("ix_logic_rules_question_id_position", "question_id", "position"),
+        Index("ix_logic_rules_form_id_question_id_position", "form_id", "question_id", "position"),
+        # Deleting a target question looks up the rules that point at it.
+        Index("ix_logic_rules_target_question_id", "target_question_id"),
     )
 
     form_id: Mapped[str] = mapped_column(ForeignKey("forms.id", ondelete="CASCADE"), nullable=False)

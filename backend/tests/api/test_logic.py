@@ -83,6 +83,8 @@ def test_invalid_rules_are_422_with_a_field_per_rule(client: TestClient, form: F
         rule(q[1], "gt", None, "3"),  # a number as a string
         rule(q[2], "is", None, 1),  # not a boolean
         rule(q[1], "always", None, 3),  # `always` has no value
+        rule(q[1], "eq", None, 2.5),  # ratings are whole numbers
+        rule(q[1], "gt", None, 6),  # beyond the 5 steps
     )
     assert res.status_code == 422
     error = res.json()["error"]
@@ -99,6 +101,8 @@ def test_invalid_rules_are_422_with_a_field_per_rule(client: TestClient, form: F
         "rules.7.value",
         "rules.8.value",
         "rules.9.value",
+        "rules.10.value",
+        "rules.11.value",
     ]
     assert "later question" in error["details"][2]["message"]
     # Nothing was replaced.

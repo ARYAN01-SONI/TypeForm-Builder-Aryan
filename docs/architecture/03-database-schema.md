@@ -192,7 +192,7 @@ Logic jumps ([ADR-0009](adr/0009-forward-only-logic-jumps.md)): *IF the source q
 | `value` | JSON, nullable | An option ID (choice types), `true`/`false` (yes/no) or a number (number, rating); `null` for `always` |
 | `target_question_id` | FK → questions, `ON DELETE CASCADE`, nullable | A later question; `null` = End (the thank-you screen) |
 
-Index: `(question_id, position)`. Added by migration `0002`.
+Indexes: `(form_id, question_id, position)` and `(target_question_id)`. Added by migration `0002`.
 
 The whole rule set is replaced in one `PUT` (see [04](04-api-design.md)), so rules have no update path of their own.
 

@@ -38,8 +38,11 @@ def upgrade() -> None:
         sa.CheckConstraint("position >= 0", name="position_non_negative"),
     )
     op.create_index(
-        "ix_logic_rules_question_id_position", "logic_rules", ["question_id", "position"]
+        "ix_logic_rules_form_id_question_id_position",
+        "logic_rules",
+        ["form_id", "question_id", "position"],
     )
+    op.create_index("ix_logic_rules_target_question_id", "logic_rules", ["target_question_id"])
 
 
 def downgrade() -> None:

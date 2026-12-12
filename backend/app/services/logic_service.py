@@ -124,6 +124,10 @@ def _value_problem(q: Question, op: str, value: Any) -> str | None:
     if q.type == QuestionType.YES_NO:
         return None if isinstance(value, bool) else "Choose Yes or No."
     number = isinstance(value, int | float) and not isinstance(value, bool)
+    if q.type == QuestionType.RATING:
+        steps = q.properties.get("steps", 5)
+        ok = number and float(value).is_integer() and 1 <= value <= steps
+        return None if ok else f"Choose a rating from 1 to {steps}."
     return None if number and math.isfinite(value) else "Enter a number."
 
 

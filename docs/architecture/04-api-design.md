@@ -77,7 +77,7 @@ A rule: `{ "question_id", "op", "value", "target_question_id" }` (`null` target 
 | Source and target | Belong to the form and aren't deleted |
 | Forward only | The target comes after the source ([ADR-0009](adr/0009-forward-only-logic-jumps.md)) |
 | Op fits the type | Choice types and dropdown: `is`, `is_not` (`is` on multi-select = "includes"). Yes/no: `is`. Number, rating: `eq`, `neq`, `lt`, `lte`, `gt`, `gte`. Every type: `always`. Text types have no other conditions. |
-| Value fits the type | An option ID of that question, a boolean, or a number; nothing for `always` |
+| Value fits the type | An option ID of that question, a boolean, a number, or a whole number in 1..steps for ratings; nothing for `always` |
 
 **The path.** The questions a respondent sees: start at the first question; after each one its first matching rule decides (jump to the target, or End); with no match, go to the next question by position. Only `always` matches an unanswered question. Because targets are always later, the path always ends. The same pure function runs on the server (`compute_path`) and in the respondent flow (`computePath`), with the same test cases.
 
