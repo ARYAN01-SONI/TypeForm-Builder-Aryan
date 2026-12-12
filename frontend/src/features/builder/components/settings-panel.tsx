@@ -3,11 +3,11 @@
 import { GitBranch, Palette } from "lucide-react";
 import type { ReactNode } from "react";
 import { SoonBadge } from "@/components/common/soon-badge";
+import { TypeBadge } from "@/components/common/type-badge";
 import { getQuestionType } from "@/question-types/registry";
 import { SwitchSetting } from "@/question-types/shared/settings";
 import type { QuestionOut } from "@/types/api";
 import type { QuestionEdit } from "../questions";
-import { TypeBadge } from "./type-badge";
 
 export function SettingsPanel({
   question,

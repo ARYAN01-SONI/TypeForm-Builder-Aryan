@@ -20,6 +20,7 @@ import { Copy, Flag, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { SoonBadge } from "@/components/common/soon-badge";
+import { TypeBadge } from "@/components/common/type-badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -32,7 +33,6 @@ import { cn } from "@/lib/utils";
 import type { QuestionOut } from "@/types/api";
 import { copyOf, useAddQuestion, useDeleteQuestion, useReorderQuestions } from "../api";
 import { useBuilderStore } from "../store";
-import { TypeBadge } from "./type-badge";
 
 export function QuestionList({
   formId,
