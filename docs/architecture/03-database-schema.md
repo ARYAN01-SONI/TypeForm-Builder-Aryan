@@ -15,6 +15,9 @@ erDiagram
     users ||--o{ forms : owns
     forms ||--o{ questions : contains
     forms ||--o{ responses : receives
+    forms ||--o{ logic_rules : branches
+    questions ||--o{ logic_rules : "source of"
+    questions |o--o{ logic_rules : "target of (null = End)"
     questions ||--o{ question_options : "has (choice types)"
     responses ||--o{ answers : contains
     questions ||--o{ answers : "answered by"
@@ -78,6 +81,15 @@ erDiagram
     answer_choices {
         TEXT answer_id PK,FK
         TEXT option_id PK,FK
+    }
+    logic_rules {
+        TEXT id PK
+        TEXT form_id FK
+        TEXT question_id FK "source"
+        INTEGER position "order among the source's rules"
+        TEXT op "is | is_not | eq | neq | lt | lte | gt | gte | always"
+        JSON value "option ID, boolean or number; null for always"
+        TEXT target_question_id FK "null = End"
     }
 ```
 
@@ -168,13 +180,30 @@ Why typed columns instead of one JSON `value`: `AVG(value_number)` for ratings a
 ### `answer_choices`
 Join table answer ↔ option. Composite PK `(answer_id, option_id)`. Supports single- and multi-select with one model.
 
+### `logic_rules`
+Logic jumps ([ADR-0009](adr/0009-forward-only-logic-jumps.md)): *IF the source question's answer `op` `value` THEN jump to the target*. A question's rules are tried in `position` order and the first match wins; with no match the respondent goes to the next question.
+
+| Column | Constraint | Notes |
+|--------|-----------|-------|
+| `form_id` | FK → forms, `ON DELETE CASCADE` | |
+| `question_id` | FK → questions, `ON DELETE CASCADE` | The source question |
+| `position` | `NOT NULL`, `CHECK (position >= 0)` | Order among the source question's rules |
+| `op` | `CHECK (op IN ('is','is_not','eq','neq','lt','lte','gt','gte','always'))` | Which ops a type allows is checked by the service |
+| `value` | JSON, nullable | An option ID (choice types), `true`/`false` (yes/no) or a number (number, rating); `null` for `always` |
+| `target_question_id` | FK → questions, `ON DELETE CASCADE`, nullable | A later question; `null` = End (the thank-you screen) |
+
+Index: `(question_id, position)`. Added by migration `0002`.
+
+The whole rule set is replaced in one `PUT` (see [04](04-api-design.md)), so rules have no update path of their own.
+
 ## Behaviour rules (enforced in the service layer)
 
 | Operation | Rule |
 |-----------|------|
 | Delete question | Hard delete if it has no answers; otherwise set `deleted_at`. Soft-deleted questions are hidden from the builder and the public form, and shown as "(deleted question)" in results. |
 | Delete option | Same rule as questions. |
-| Duplicate form | Deep-copy questions and options with new IDs, a new slug, `status='draft'`, title "Copy of …". Responses are not copied. |
+| Logic clean-up | In the same transaction as the edit: deleting a question (hard or soft) deletes the rules from and to it; deleting an option deletes the rules that use it; a reorder deletes the rules whose target is no longer after their source. |
+| Duplicate form | Deep-copy questions, options and logic rules with new IDs, a new slug, `status='draft'`, title "Copy of …". Responses are not copied. |
 | Delete form | Hard delete; cascades to everything. The UI asks for confirmation first. |
 | Response count | `COUNT(*) WHERE status='completed'`, in one grouped query for the whole forms list (no N+1). |
 
@@ -190,6 +219,5 @@ PRAGMA busy_timeout = 5000; -- wait instead of failing on a brief lock
 
 ## Future-proofing (✱ = bonus items that need no breaking change)
 
-- **Logic jumps:** add a `logic_rules` table (`question_id`, `condition` JSON, `target_question_id`). Purely additive.
 - **File upload:** add the `file_upload` type to the CHECK constraint; `value_text` stores the stored file's URL.
 - **Real auth:** `users` and `owner_id` already exist.

@@ -11,7 +11,7 @@ The URLs follow Typeform's own structure, which makes the app feel familiar.
 | `/` | Redirect → `/workspace` | Server redirect |
 | `/workspace` | Forms list: create, rename, duplicate, delete, status, response count | Client (TanStack Query) |
 | `/forms/[formId]/create` | **Builder** | Client |
-| `/forms/[formId]/workflow` | Logic placeholder ("Coming soon") | Static |
+| `/forms/[formId]/workflow` | **Logic editor** (logic jumps) | Client |
 | `/forms/[formId]/connect` | Integrations placeholder | Static |
 | `/forms/[formId]/share` | Public link, copy button, publish state | Client |
 | `/forms/[formId]/results` | Summary tab + Responses tab | Client |
@@ -92,11 +92,16 @@ Three-column layout, like Typeform:
 - **Design panel:** the top bar's **Design** button swaps the right column for the theme panel (`design-panel.tsx`, loaded on demand). It shows 8 preset themes (`presets.ts`) as mini previews drawn with the same `--form-*` variables, then a native colour picker plus a hex field per colour, a font select and **Reset to default** (every key `null`). A warning lists text colours below WCAG AA (4.5:1) on their background (`contrast.ts`). Edits go through `useEditForm`: applied to the cached form at once, then one debounced `PATCH` of `theme`/`settings`, merged like the backend (`form-edit.ts`), with a rollback to the last saved copy on failure. The top bar's *Saving…/Saved* covers both question and form saves. The canvas wears `themeStyle(form.theme)`, so it looks exactly like the respondent page.
 - **Thank-you screen:** the **Endings** item selects it. The canvas renders the shared `EndingScreen` (`components/common/`, also used by the respondent flow) with the title, description and button text editable in place; the right panel holds the button link. Empty fields show the defaults as placeholders.
 - **Add question:** a modal type picker grouped like Typeform's (Text · Choice · Rating · Contact info), plus "Coming soon" tiles for payment and file upload.
+- **Logic in the builder:** the settings panel shows how many rules start at the selected question, with an *Edit logic* link to the Workflow tab; questions with rules get a branch icon in the list. A reorder, delete or option removal can delete rules on the server, so afterwards the builder reloads them (only when the form has any) and a toast says how many went.
 - **Publish:** a button in the top bar; on success, a toast and a share dialog with a copy-link button.
+
+## Workflow tab: the logic editor
+
+`features/builder/components/logic-editor.tsx`. One card per question; each rule is a readable sentence (*If **Q3 Rating** is less than or equal to **2** → jump to **Q9 …***) above three selects: the condition (only the ops the type allows, from `CONDITIONS` in `lib/logic.ts`), the value (the question's options, Yes/No, 1..steps, or a number field) and the target (later questions plus *End*). The card ends with *All other cases → go to* the next question. Edits update `form.logic` in the query cache at once and are saved whole with a debounced `PUT /forms/{id}/logic`, using the same save queue and *Saving…/Saved* status as question edits; a failed save restores the last saved rules and shows a toast.
 
 ## Respondent flow
 
-A small state machine: the pure reducer in `features/respondent/flow.ts`, driven by `use-form-flow.ts` (auto-advance timer, submit):
+A small state machine: the pure reducer in `features/respondent/flow.ts`, driven by `use-form-flow.ts` (auto-advance timer, submit). Logic jumps decide the next question with `nextIndex` from `lib/logic.ts`, the same evaluator as the server's ([ADR-0009](adr/0009-forward-only-logic-jumps.md)); it runs locally, with no request:
 
 ```
 welcome? → question[0] → … → question[n-1] → submitting → thank-you
@@ -107,7 +112,8 @@ welcome? → question[0] → … → question[n-1] → submitting → thank-you
 |---------|----------------|
 | Transitions | Framer Motion `AnimatePresence` with a direction-aware vertical slide + fade; ~400 ms ease-out, like Typeform |
 | Keyboard | Enter = OK/next; Shift+Enter = newline in long text; ↑/↓ = previous/next; A/B/C… pick choice options; Y/N for yes/no; 1–9/0 for rating |
-| Progress | Bar at the top plus "x of n" = answered / total |
+| Logic | **Next** goes to the first matching rule's target, or submits on End. **Back** pops a history of the questions visited, so it retraces a jump. Changing an earlier answer re-routes from there; answers left off the path stay in memory but aren't sent. The button reads *Submit* when the next step is End. |
+| Progress | Bar at the top plus "x of n": answered / (visited + the rest of the current path) |
 | Validation | Zod schema from the registry runs on "next". The inline error ("Please fill this in") shakes slightly and blocks advancing. |
 | Submit | On the final OK. A server `422` sends the user back to the first invalid question with the server's message. |
 | Mobile | Full-height layout using `dvh` units; tap targets ≥ 44 px |

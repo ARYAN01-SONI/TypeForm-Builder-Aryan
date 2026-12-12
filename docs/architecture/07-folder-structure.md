@@ -23,7 +23,7 @@ TypeForm-Builder-Aryan/
 │   │   │   │   └── forms/[formId]/
 │   │   │   │       ├── layout.tsx               # Create · Workflow · Connect · Share · Results tabs
 │   │   │   │       ├── create/page.tsx
-│   │   │   │       ├── workflow/page.tsx        # Coming soon
+│   │   │   │       ├── workflow/page.tsx        # logic editor
 │   │   │   │       ├── connect/page.tsx         # Coming soon
 │   │   │   │       ├── share/page.tsx
 │   │   │   │       └── results/page.tsx
