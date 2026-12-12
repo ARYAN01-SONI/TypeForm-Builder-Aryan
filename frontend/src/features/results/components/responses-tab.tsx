@@ -1,12 +1,20 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Download, Inbox } from "lucide-react";
-import { useState } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Download,
+  Inbox,
+} from "lucide-react";
+import { useRef, useState } from "react";
 import { EmptyState } from "@/components/common/empty-state";
 import { TypeBadge } from "@/components/common/type-badge";
 import { Button, buttonClass } from "@/components/ui/button";
 import { api } from "@/lib/api/client";
+import { cn } from "@/lib/utils";
 import { PAGE_SIZE, responsesQuery, useDeleteResponse } from "../api";
 import { formatAnswer, formatDate, questionNumbers } from "../format";
 import { ResponseDrawer } from "./response-drawer";
@@ -17,10 +25,13 @@ const cell = "border-b border-line px-4 py-3";
 export function ResponsesTab({ formId }: { formId: string }) {
   const [page, setPage] = useState(1);
   const [openId, setOpenId] = useState<string | null>(null);
-  const { data, error, refetch } = useQuery(responsesQuery(formId, page));
+  const { data, error, refetch, isPlaceholderData } = useQuery(responsesQuery(formId, page));
   const remove = useDeleteResponse(formId);
+  const tableRef = useRef<HTMLDivElement>(null);
+  // The row to focus when the drawer closes: the one it showed, or its neighbour after a delete.
+  const returnTo = useRef<string | null>(null);
 
-  if (error)
+  if (error && !data)
     return (
       <EmptyState
         icon={Inbox}
@@ -36,14 +47,31 @@ export function ResponsesTab({ formId }: { formId: string }) {
   if (!data) return <div className="h-96 animate-pulse rounded-xl bg-panel" aria-hidden />;
 
   const numbers = questionNumbers(data.questions);
-  const first = (page - 1) * PAGE_SIZE + 1;
-  const open = data.items.find((r) => r.id === openId);
+  // From the data, not `page`, so the range changes together with the rows.
+  const first = (data.page - 1) * PAGE_SIZE + 1;
+  const lastPage = Math.max(1, Math.ceil(data.total / PAGE_SIZE));
+  const index = data.items.findIndex((r) => r.id === openId);
+  const prev = index > 0 ? data.items[index - 1] : undefined;
+  const next = index >= 0 ? data.items[index + 1] : undefined;
 
+  const goTo = (target: number) => {
+    setPage(target);
+    tableRef.current?.scrollTo({ top: 0 });
+  };
+  const show = (id: string) => {
+    returnTo.current = id;
+    setOpenId(id);
+  };
   const onDelete = (responseId: string) => {
+    returnTo.current = (next ?? prev)?.id ?? null;
     setOpenId(null);
-    if (data.items.length === 1 && page > 1) setPage(page - 1);
+    if (data.items.length === 1 && page > 1) goTo(page - 1);
     remove.mutate(responseId);
   };
+  const focusRow = () =>
+    tableRef.current
+      ?.querySelector<HTMLElement>(`[data-response-id="${returnTo.current}"]`)
+      ?.focus();
 
   return (
     <>
@@ -57,7 +85,14 @@ export function ResponsesTab({ formId }: { formId: string }) {
         </a>
       </div>
 
-      <div className="max-h-[calc(100dvh-15rem)] overflow-auto rounded-xl border border-line bg-panel">
+      <div
+        ref={tableRef}
+        aria-busy={isPlaceholderData}
+        className={cn(
+          "max-h-[calc(100dvh-15rem)] overflow-auto rounded-xl border border-line bg-panel transition-opacity",
+          isPlaceholderData && "opacity-60",
+        )}
+      >
         <table className="w-full border-separate border-spacing-0 text-left text-sm">
           <thead className="sticky top-0 z-20 bg-panel">
             <tr>
@@ -80,31 +115,32 @@ export function ResponsesTab({ formId }: { formId: string }) {
           <tbody>
             {data.items.map((response) => {
               const answers = new Map(response.answers.map((a) => [a.question_id, a]));
+              const cells = data.questions.map((q) => formatAnswer(q, answers.get(q.question_id)));
+              const date = formatDate(response.submitted_at);
               return (
                 <tr
                   key={response.id}
-                  onClick={() => setOpenId(response.id)}
+                  onClick={() => show(response.id)}
                   className="group cursor-pointer [&>td]:group-hover:bg-canvas"
                 >
                   <td className={`${cell} sticky left-0 z-10 border-r bg-panel whitespace-nowrap`}>
                     {/* The row is clickable; this button makes it reachable by keyboard too. */}
                     <button
                       type="button"
+                      data-response-id={response.id}
+                      aria-label={`Response from ${date}: ${cells.find(Boolean) ?? "no answers"}`}
                       className="rounded outline-none focus-visible:ring-2 focus-visible:ring-answer/40"
                     >
-                      {formatDate(response.submitted_at)}
+                      {date}
                     </button>
                   </td>
-                  {data.questions.map((q) => {
-                    const text = formatAnswer(q, answers.get(q.question_id));
-                    return (
-                      <td key={q.question_id} className={cell}>
-                        <div className="max-w-64 truncate" title={text}>
-                          {text}
-                        </div>
-                      </td>
-                    );
-                  })}
+                  {data.questions.map((q, i) => (
+                    <td key={q.question_id} className={cell}>
+                      <div className="max-w-64 truncate" title={cells[i]}>
+                        {cells[i]}
+                      </div>
+                    </td>
+                  ))}
                 </tr>
               );
             })}
@@ -112,35 +148,42 @@ export function ResponsesTab({ formId }: { formId: string }) {
         </table>
       </div>
 
-      <div className="mt-4 flex items-center justify-end gap-2 text-sm text-ink-muted">
-        <span className="mr-2 tabular-nums">
+      <nav
+        aria-label="Pages"
+        className="mt-4 flex items-center justify-end gap-2 text-sm text-ink-muted"
+      >
+        <span className="mr-2 tabular-nums" aria-live="polite">
           {first}–{first + data.items.length - 1} of {data.total}
         </span>
-        <Button
-          variant="secondary"
-          size="icon"
-          aria-label="Previous page"
-          disabled={page === 1}
-          onClick={() => setPage(page - 1)}
-        >
-          <ChevronLeft />
-        </Button>
-        <Button
-          variant="secondary"
-          size="icon"
-          aria-label="Next page"
-          disabled={page * PAGE_SIZE >= data.total}
-          onClick={() => setPage(page + 1)}
-        >
-          <ChevronRight />
-        </Button>
-      </div>
+        {(
+          [
+            ["First page", ChevronsLeft, 1, page === 1],
+            ["Previous page", ChevronLeft, page - 1, page === 1],
+            ["Next page", ChevronRight, page + 1, page >= lastPage],
+            ["Last page", ChevronsRight, lastPage, page >= lastPage],
+          ] as const
+        ).map(([label, Icon, target, disabled]) => (
+          <Button
+            key={label}
+            variant="secondary"
+            size="icon"
+            aria-label={label}
+            disabled={disabled}
+            onClick={() => goTo(target)}
+          >
+            <Icon />
+          </Button>
+        ))}
+      </nav>
 
       <ResponseDrawer
-        response={open}
+        response={data.items[index]}
         questions={data.questions}
         onClose={() => setOpenId(null)}
+        onPrev={prev && (() => show(prev.id))}
+        onNext={next && (() => show(next.id))}
         onDelete={onDelete}
+        returnFocus={focusRow}
       />
     </>
   );

@@ -1,7 +1,8 @@
+import { Button } from "@/components/ui/button";
 import type { TextSummary } from "@/types/api";
 import type { SummaryProps } from "../types";
 
-export function TextSummaryView({ summary }: SummaryProps<TextSummary>) {
+export function TextSummaryView({ summary, onShowResponses }: SummaryProps<TextSummary>) {
   return (
     <>
       <h4 className="text-xs font-medium tracking-wide text-ink-subtle uppercase">
@@ -14,6 +15,9 @@ export function TextSummaryView({ summary }: SummaryProps<TextSummary>) {
           </li>
         ))}
       </ul>
+      <Button variant="secondary" size="sm" className="mt-4" onClick={onShowResponses}>
+        See all {summary.answered} responses
+      </Button>
     </>
   );
 }

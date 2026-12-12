@@ -43,6 +43,8 @@ export interface AnswerContext<TProps> {
 
 export interface SummaryProps<TSummary extends QuestionSummary> {
   summary: TSummary;
+  /** Switches the results page to the Responses tab. */
+  onShowResponses: () => void;
 }
 
 /** Everything the app knows about one question type (ADR-0005). */
