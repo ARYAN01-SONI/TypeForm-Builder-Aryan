@@ -173,6 +173,9 @@ Exact installed versions, from `uv.lock` / `uv pip list` and `package-lock.json`
 
 ## Documentation
 
+- **Backend guide:** [`backend/README.md`](backend/README.md): layers, data model, API, key concepts and an interview cheat-sheet.
+- **Frontend guide:** [`frontend/README.md`](frontend/README.md): routes, data flow, builder, respondent flow and an interview cheat-sheet.
+
 All design decisions are in [`docs/architecture/`](docs/architecture/README.md):
 [requirements & assumptions](docs/architecture/01-requirements.md) ·
 [system architecture](docs/architecture/02-system-architecture.md) ·
