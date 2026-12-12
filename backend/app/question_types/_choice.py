@@ -34,8 +34,7 @@ class ChoiceHandlerBase[P: TypeProperties](QuestionTypeHandler[P]):
 
     def format_answer(self, q: Question, value: AnswerValue) -> str:
         assert isinstance(value, list)
-        labels = {o.id: o.label for o in q.options}
-        return ", ".join(labels[option_id] for option_id in value)
+        return ", ".join(o.label for o in q.options if o.id in value)
 
     def to_columns(self, value: AnswerValue) -> AnswerColumns:
         assert isinstance(value, list)
