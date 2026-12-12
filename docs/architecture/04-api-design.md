@@ -56,6 +56,8 @@ The current user is always the seeded creator (no auth header). Every lookup is 
 
 **Properties** in a question `PATCH` are merged into the current ones, so autosave can send only the keys that changed (e.g. `{"properties": {"steps": 7}}` keeps `shape`). The merged result is validated against the type's properties model.
 
+**Theme and settings** in a form `PATCH` merge the same way: keys that are sent replace the stored ones, keys that are left out stay, and `null` clears a key. In `settings` each screen merges key by key too, so `{"settings": {"thank_you_screen": {"title": "Thanks!"}}}` keeps the description; `{"settings": {"welcome_screen": null}}` removes the welcome screen, and `"theme": null` or `"settings": null` clears the whole object. Screen texts are trimmed. Stored JSON that no longer fits the models is read leniently (unknown keys and invalid values are dropped) and cleaned on the next `PATCH`, whose merged result is validated before it commits. Both are validated against typed models ([03](03-database-schema.md)): a colour that isn't `#rrggbb`, an unknown font or an unknown key is a `422`. `GET /forms/{id}` and `GET /public/forms/{slug}` return both, with every key present (`null` when unset); the workspace list returns the theme's `button_color` as `accent_color`.
+
 **Options** are sent inside the question `PATCH` as an ordered array. Items with an `id` are updated; items without one are created; existing options that are missing from the array are deleted (soft-deleted if they have answers).
 
 ### Results

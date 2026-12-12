@@ -89,6 +89,8 @@ Three-column layout, like Typeform:
 - **Live preview = the real component.** The canvas renders the selected question in the respondent's `QuestionScreen` layout with the registry's `Input` in `preview` mode, the same components the respondent flow uses, on the respondent theme. So the preview can't drift from the real thing. Titles and descriptions are edited inline on the canvas (`contentEditable` text). Choice types render the registry's `Editor` instead, which looks like the answer list but edits the options in place. A desktop/mobile toggle switches the frame to a phone's width (375 px).
 - **State:** the form lives in the TanStack Query cache; a small Zustand store holds UI state (selected question, saving status). Edits update the cache instantly. A save queue then sends one debounced (≈600 ms) PATCH per question with only the changed fields, in order per question. On error it restores that question from the server copy it kept before the first unsaved edit (no request needed), shows a toast, and the top bar says *Not saved*. Pending saves are flushed before leaving the builder or publishing.
 - **Reorder:** dnd-kit `SortableContext` on the sidebar. On drop, the store reorders optimistically and sends one `PUT .../questions/order`.
+- **Design panel:** the top bar's **Design** button swaps the right column for the theme panel (`design-panel.tsx`, loaded on demand). It shows 8 preset themes (`presets.ts`) as mini previews drawn with the same `--form-*` variables, then a native colour picker plus a hex field per colour, a font select and **Reset to default** (every key `null`). A warning lists text colours below WCAG AA (4.5:1) on their background (`contrast.ts`). Edits go through `useEditForm`: applied to the cached form at once, then one debounced `PATCH` of `theme`/`settings`, merged like the backend (`form-edit.ts`), with a rollback to the last saved copy on failure. The top bar's *Saving…/Saved* covers both question and form saves. The canvas wears `themeStyle(form.theme)`, so it looks exactly like the respondent page.
+- **Thank-you screen:** the **Endings** item selects it. The canvas renders the shared `EndingScreen` (`components/common/`, also used by the respondent flow) with the title, description and button text editable in place; the right panel holds the button link. Empty fields show the defaults as placeholders.
 - **Add question:** a modal type picker grouped like Typeform's (Text · Choice · Rating · Contact info), plus "Coming soon" tiles for payment and file upload.
 - **Publish:** a button in the top bar; on success, a toast and a share dialog with a copy-link button.
 
@@ -110,7 +112,7 @@ welcome? → question[0] → … → question[n-1] → submitting → thank-you
 | Submit | On the final OK. A server `422` sends the user back to the first invalid question with the server's message. |
 | Mobile | Full-height layout using `dvh` units; tap targets ≥ 44 px |
 | Accessibility | Focus moves to each new question's input; `aria-live` announces errors; respects `prefers-reduced-motion` |
-| Theme | Optional `form.theme` keys `background_color`, `question_color`, `answer_color`, `button_color`, `button_text_color` set the `--form-*` CSS variables on the flow's root |
+| Theme | `themeStyle(form.theme)` (`lib/theme.ts`) turns the colours into the `--form-*` CSS variables and the font into `font-family` on the flow's root, in the server-rendered HTML (only the streaming `Suspense` fallback briefly shows the default background). The four theme fonts are `next/font` instances with `preload: false`, so a page downloads just the font its form uses (Inter is the app font). The welcome, question and thank-you screens all inherit them; the not-found page has no form and keeps the defaults. |
 
 ## Results
 - **Summary tab:** one card per question, each rendered by the type's `SummaryView` (from `creator-registry.ts`): bar list for choices, average plus distribution for rating, yes/no split, latest answers for text.
@@ -119,7 +121,7 @@ welcome? → question[0] → … → question[n-1] → submitting → thank-you
 
 ## Design system
 - Tailwind theme tokens copy Typeform's visual language: generous whitespace, large type, rounded inputs, the pill-shaped "OK ✓" button, and colour-coded question-type icons.
-- Per-form theme values (colours, font) are applied as CSS variables on the respondent root, so a theme change is a runtime swap ✱.
+- Per-form theme values (colours, font) are applied as CSS variables on the respondent root (and the builder canvas), so a theme change is a runtime swap.
 - Toasts: Sonner, bottom-centre. Modals: Radix Dialog.
 
 ## Data fetching

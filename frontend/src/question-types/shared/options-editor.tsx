@@ -45,7 +45,7 @@ export function OptionsEditor({ question, onOptionsChange }: EditorProps<unknown
           key={option.id}
           className="group flex items-center gap-3 rounded-md border border-answer/50 bg-answer/10 px-2 py-1.5 text-answer focus-within:border-answer focus-within:ring-1 focus-within:ring-answer"
         >
-          <kbd className="grid h-6 min-w-6 shrink-0 place-items-center rounded-[3px] border border-answer/50 bg-form-bg px-1 font-sans text-xs font-semibold">
+          <kbd className="grid h-6 min-w-6 shrink-0 place-items-center rounded-[3px] border border-answer/50 bg-form-bg px-1 [font-family:inherit] text-xs font-semibold">
             {letter(index)}
           </kbd>
           <LabelInput

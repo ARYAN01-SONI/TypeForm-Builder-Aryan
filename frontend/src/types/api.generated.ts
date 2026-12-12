@@ -379,14 +379,8 @@ export interface components {
       public_url: string;
       /** Published At */
       published_at: string | null;
-      /** Theme */
-      theme: {
-        [key: string]: unknown;
-      };
-      /** Settings */
-      settings: {
-        [key: string]: unknown;
-      };
+      theme: components["schemas"]["Theme"];
+      settings: components["schemas"]["FormSettings"];
       /**
        * Created At
        * Format: date-time
@@ -419,6 +413,19 @@ export interface components {
       updated_at: string;
       /** Public Url */
       public_url: string;
+      /**
+       * Accent Color
+       * @description The theme's button colour, if set.
+       */
+      accent_color: string | null;
+    };
+    /**
+     * FormSettings
+     * @description `forms.settings`: the welcome screen (shown when it has a title) and the thank-you screen.
+     */
+    FormSettings: {
+      welcome_screen?: components["schemas"]["WelcomeScreen"] | null;
+      thank_you_screen?: components["schemas"]["ThankYouScreen"] | null;
     };
     /**
      * FormStatus
@@ -445,19 +452,14 @@ export interface components {
     };
     /**
      * FormUpdate
-     * @description Partial update. `theme` and `settings` replace the stored JSON objects.
+     * @description Partial update. `theme` and `settings` merge into the stored JSON; `null` clears a key,
+     *     and `"theme": null` / `"settings": null` clears all of it.
      */
     FormUpdate: {
       /** Title */
       title?: string | null;
-      /** Theme */
-      theme?: {
-        [key: string]: unknown;
-      } | null;
-      /** Settings */
-      settings?: {
-        [key: string]: unknown;
-      } | null;
+      theme?: components["schemas"]["Theme"] | null;
+      settings?: components["schemas"]["FormSettings"] | null;
     };
     /** NumberSummary */
     NumberSummary: {
@@ -543,14 +545,8 @@ export interface components {
       slug: string;
       /** Title */
       title: string;
-      /** Theme */
-      theme: {
-        [key: string]: unknown;
-      };
-      /** Settings */
-      settings: {
-        [key: string]: unknown;
-      };
+      theme: components["schemas"]["Theme"];
+      settings: components["schemas"]["FormSettings"];
       /** Questions */
       questions: components["schemas"]["QuestionOut"][];
     };
@@ -808,6 +804,35 @@ export interface components {
        */
       latest: string[];
     };
+    /** ThankYouScreen */
+    ThankYouScreen: {
+      /** Title */
+      title?: string | null;
+      /** Description */
+      description?: string | null;
+      /** Button Text */
+      button_text?: string | null;
+      /** Button Url */
+      button_url?: string | null;
+    };
+    /**
+     * Theme
+     * @description `forms.theme`. Every key is optional; a missing key means the default look.
+     */
+    Theme: {
+      /** Background Color */
+      background_color?: string | null;
+      /** Question Color */
+      question_color?: string | null;
+      /** Answer Color */
+      answer_color?: string | null;
+      /** Button Color */
+      button_color?: string | null;
+      /** Button Text Color */
+      button_text_color?: string | null;
+      /** Font */
+      font?: ("inter" | "montserrat" | "lora" | "nunito" | "jetbrains_mono") | null;
+    };
     /** UserOut */
     UserOut: {
       /** Id */
@@ -821,6 +846,15 @@ export interface components {
        * Format: date-time
        */
       created_at: string;
+    };
+    /** WelcomeScreen */
+    WelcomeScreen: {
+      /** Title */
+      title?: string | null;
+      /** Description */
+      description?: string | null;
+      /** Button Label */
+      button_label?: string | null;
     };
     /** YesNoSummary */
     YesNoSummary: {

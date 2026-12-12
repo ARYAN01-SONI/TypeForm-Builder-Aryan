@@ -12,9 +12,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const form = await getPublicForm(slug);
   if (!form) notFound();
-  const welcome = form.settings.welcome_screen as { description?: string } | undefined;
   const description =
-    welcome?.description ?? `Fill in “${form.title}”. It only takes a few minutes.`;
+    form.settings.welcome_screen?.description ??
+    `Fill in “${form.title}”. It only takes a few minutes.`;
   return {
     title: form.title,
     description,

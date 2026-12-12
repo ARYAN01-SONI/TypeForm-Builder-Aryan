@@ -19,7 +19,6 @@ import { CSS } from "@dnd-kit/utilities";
 import { Copy, Flag, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
-import { SoonBadge } from "@/components/common/soon-badge";
 import { TypeBadge } from "@/components/common/type-badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,7 +31,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { QuestionOut } from "@/types/api";
 import { copyOf, useAddQuestion, useDeleteQuestion, useReorderQuestions } from "../api";
-import { useBuilderStore } from "../store";
+import { THANK_YOU, useBuilderStore } from "../store";
 
 export function QuestionList({
   formId,
@@ -109,13 +108,20 @@ export function QuestionList({
 
       <div className="shrink-0 border-t border-line p-2">
         <h3 className="px-2 pt-1 pb-1.5 text-xs font-semibold text-ink-subtle">Endings</h3>
-        <div className="flex items-center gap-2.5 rounded-md px-2 py-2 text-sm text-ink-muted">
-          <span className="grid size-6 place-items-center rounded bg-canvas">
+        <button
+          type="button"
+          onClick={() => select(THANK_YOU)}
+          aria-current={selectedId === THANK_YOU || undefined}
+          className={cn(
+            "flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-answer/40",
+            selectedId === THANK_YOU ? "bg-canvas font-medium" : "hover:bg-canvas/70",
+          )}
+        >
+          <span className="grid size-6 place-items-center rounded bg-line/60">
             <Flag className="size-3.5" aria-hidden />
           </span>
           <span className="flex-1 truncate">Thank you screen</span>
-          <SoonBadge />
-        </div>
+        </button>
       </div>
 
       <ConfirmDialog

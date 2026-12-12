@@ -1,15 +1,12 @@
-import { m } from "framer-motion";
-import { Check, Clock } from "lucide-react";
+import { Clock } from "lucide-react";
 import Link from "next/link";
-import { APP_NAME } from "@/lib/constants";
+import {
+  ENDING_DEFAULTS,
+  EndingScreen,
+  endingButtonClass,
+} from "@/components/common/ending-screen";
 import { SubmitContext, SubmitRow } from "@/question-types/shared/submit-row";
-
-/** `settings.welcome_screen` / `settings.thank_you_screen`, as the creator wrote them. */
-export interface ScreenText {
-  title?: string;
-  description?: string;
-  button_label?: string;
-}
+import type { ThankYouScreenText, WelcomeScreenText } from "@/types/api";
 
 /** Typeform's estimate: about 10 seconds per question, at least a minute. */
 const minutes = (questions: number) => Math.max(1, Math.ceil(questions / 6));
@@ -20,7 +17,7 @@ export function WelcomeScreen({
   titleId,
   onStart,
 }: {
-  screen: ScreenText;
+  screen: WelcomeScreenText;
   questionCount: number;
   titleId: string;
   onStart: () => void;
@@ -29,12 +26,12 @@ export function WelcomeScreen({
   return (
     <div className="mx-auto max-w-2xl text-center">
       <h1 id={titleId} className="text-3xl leading-tight font-medium sm:text-4xl">
-        {screen.title}
+        {screen.title?.trim()}
       </h1>
-      {screen.description && (
+      {screen.description?.trim() && (
         <p className="mt-3 text-lg text-question/70 sm:text-xl">{screen.description}</p>
       )}
-      <SubmitContext value={{ label: screen.button_label || "Start", pending: false }}>
+      <SubmitContext value={{ label: screen.button_label?.trim() || "Start", pending: false }}>
         <SubmitRow interactive onSubmit={onStart} className="mt-8 justify-center" />
       </SubmitContext>
       <p className="mt-4 inline-flex items-center gap-1.5 text-sm text-question/70">
@@ -45,30 +42,27 @@ export function WelcomeScreen({
   );
 }
 
-export function ThankYouScreen({ screen, titleId }: { screen?: ScreenText; titleId: string }) {
+export function ThankYouScreen({
+  screen,
+  titleId,
+}: {
+  screen?: ThankYouScreenText | null;
+  titleId: string;
+}) {
   return (
-    <div className="mx-auto max-w-2xl text-center">
-      <m.div
-        initial={{ scale: 0.4, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ type: "spring", stiffness: 260, damping: 16, delay: 0.25 }}
-        className="mx-auto mb-8 grid size-20 place-items-center rounded-full bg-answer text-button-text"
-      >
-        <Check className="size-10" strokeWidth={3} aria-hidden />
-      </m.div>
-      <h1 id={titleId} className="text-3xl leading-tight font-medium sm:text-5xl">
-        {screen?.title || "Thanks for completing this form"}
-      </h1>
-      {screen?.description && (
-        <p className="mt-4 text-lg text-question/70 sm:text-xl">{screen.description}</p>
-      )}
-      <Link
-        href="/workspace"
-        prefetch={false}
-        className="mt-12 inline-flex h-11 items-center rounded-full bg-button px-6 font-semibold text-button-text shadow-sm transition hover:brightness-110"
-      >
-        Make your own form with {APP_NAME}
-      </Link>
-    </div>
+    <EndingScreen
+      titleId={titleId}
+      title={screen?.title?.trim() || ENDING_DEFAULTS.title}
+      description={screen?.description?.trim()}
+      button={
+        <Link
+          href={screen?.button_url?.trim() || ENDING_DEFAULTS.buttonUrl}
+          prefetch={false}
+          className={endingButtonClass}
+        >
+          {screen?.button_text?.trim() || ENDING_DEFAULTS.buttonText}
+        </Link>
+      }
+    />
   );
 }

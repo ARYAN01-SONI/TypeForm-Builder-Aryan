@@ -66,7 +66,7 @@ Scope key: **MUST** = core feature · **PH** = placeholder ("Coming soon") is en
 
 ### Bonus — BONUS (only after all MUST items are done)
 - [ ] Logic jumps / conditional branching
-- [ ] Custom themes (colors, fonts, background)
+- [x] Custom themes (colors, fonts, background color; background images not built)
 - [ ] Export responses as CSV
 - [ ] Partial-response tracking / completion rate
 - [ ] File-upload question type

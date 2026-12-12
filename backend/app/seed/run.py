@@ -44,6 +44,7 @@ def _seed_form(session: Session, forms: FormService, spec: SeedForm, rng: Random
     form = forms.create(FormCreate(title=spec.title))
     form.slug = spec.slug
     form.settings = spec.settings
+    form.theme = spec.theme
     questions = QuestionService(session)
     created = [
         questions.create(

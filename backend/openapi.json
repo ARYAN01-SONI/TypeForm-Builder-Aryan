@@ -1613,14 +1613,10 @@
             "title": "Published At"
           },
           "theme": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Theme"
+            "$ref": "#/components/schemas/Theme"
           },
           "settings": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Settings"
+            "$ref": "#/components/schemas/FormSettings"
           },
           "created_at": {
             "type": "string",
@@ -1682,6 +1678,18 @@
           "public_url": {
             "type": "string",
             "title": "Public Url"
+          },
+          "accent_color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accent Color",
+            "description": "The theme's button colour, if set."
           }
         },
         "type": "object",
@@ -1691,9 +1699,38 @@
           "status",
           "response_count",
           "updated_at",
-          "public_url"
+          "public_url",
+          "accent_color"
         ],
         "title": "FormListItem"
+      },
+      "FormSettings": {
+        "properties": {
+          "welcome_screen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WelcomeScreen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "thank_you_screen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThankYouScreen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "FormSettings",
+        "description": "`forms.settings`: the welcome screen (shown when it has a title) and the thank-you screen."
       },
       "FormStatus": {
         "type": "string",
@@ -1781,32 +1818,28 @@
           "theme": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/Theme"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Theme"
+            ]
           },
           "settings": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/FormSettings"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Settings"
+            ]
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "FormUpdate",
-        "description": "Partial update. `theme` and `settings` replace the stored JSON objects."
+        "description": "Partial update. `theme` and `settings` merge into the stored JSON; `null` clears a key,\nand `\"theme\": null` / `\"settings\": null` clears all of it."
       },
       "NumberSummary": {
         "properties": {
@@ -1991,14 +2024,10 @@
             "title": "Title"
           },
           "theme": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Theme"
+            "$ref": "#/components/schemas/Theme"
           },
           "settings": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Settings"
+            "$ref": "#/components/schemas/FormSettings"
           },
           "questions": {
             "items": {
@@ -2598,6 +2627,148 @@
         ],
         "title": "TextSummary"
       },
+      "ThankYouScreen": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "button_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Button Text"
+          },
+          "button_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "pattern": "^(?i:https?)://\\S+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Button Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ThankYouScreen"
+      },
+      "Theme": {
+        "properties": {
+          "background_color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background Color"
+          },
+          "question_color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Color"
+          },
+          "answer_color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer Color"
+          },
+          "button_color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Button Color"
+          },
+          "button_text_color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Button Text Color"
+          },
+          "font": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "inter",
+                  "montserrat",
+                  "lora",
+                  "nunito",
+                  "jetbrains_mono"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Font"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Theme",
+        "description": "`forms.theme`. Every key is optional; a missing key means the default look."
+      },
       "UserOut": {
         "properties": {
           "id": {
@@ -2626,6 +2797,49 @@
           "created_at"
         ],
         "title": "UserOut"
+      },
+      "WelcomeScreen": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "button_label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Button Label"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "WelcomeScreen"
       },
       "YesNoSummary": {
         "properties": {

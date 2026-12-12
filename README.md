@@ -45,7 +45,7 @@ A full-stack clone of Typeform's core experience. Creators build forms with a dr
 │       ├── question-types/   registry: one folder per type (Input, SettingsPanel, SummaryView, Zod schema, formatting);
 │       │                     registry.ts for every screen, creator-registry.ts for builder/results-only parts
 │       ├── components/ui/    design-system primitives on Radix (button, dialog, select…)
-│       ├── components/common/ app pieces: Logo, EmptyState, ComingSoon, ConfirmDialog, TypeBadge, QuestionScreen
+│       ├── components/common/ app pieces: Logo, EmptyState, ComingSoon, ConfirmDialog, TypeBadge, QuestionScreen, EndingScreen
 │       ├── lib/api/          typed fetch client, ApiError, query keys, shared form queries
 │       ├── styles/           Tailwind entry + design tokens (CSS variables)
 │       └── types/            api.generated.ts (generated, never edited) + friendly aliases
@@ -76,7 +76,7 @@ Other ports: `make dev API_PORT=8010 WEB_PORT=3010`, with `CORS_ORIGINS` / `PUBL
 | http://localhost:8000/docs | Swagger UI: you can run the whole flow from here |
 | http://localhost:8000/health | Liveness check |
 
-On the first start of an empty database (no users yet) the backend seeds demo data, because `SEED_ON_STARTUP=true` in `backend/.env`. Seeded slugs: `feedback` (Customer Feedback Survey, 25 responses), `devsummt` (Event Registration, 15 responses) and `ideasbox` ("Product Ideas", a draft). The API serves published forms at `/api/v1/public/forms/{slug}` and returns 404 for the draft. Open http://localhost:3000/to/feedback to fill one in.
+On the first start of an empty database (no users yet) the backend seeds demo data, because `SEED_ON_STARTUP=true` in `backend/.env`. Seeded slugs: `feedback` (Customer Feedback Survey, 25 responses), `devsummt` (Event Registration, 15 responses, with the "Lavender" theme and a custom thank-you screen) and `ideasbox` ("Product Ideas", a draft). The API serves published forms at `/api/v1/public/forms/{slug}` and returns 404 for the draft. Open http://localhost:3000/to/feedback to fill one in.
 
 ### Everyday commands
 
@@ -96,7 +96,9 @@ Per app: in `backend/`, `uv run pytest`, `uv run python -m app.seed.run [--reset
 2. **Build the form** on the Create tab, laid out like Typeform's builder:
    - **Left:** the questions, numbered and colour-coded by type. Click to select, drag to reorder (or focus an item, press Space and use the arrow keys). **+ Add** opens the question types, grouped as in Typeform; the new question goes after the selected one. Each item's **⋯** menu duplicates or deletes it.
    - **Centre:** a live preview on the respondent theme. Click the title or description to edit it in place. For multiple choice and dropdown, edit the choices in place: Enter adds the next choice, Backspace in an empty choice removes it.
-   - **Right:** the Required switch and the type's own settings (max characters, min/max number, rating steps and shape, multiple selection, alphabetical order). Logic, design and the thank-you screen are "Coming soon".
+   - **Right:** the Required switch and the type's own settings (max characters, min/max number, rating steps and shape, multiple selection, alphabetical order). Logic is "Coming soon".
+   - **Design** (top bar) opens the theme panel in place of the settings: pick one of 8 preset themes (including a dark one), or set each colour (background, questions, answers, buttons, button text) with a picker or a hex code and choose a font (Inter, Montserrat, Lora, Nunito, JetBrains Mono). The canvas updates as you go, a warning appears when text falls below WCAG AA contrast, and **Reset to default** clears the theme.
+   - **Endings › Thank you screen** shows the thank-you screen on the canvas: edit its title, description and button text in place, and set the button's link on the right. Empty fields fall back to the defaults.
    - Edits show at once and save automatically about 0.6 s after you stop typing (the top bar says *Saving…* / *Saved*). If a save fails, that question goes back to its saved state and a toast explains why. The form title in the top bar is editable too.
 3. **Publish** from the top bar (or the Share tab) to get the public link `{PUBLIC_BASE_URL}/to/{slug}`, shown in a dialog with Copy and Open. Unsaved edits are saved first. Publishing needs at least one question. Unpublishing makes the link show "This form is not available"; republishing restores the same link.
 4. **Open the link and fill it in** (`/to/{slug}`, no login), one animated question at a time, after the welcome screen if the form has one:
@@ -129,10 +131,10 @@ Phases 3 and 4 were built in parallel. Phase 4 was ready first, so it merged fir
 
 ### Where things stand
 
-- **Requirements:** all must-have items in [01-requirements](docs/architecture/01-requirements.md) are met. The placeholders the assignment allows show "Coming soon": logic jumps, integrations, team sharing, payment and file upload, theme and thank-you settings.
-- **Bonus:** CSV export.
-- **Tests:** 105 backend (pytest) and 48 frontend (Vitest). Ruff, mypy (strict), ESLint and `tsc` all pass, and CI runs on every pull request.
-- **Performance:** query counts per request stay the same from 25 to 525 responses (no N+1 queries). The respondent page is about 312 KB of gzipped JS, with builder and results code kept out of it.
+- **Requirements:** all must-have items in [01-requirements](docs/architecture/01-requirements.md) are met. The placeholders the assignment allows show "Coming soon": logic jumps, integrations, team sharing, payment and file upload.
+- **Bonus:** CSV export; custom themes (colours and font, with an editable thank-you screen).
+- **Tests:** 119 backend (pytest) and 68 frontend (Vitest). Ruff, mypy (strict), ESLint and `tsc` all pass, and CI runs on every pull request.
+- **Performance:** query counts per request stay the same from 25 to 525 responses (no N+1 queries). The respondent page is about 313 KB of gzipped JS, with builder and results code kept out of it; a themed form downloads only its own font.
 
 ### Remaining before submission
 

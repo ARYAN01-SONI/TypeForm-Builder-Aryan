@@ -88,10 +88,12 @@ src/
 ├── features/                   one folder per screen; a feature never imports another feature
 │   ├── workspace/              api.ts (create / duplicate / delete form), components/workspace-view.tsx,
 │   │                           form-item.tsx (list row + grid card + ⋯ menu), rename-dialog.tsx
-│   ├── builder/                api.ts (question mutations, autosave wiring, publish), store.ts (Zustand),
+│   ├── builder/                api.ts (question and form mutations, autosave wiring, publish), store.ts (Zustand),
 │   │                           save-queue.ts, autosave.ts, questions.ts (pure edit/reorder helpers),
+│   │                           form-edit.ts (theme/settings merge), presets.ts (theme gallery), contrast.ts (WCAG)
 │   │   └── components/         builder.tsx (3 panes), question-list.tsx (dnd), canvas.tsx, settings-panel.tsx,
-│   │                           inline-text.tsx, add-question-dialog.tsx, form-top-bar.tsx, form-tabs.tsx,
+│   │                           design-panel.tsx, thank-you.tsx (canvas + settings), inline-text.tsx,
+│   │                           add-question-dialog.tsx, form-top-bar.tsx, form-tabs.tsx,
 │   │                           publish-controls.tsx, share-dialog.tsx, share-panel.tsx, share-link.tsx
 │   ├── respondent/             api.ts (getPublicForm, submitResponse), flow.ts (reducer), use-form-flow.ts,
 │   │   └── components/         form-flow.tsx (animation, keyboard, wheel, swipe), question-step.tsx,
@@ -109,12 +111,13 @@ src/
 ├── components/
 │   ├── ui/                     Radix-based primitives: button, dialog, dropdown-menu, input, select, switch,
 │   │                           textarea, tooltip
-│   └── common/                 question-screen.tsx, confirm-dialog.tsx, empty-state.tsx, coming-soon.tsx,
+│   └── common/                 question-screen.tsx, ending-screen.tsx, confirm-dialog.tsx, empty-state.tsx, coming-soon.tsx,
 │                               soon-badge.tsx, type-badge.tsx, logo.tsx, user-avatar.tsx
 ├── lib/
 │   ├── api/                    client.ts, errors.ts (ApiError), query-keys.ts, forms.ts (formsQuery, formQuery,
 │   │                           useRenameForm)
 │   ├── notify.ts               showError(), copyLink()
+│   ├── theme.ts                themeStyle(), fullTheme(), DEFAULT_THEME, FONTS (the four next/font theme fonts)
 │   ├── utils.ts                cn() = clsx + tailwind-merge
 │   └── constants.ts            APP_NAME
 ├── styles/globals.css          Tailwind entry + design tokens
@@ -169,7 +172,9 @@ edit(store, id, change) {
 - **Failure counter:** `failures` counts failed saves per question. A save that was queued _before_ a failure is skipped, because it was built on edits that were just rolled back.
 - **Draft options:** new choices get a `draft-…` ID (`shared/options.ts`). `toUpdate` sends them with `id: null`, and `rememberOptionIds` maps them to the real IDs from the response.
 
-`features/builder/api.ts` wires it to the cache (`useEditQuestion`) and to Zustand (`saveStatus`). `useFlushOnLeave` flushes when the builder unmounts. On `beforeunload` it sets `leaving = true`, flushes (the PATCHes go out with **`keepalive: true`**, so they survive the tab closing) and calls `preventDefault()` to show the browser's "leave site?" prompt. Publishing also calls `saves.flush()` first.
+`features/builder/api.ts` wires it to the cache (`useEditQuestion`) and to Zustand (`saveStatus`).
+
+**Form-level edits** (theme and thank-you text) go through `createFormAutosave` (`form-autosave.ts`, tested), the same pattern keyed by form ID. `useEditForm(formId)` merges the edit into the cached form at once with `mergeJson` (`form-edit.ts`: objects merge key by key, anything else replaces). A `null` stays `null` in the cache, while the backend removes that key; the two read the same, because the API returns `null` for every unset key. Pending edits merge the same way, so one debounced `PATCH /forms/{id}` carries only the changed keys. The theme and settings as last saved are kept per form; a failed save restores them and shows a toast, and a failure counter skips saves that were queued behind the failed one. The top bar's status combines both queues (`saving` if either is saving, else `failed` if either failed). `useFlushOnLeave` flushes when the builder unmounts. On `beforeunload` it sets `leaving = true`, flushes (the PATCHes go out with **`keepalive: true`**, so they survive the tab closing) and calls `preventDefault()` to show the browser's "leave site?" prompt. Publishing also flushes both queues first (`flushAll`).
 
 ### Drag-and-drop reorder
 
@@ -205,7 +210,15 @@ stateDiagram-v2
 - **Wheel and swipe:** a non-passive `wheel` listener groups events less than 200 ms apart into one gesture and steps once past 50 px. A vertical swipe of 60 px or more is one step. `canScroll` gives the gesture to anything that can still scroll (a long answer, an open dropdown).
 - **Validation:** `next` runs the registry's Zod `schema` for the current question and shows the first message in place of the OK button. The progress bar counts only valid answers (`countAnswered`).
 - **422 mapping:** `useFormFlow` posts `toAnswers(state)` plus `started_at`. On a 422, `failed` copies each `details[].message` to its `question_id` and jumps back to the first invalid question. Any other error shows a toast and keeps the answers.
-- **Theme hook:** `FormFlow` already copies `form.theme` keys (`background_color`, `question_color`, …) into the `--form-*` CSS variables. Nothing in the builder edits them yet.
+- **Theme:** `FormFlow` puts `themeStyle(form.theme)` on its `<main>`, so the welcome, question and thank-you screens all inherit the colours and font (see [Custom themes](#custom-themes-and-the-design-panel)). The thank-you screen is the shared `EndingScreen` with `settings.thank_you_screen`, falling back to `ENDING_DEFAULTS` for empty fields.
+
+### Custom themes and the Design panel
+
+- **Theme → CSS variables** (`lib/theme.ts`, tested): `themeStyle(theme)` maps the five colour keys to `--form-bg`, `--form-question`, `--form-answer`, `--form-button`, `--form-button-text` and the font to `font-family`, skipping unset (`null`) keys so the `:root` defaults in `globals.css` apply. `fullTheme()` fills in `DEFAULT_THEME`; a test checks those defaults match `globals.css`. The respondent `<main>`, the builder canvas and each preset card all use it, so they can't differ.
+- **Fonts:** Montserrat, Lora, Nunito and JetBrains Mono are `next/font/google` instances with `preload: false`. With preloading off, `subsets` doesn't trim the CSS: the `@font-face` rules for every subset ship with the page (about 2.4 KB of gzipped CSS for the four fonts). The browser downloads a font file only when text actually uses it and its `unicode-range` matches, so a form downloads just its own font (usually one Latin file). Inter is the app font (`--font-inter`), so `"inter"` sets nothing.
+- **Design panel** (`design-panel.tsx`, `next/dynamic`, loaded on first open): the top bar's **Design** button (Create tab only) sets `designOpen` in the store, and the panel replaces the right column. It has the 8 `PRESETS` as mini previews (`aria-pressed` on the one matching the current theme), a native `<input type="color">` plus a labelled hex field per colour (a valid hex applies as you type), a Radix font select (each item in its own font), and **Reset to default**, which sends every key as `null`.
+- **Contrast** (`contrast.ts`, tested): `contrastRatio(a, b)` is the WCAG 2 formula; `lowContrast(theme)` returns the pairs below AA (4.5:1): questions and answers on the background, button text on the button. The panel lists them in an `aria-live` warning. A test checks that every preset passes.
+- **`EndingScreen`** (`components/common/ending-screen.tsx`): the thank-you layout (tick, title, description, button) shared by the respondent flow and the builder canvas, like `QuestionScreen`. Clicking **Endings › Thank you screen** selects it (`selectedId = THANK_YOU`): `ThankYouCanvas` passes `InlineText` fields with the defaults as placeholders, and `ThankYouSettings` edits the button link (http(s) only, checked before saving).
 
 ### Results
 
@@ -232,6 +245,7 @@ A wrong path, a missing path parameter or a bad body is a compile error. Failure
 - `@theme` holds the creator tokens: `canvas`, `panel`, `line`, `ink`, `ink-muted`, `ink-subtle`, `primary`, `danger`, `error`, and the animations `blink`, `shake`, `slide-in`. They become classes like `bg-panel` and `text-ink-muted`.
 - `:root` holds the respondent theme variables `--form-bg`, `--form-question`, `--form-answer`, `--form-button` and `--form-button-text`.
 - `@theme inline` maps them to `bg-form-bg`, `text-question`, `text-answer`, `bg-button`, `text-button-text`. `inline` keeps the `var()` reference, so overriding a variable at runtime restyles the form without a rebuild.
+- A form's theme overrides the `--form-*` variables inline (`themeStyle`, see above). The `pop` animation is the thank-you tick.
 - The font is Inter from `next/font` (`--font-inter`). Type colours (`color` in each registry entry) are inline styles on `TypeBadge`.
 
 ### Accessibility
@@ -259,8 +273,9 @@ Do the backend half first (see [backend/README.md](../backend/README.md#the-ques
 
 ## Performance notes
 
-- **Registry split:** the public page imports `registry.ts` only. Builder and results code never reaches respondents. QA measured the respondent page at about 312 KB of gzipped JS.
-- **Code-split dialogs:** `AddQuestionDialog` and `ShareDialog` use `next/dynamic` and only load when opened.
+- **Registry split:** the public page imports `registry.ts` only. Builder and results code never reaches respondents. QA measured the respondent page at about 313 KB of gzipped JS.
+- **Code-split dialogs:** `AddQuestionDialog`, `ShareDialog` and the Design panel use `next/dynamic` and only load when opened.
+- **Theme cost:** themes added about 0.7 KB of gzipped JS to the respondent page (312.2 → 312.9 KB). Theme fonts are not preloaded, so a page downloads only the font its form uses.
 - **`LazyMotion features={domAnimation} strict`** with the small `m` components instead of `motion` loads only the animation features the flow uses. `strict` throws if a full `motion` component sneaks in.
 - **No chart library:** summary bars are `div`s with a percentage width (`shared/summary-bars.tsx`).
 - **`prefetch={false}`** on the respondent page's links back into the app ("Powered by", "Make your own form") keeps respondents from prefetching creator routes they will probably never open.
@@ -269,10 +284,10 @@ Do the backend half first (see [backend/README.md](../backend/README.md#the-ques
 
 ## Testing
 
-Vitest (`vitest.config.mts`) runs `src/**/*.test.ts` in Node with the `@/` alias. The tests cover pure logic, which is where the tricky behaviour lives; there are no DOM or component tests.
+Vitest (`vitest.config.mts`) runs `src/**/*.test.ts` in Node with the `@/` alias. `src/test-setup.ts` stubs `next/font/google`, which only works inside the Next.js compiler. The tests cover pure logic, which is where the tricky behaviour lives; there are no DOM or component tests.
 
 ```bash
-npm test                          # 8 files, 48 tests, well under a second
+npm test                          # 12 files, 68 tests, well under two seconds
 npx vitest run src/features/builder
 ```
 
@@ -286,6 +301,10 @@ npx vitest run src/features/builder
 | `question-types/rating/distribution.test.ts` | `percentOf` rounding, `ratingBars` order                                                                                       |
 | `features/results/format.test.ts`            | `formatDuration`, `formatAnswer` with deleted options                                                                          |
 | `lib/api/errors.test.ts`                     | `ApiError.fromResponse` with and without an envelope                                                                           |
+| `lib/theme.test.ts`                          | Theme → `--form-*` variables and font, defaults match `globals.css`                                                            |
+| `features/builder/form-edit.test.ts`         | `mergeJson`: nested merge, queued edits, `null` clears, inputs unchanged                                                       |
+| `features/builder/form-autosave.test.ts`     | Merged form PATCH, rollback, a save chained behind a failure is skipped, recovery                                              |
+| `features/builder/contrast.test.ts`          | WCAG contrast ratio, low-contrast pairs, every preset passes AA                                                                |
 
 ## Conventions
 
@@ -317,9 +336,12 @@ npx vitest run src/features/builder
 
 **How do you avoid layout shift and keep it accessible?** Skeletons match the final layout, the question sits at a fixed top so errors don't move it, it uses ARIA listbox/combobox/tabs patterns, focus is managed between slides, and reduced motion is respected.
 
+**How do themes avoid a colour flash?** Mostly. The public page renders the form on the server, and `themeStyle` puts the `--form-*` variables and the font inline on `<main>` in that HTML, so nothing waits for client JavaScript or a `useEffect`. One gap remains: with partial prerendering the static shell streams first, and its `Suspense` fallback uses the default (white) background until the form arrives, so a dark theme can flash white briefly. Fixing that would need the theme before the form is fetched.
+
+**How does the builder preview stay exactly like the themed form?** The canvas applies the same `themeStyle` to its container and renders the same `QuestionScreen` / `EndingScreen` components, and the Design panel's edits update the cached form at once, so the preview changes as you drag a colour picker while the save is debounced.
+
 **Why `queueMicrotask` for TanStack's notify scheduler?** The default timer lets a keystroke land before the re-render. Microtasks re-render first, so focus moves to a new choice before more typing arrives.
 
 ## Planned / in progress
 
-- **Custom themes and thank-you screen editing:** a theme editor and thank-you settings in the builder (the flow already reads `form.theme` into the `--form-*` variables).
 - **Logic jumps:** a rule editor on the Workflow tab (`GET/PUT /forms/{id}/logic`) and path-based navigation in the respondent flow.

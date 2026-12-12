@@ -1,12 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronRight, CircleAlert, LoaderCircle } from "lucide-react";
+import { Check, ChevronRight, CircleAlert, LoaderCircle, Palette } from "lucide-react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSelectedLayoutSegment } from "next/navigation";
 import { useState } from "react";
 import { LogoMark } from "@/components/common/logo";
 import { UserAvatar } from "@/components/common/user-avatar";
+import { Button } from "@/components/ui/button";
 import { formQuery, useRenameForm } from "@/lib/api/forms";
 import { cn } from "@/lib/utils";
 import { useBuilderStore } from "../store";
@@ -34,6 +35,7 @@ export function FormTopBar() {
       <FormTabs formId={formId} />
       <div className="flex items-center justify-end gap-2">
         <SaveStatus />
+        <DesignButton />
         <PublishControls formId={formId} />
         <UserAvatar />
       </div>
@@ -81,6 +83,25 @@ function FormTitle({ formId }: { formId: string }) {
   );
 }
 
+/** Opens the Design panel in place of the question settings (Create tab only). */
+function DesignButton() {
+  const open = useBuilderStore((s) => s.designOpen);
+  const setOpen = useBuilderStore((s) => s.setDesignOpen);
+  if (useSelectedLayoutSegment() !== "create") return null;
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      aria-expanded={open}
+      aria-controls={open ? "design-panel" : undefined}
+      onClick={() => setOpen(!open)}
+      className="aria-expanded:bg-canvas aria-expanded:text-ink"
+    >
+      <Palette /> Design
+    </Button>
+  );
+}
+
 const STATUS = {
   saving: { icon: <LoaderCircle className="size-3.5 animate-spin" />, label: "Saving…" },
   saved: { icon: <Check className="size-3.5" />, label: "Saved" },
@@ -94,7 +115,7 @@ function SaveStatus() {
       aria-live="polite"
       title={status === "failed" ? "Your last change couldn't be saved and was undone." : undefined}
       className={cn(
-        "mr-2 hidden items-center gap-1 text-xs lg:inline-flex",
+        "mr-2 hidden items-center gap-1 text-xs whitespace-nowrap lg:inline-flex",
         status === "failed" ? "text-danger" : "text-ink-subtle",
       )}
     >

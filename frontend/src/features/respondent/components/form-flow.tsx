@@ -8,21 +8,14 @@ import {
   m,
   useIsPresent,
 } from "framer-motion";
-import {
-  useEffect,
-  useEffectEvent,
-  useId,
-  useRef,
-  type CSSProperties,
-  type ReactNode,
-  type TouchEvent,
-} from "react";
+import { useEffect, useEffectEvent, useId, useRef, type ReactNode, type TouchEvent } from "react";
+import { themeStyle } from "@/lib/theme";
 import type { PublicForm } from "@/types/api";
 import { countAnswered } from "../flow";
 import { useFormFlow } from "../use-form-flow";
 import { FlowNav, PoweredBy, ProgressBar } from "./flow-chrome";
 import { QuestionStep } from "./question-step";
-import { ThankYouScreen, WelcomeScreen, type ScreenText } from "./screens";
+import { ThankYouScreen, WelcomeScreen } from "./screens";
 
 // Typeform-like: the old screen slides up and fades out while the next rises from below.
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -36,24 +29,9 @@ const slide = {
   }),
 };
 
-const THEME_VARS: Record<string, string> = {
-  background_color: "--form-bg",
-  question_color: "--form-question",
-  answer_color: "--form-answer",
-  button_color: "--form-button",
-  button_text_color: "--form-button-text",
-};
-
-const themeStyle = (theme: PublicForm["theme"]) =>
-  Object.fromEntries(
-    Object.entries(THEME_VARS).flatMap(([key, cssVar]) =>
-      typeof theme[key] === "string" ? [[cssVar, theme[key]]] : [],
-    ),
-  ) as CSSProperties;
-
 export function FormFlow({ form }: { form: PublicForm }) {
-  const welcome = form.settings.welcome_screen as ScreenText | undefined;
-  const { state, dispatch } = useFormFlow(form, Boolean(welcome?.title));
+  const welcome = form.settings.welcome_screen;
+  const { state, dispatch } = useFormFlow(form, Boolean(welcome?.title?.trim()));
   const { questions, index, direction, status } = state;
   const question = status === "done" ? undefined : questions[index];
   const isLast = index === questions.length - 1;
@@ -146,10 +124,7 @@ export function FormFlow({ form }: { form: PublicForm }) {
             >
               {({ live, titleId }) =>
                 status === "done" ? (
-                  <ThankYouScreen
-                    screen={form.settings.thank_you_screen as ScreenText}
-                    titleId={titleId}
-                  />
+                  <ThankYouScreen screen={form.settings.thank_you_screen} titleId={titleId} />
                 ) : question ? (
                   <QuestionStep
                     question={question}

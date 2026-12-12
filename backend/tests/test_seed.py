@@ -9,6 +9,7 @@ from app.core.time import utcnow
 from app.db.base import Base
 from app.db.session import create_db_engine, create_session_factory
 from app.models import Form, Response
+from app.schemas.form import FormSettings, Theme
 from app.seed.run import seed_if_empty
 
 SETTINGS = Settings(database_url="sqlite://", _env_file=None)
@@ -49,3 +50,12 @@ def test_seeded_responses_fall_within_the_form_lifetime(session: Session) -> Non
         for response in form.responses:
             assert response.submitted_at is not None
             assert form.created_at <= response.started_at < response.submitted_at <= now
+
+
+def test_seeded_theme_and_settings_match_the_schema(session: Session) -> None:
+    seed_if_empty(session, SETTINGS)
+    forms = list(session.scalars(select(Form)))
+    for form in forms:
+        Theme.model_validate(form.theme)
+        FormSettings.model_validate(form.settings)
+    assert any(form.theme for form in forms)

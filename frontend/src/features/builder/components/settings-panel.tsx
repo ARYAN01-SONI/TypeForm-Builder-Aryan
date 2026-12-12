@@ -1,6 +1,6 @@
 "use client";
 
-import { GitBranch, Palette } from "lucide-react";
+import { GitBranch } from "lucide-react";
 import type { ReactNode } from "react";
 import { SoonBadge } from "@/components/common/soon-badge";
 import { TypeBadge } from "@/components/common/type-badge";
@@ -40,14 +40,11 @@ export function SettingsPanel({
       <Section title="Logic" icon={<GitBranch />} comingSoon>
         Send people to different questions based on their answers.
       </Section>
-      <Section title="Design" icon={<Palette />} comingSoon>
-        Themes with your own colours, fonts and background images.
-      </Section>
     </aside>
   );
 }
 
-function Section({
+export function Section({
   title,
   icon,
   comingSoon = false,
