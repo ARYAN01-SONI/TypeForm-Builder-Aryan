@@ -12,7 +12,9 @@ flowchart LR
 | App | Host | Why |
 |-----|------|-----|
 | Frontend | **Vercel** | Made by the Next.js team; zero-config; a preview URL for every PR |
-| Backend | **Railway** (preferred) or **Render** | Runs our Dockerfile and supports a **persistent volume**, which SQLite needs |
+| Backend | **Render** (or Railway) | Runs our Dockerfile; a paid plan adds the **persistent volume** SQLite needs |
+
+**Live now:** https://formflow-aryan.vercel.app (Vercel project `formflow-aryan`, root `frontend/`) and https://formflow-api-uuvv.onrender.com (Render service `formflow-api`, free plan, Docker, root `backend/`). The free Render plan has no disk, so the demo uses the seed-on-startup fallback below.
 
 ## The SQLite persistence problem
 
@@ -56,7 +58,7 @@ Share links are not built by the frontend. The backend returns `public_url` (bui
 |-----|----------|---------|----|
 | Local | `npm run dev` :3000 | `uvicorn --reload` :8000 | `backend/app.db` |
 | Preview (each PR) | Vercel preview URL | the production backend | prod DB (read-mostly use) |
-| Production | Vercel (from `main`) | Railway (from `main`) | Volume |
+| Production | Vercel (from `main`) | Render (from `main`) | Container disk, re-seeded on restart (a volume once on a paid plan) |
 
 ## Release checklist (before submitting)
 - [ ] Repo made **public** (Settings → General → Danger Zone → Change visibility)

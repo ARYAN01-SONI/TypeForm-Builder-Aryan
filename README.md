@@ -14,6 +14,8 @@ A full-stack, Typeform-style form builder: a drag-and-drop builder, one-question
 ![SQLite](https://img.shields.io/badge/SQLite-3-003B57?logo=sqlite&logoColor=white)
 ![Tests](https://img.shields.io/badge/tests-154%20backend%20%C2%B7%2098%20frontend-success)
 
+**[▶ Live demo](https://formflow-aryan.vercel.app)** · [Fill in a sample form](https://formflow-aryan.vercel.app/to/feedback) · [API docs](https://formflow-api-uuvv.onrender.com/docs)
+
 [How it works](#-how-it-works) · [How it's designed](#-how-its-designed) · [Features](#-features) · [Quick start](#setup-and-running) · [Docs](#documentation)
 
 </div>
@@ -53,7 +55,7 @@ https://github.com/user-attachments/assets/7fefc1a4-5d1d-47cf-9f17-faece81861f0
 | Backend | Python · FastAPI · SQLAlchemy 2 · Alembic · Pydantic v2 |
 | Database | SQLite (foreign keys on, WAL mode) |
 | Tooling | uv · Ruff · mypy (strict) · pytest · ESLint · Prettier · Vitest · GitHub Actions |
-| Hosting | Vercel (frontend) · Railway/Render with a persistent volume (backend) |
+| Hosting | Vercel (frontend) · Render free web service running the Docker image (backend) |
 
 `frontend/` and `backend/` are independent apps. Each has its own dependencies, config, `.env.example`, tests and deploy target. The only link between them is the HTTP API: the backend exports `backend/openapi.json`, and the frontend generates its TypeScript types from that file.
 
@@ -177,16 +179,27 @@ Phases 3 and 4 were built in parallel. Phase 4 was ready first, so it merged fir
 - **Tests:** 154 backend (pytest) and 98 frontend (Vitest). Ruff, mypy (strict), ESLint and `tsc` all pass, and CI runs on every pull request.
 - **Performance:** query counts per request stay the same from 25 to 525 responses (no N+1 queries). The respondent page is about 313 KB of gzipped JS, with builder and results code kept out of it; a themed form downloads only its own font.
 
+### Live deployment
+
+| What | URL | Host |
+|------|-----|------|
+| Web app | https://formflow-aryan.vercel.app | Vercel (Hobby), root `frontend/` |
+| API | https://formflow-api-uuvv.onrender.com/api/v1 | Render (free web service), `backend/Dockerfile` |
+| Swagger UI | https://formflow-api-uuvv.onrender.com/docs | Render |
+
+Both redeploy automatically on every push to `main`. Vercel sets `NEXT_PUBLIC_API_URL` to the Render API. Render sets `CORS_ORIGINS` and `PUBLIC_BASE_URL` to the Vercel URL, and `SEED_ON_STARTUP=true`. See [08 · Deployment](docs/architecture/08-deployment.md).
+
 ### Remaining before submission
 
-- [ ] Deploy on free tiers: the frontend on **Vercel (Hobby)** and the backend on **Render (free web service)**. The free backend has no persistent disk and sleeps when idle, so the demo database is re-seeded on each restart (see [Known limitations](#known-limitations)).
-- [ ] Add the live demo URL to this README.
-- [ ] Make the GitHub repository public.
+- [x] Deploy on free tiers: the frontend on **Vercel (Hobby)** and the backend on **Render (free web service)**. The free backend has no persistent disk and sleeps when idle, so the demo database is re-seeded on each restart (see [Known limitations](#known-limitations)).
+- [x] Add the live demo URL to this README.
+- [x] Make the GitHub repository public.
 - [ ] Tag `v1.0.0` and create a GitHub release.
 
 ## Known limitations
 
 - **Free hosting:** the hosted demo's backend has no persistent disk, so data entered there resets to the seeded demo forms whenever it restarts or sleeps. The first request after idling takes about 30–60 s while it wakes. Running locally keeps all data.
+- **Sign-in is a front-end demo:** the login and sign-up pages keep the profile in the browser, and the API trusts the `X-User-Email` header to pick the account. There are no passwords or real OAuth, so it separates demo workspaces but is not security.
 - `/to/{slug}` for an unknown or draft form shows the "not available" page with `noindex`, but with HTTP 200: with `cacheComponents` the page streams, so the status is sent before the form lookup finishes.
 
 ## Versions

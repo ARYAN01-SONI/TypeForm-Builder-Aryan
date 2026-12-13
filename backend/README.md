@@ -373,7 +373,7 @@ uv run pytest tests/unit -k rating  # one area
 - **OpenAPI is the contract.** After changing a schema or route, run `make gen-api` from the repo root. It runs `export_openapi` into `backend/openapi.json` and then the frontend's `npm run gen:api`. CI (`.github/workflows/ci-backend.yml`) fails if `openapi.json` is out of date.
 - **CI** runs `uv sync --frozen`, ruff check, ruff format check, mypy, pytest and the OpenAPI diff on every PR that touches `backend/`.
 - **Docker** (`Dockerfile`): `python:3.12-slim` plus uv, `uv sync --frozen --no-dev`, then `alembic upgrade head && uvicorn ... --port ${PORT}` (default 8000) with a `/health` `HEALTHCHECK`. It runs **one worker**, because SQLite has a single writer ([ADR-0007](../docs/architecture/adr/0007-sqlite-on-persistent-volume.md)).
-- **Deploy** (Railway or Render, [doc 08](../docs/architecture/08-deployment.md)): mount a persistent volume at `/data`, set `DATABASE_URL=sqlite:////data/app.db`, and point `CORS_ORIGINS` and `PUBLIC_BASE_URL` at the Vercel URL. The image has not been built yet.
+- **Deploy** ([doc 08](../docs/architecture/08-deployment.md)): live on Render's free web service at https://formflow-api-uuvv.onrender.com, built from this `Dockerfile` (root directory `backend/`), with `CORS_ORIGINS` and `PUBLIC_BASE_URL` pointing at https://formflow-aryan.vercel.app and `SEED_ON_STARTUP=true`. The free plan has no disk, so the database resets to the seed data on each restart. For lasting data, mount a persistent disk at `/data` and set `DATABASE_URL=sqlite:////data/app.db`.
 
 ## Interview cheat-sheet
 
