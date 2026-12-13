@@ -1,0 +1,42 @@
+# --- OS / editors ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# --- Environment / secrets ---
+.env
+.env.*
+!.env.example
+
+# --- Assignment brief (professor's document; not part of the public repo) ---
+Deleverables/
+
+# --- Raw video sources (the README embeds uploaded copies) ---
+video/
+
+# --- Frontend (Next.js) ---
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+npm-debug.log*
+
+# --- Backend (Python) ---
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# --- SQLite data ---
+*.db
+*.db-shm
+*.db-wal
+*.sqlite3
