@@ -13,11 +13,7 @@ export function useFormFlow(form: PublicForm, welcome: boolean, previewOnly = fa
   const [state, dispatch] = useReducer(flowReducer, form, (f) =>
     initFlow(f.questions, f.logic, welcome),
   );
-  const [startedAt, setStartedAt] = useState("");
-
-  useEffect(() => {
-    setStartedAt(new Date().toISOString());
-  }, []);
+  const [startedAt] = useState(() => new Date().toISOString());
 
   useEffect(() => {
     if (!state.autoAdvance) return;
@@ -32,7 +28,7 @@ export function useFormFlow(form: PublicForm, welcome: boolean, previewOnly = fa
       return;
     }
     try {
-      await submitResponse(form.slug, toAnswers(state), startedAt || new Date().toISOString());
+      await submitResponse(form.slug, toAnswers(state), startedAt);
       dispatch({ type: "submitted" });
     } catch (error) {
       const invalid = error instanceof ApiError && error.status === 422 ? error.details : [];

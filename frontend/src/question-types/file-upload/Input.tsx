@@ -122,11 +122,7 @@ export function FileUploadInput({
         )}
       </div>
 
-      <SubmitRow
-        onSubmit={onSubmit}
-        error={localError ?? error}
-        interactive={mode === "live"}
-      />
+      <SubmitRow onSubmit={onSubmit} error={localError ?? error} interactive={mode === "live"} />
     </div>
   );
 }

@@ -18,7 +18,7 @@ import { useBuilderStore } from "../store";
 import { FormTabs } from "./form-tabs";
 import { PublishControls } from "./publish-controls";
 
-/** Typeform-style bar: workspace › title | Create · Workflow · Connect · Share · Results | publish. */
+/** Typeform-style bar: workspace › title | Create · Workflow · Share · Results | publish. */
 export function FormTopBar() {
   const { formId } = useParams<{ formId: string }>();
   const hydrated = useHydrated();
@@ -37,7 +37,7 @@ export function FormTopBar() {
               : "border-line bg-panel text-ink",
       )}
     >
-      <div className="flex min-w-0 max-w-[200px] items-center gap-1.5 text-sm sm:max-w-[260px]">
+      <div className="flex max-w-[200px] min-w-0 items-center gap-1.5 text-sm sm:max-w-[260px]">
         <Link href="/workspace" aria-label="Workspace" className="shrink-0 text-current">
           <LogoMark className="size-6" />
         </Link>
@@ -58,7 +58,7 @@ export function FormTopBar() {
         <DesignButton />
         <PublishControls formId={formId} />
         <AppThemeSwitcher compact />
-        <LanguageSwitcher variant="light" />
+        <LanguageSwitcher />
         <UserAvatar />
       </div>
     </header>
@@ -99,7 +99,7 @@ function FormTitle({ formId }: { formId: string }) {
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-        className="min-w-0 max-w-32 truncate rounded-md bg-transparent px-1.5 py-1 font-medium text-current outline-none hover:bg-current/10 focus:ring-2 focus:ring-answer/30 sm:max-w-44"
+        className="max-w-32 min-w-0 truncate rounded-md bg-transparent px-1.5 py-1 font-medium text-current outline-none hover:bg-current/10 focus:ring-2 focus:ring-answer/30 sm:max-w-44"
       />
     </>
   );

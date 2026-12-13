@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 const TABS = [
   { segment: "create", label: "Create" },
   { segment: "workflow", label: "Workflow" },
-  { segment: "connect", label: "Connect" },
   { segment: "share", label: "Share" },
   { segment: "results", label: "Results" },
 ];
@@ -22,7 +21,7 @@ export function FormTabs({ formId }: { formId: string }) {
           href={`/forms/${formId}/${segment}`}
           aria-current={current === segment ? "page" : undefined}
           className={cn(
-            "flex h-full shrink-0 items-center whitespace-nowrap border-b-2 px-2.5 py-2 text-sm font-medium transition-colors sm:px-3.5",
+            "flex h-full shrink-0 items-center border-b-2 px-2.5 py-2 text-sm font-medium whitespace-nowrap transition-colors sm:px-3.5",
             current === segment
               ? "border-current text-current"
               : "border-transparent opacity-70 hover:opacity-100",

@@ -79,7 +79,7 @@ export function FormRow(props: FormItemProps) {
         </Link>
         {published && (
           <a
-            href={`/to/${form.slug}`}
+            href={form.public_url}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1 rounded-full border border-emerald-600/25 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-500/20"
@@ -128,7 +128,7 @@ export function FormCard(props: FormItemProps) {
             </button>
             {published && (
               <a
-                href={`/to/${form.slug}`}
+                href={form.public_url}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 shadow-xs hover:bg-white"
@@ -182,7 +182,14 @@ function Status({ published }: { published: boolean }) {
   );
 }
 
-function FormMenu({ form, onPreview, onDownloadPdf, onRename, onDuplicate, onDelete }: FormItemProps) {
+function FormMenu({
+  form,
+  onPreview,
+  onDownloadPdf,
+  onRename,
+  onDuplicate,
+  onDelete,
+}: FormItemProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -217,7 +224,7 @@ function FormMenu({ form, onPreview, onDownloadPdf, onRename, onDuplicate, onDel
         {form.status === "published" && (
           <>
             <DropdownMenuItem asChild>
-              <a href={`/to/${form.slug}`} target="_blank" rel="noreferrer">
+              <a href={form.public_url} target="_blank" rel="noreferrer">
                 <ExternalLink /> Open Public Link
               </a>
             </DropdownMenuItem>

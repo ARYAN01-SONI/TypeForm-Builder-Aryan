@@ -85,7 +85,7 @@ export function CtaFooter() {
               )}
             >
               Conversational forms, 7+ languages, voice input, QR sharing, conditional branching,
-              payments, and real-time integrations.
+              custom themes, and CSV export.
             </p>
           </div>
           <div>

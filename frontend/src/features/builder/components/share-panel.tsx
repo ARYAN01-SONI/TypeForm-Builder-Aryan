@@ -34,6 +34,7 @@ export function SharePanel() {
 
   useEffect(() => {
     const loc = window.location;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- window is client-only
     setOrigin(loc.origin);
     if (loc.hostname === "localhost" || loc.hostname === "127.0.0.1") {
       fetch(`${loc.protocol}//${loc.hostname}:8000/api/v1/network-info`)
@@ -95,7 +96,9 @@ export function SharePanel() {
               {live ? <Globe className="size-5" /> : <Lock className="size-5" />}
             </span>
             <div className="flex-1">
-              <h2 className="font-semibold">{live ? "Your form is live" : "This form is a draft"}</h2>
+              <h2 className="font-semibold">
+                {live ? "Your form is live" : "This form is a draft"}
+              </h2>
               <p className="text-sm text-ink-muted">
                 {live
                   ? "The link and QR code below are accepting responses."
@@ -148,8 +151,12 @@ export function SharePanel() {
                 {embedCode}
               </pre>
             </div>
-            <Button variant="outline" size="sm" onClick={copyEmbed} className="mt-4 w-full gap-2">
-              {copiedEmbed ? <Check className="size-4 text-emerald-600" /> : <Copy className="size-4" />}
+            <Button variant="secondary" size="sm" onClick={copyEmbed} className="mt-4 w-full gap-2">
+              {copiedEmbed ? (
+                <Check className="size-4 text-emerald-600" />
+              ) : (
+                <Copy className="size-4" />
+              )}
               {copiedEmbed ? "Copied embed code" : "Copy embed snippet"}
             </Button>
           </section>

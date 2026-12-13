@@ -66,7 +66,8 @@ const VERSIONS = [
 
 function encodeMatrix(text: string): boolean[][] {
   const bytes = Array.from(new TextEncoder().encode(text));
-  const spec = VERSIONS.find((v) => bytes.length + 2 <= v.dataBytes) ?? VERSIONS[VERSIONS.length - 1]!;
+  const spec =
+    VERSIONS.find((v) => bytes.length + 2 <= v.dataBytes) ?? VERSIONS[VERSIONS.length - 1]!;
   const maxPayload = Math.min(bytes.length, spec.dataBytes - 2);
   const payload = bytes.slice(0, maxPayload);
 

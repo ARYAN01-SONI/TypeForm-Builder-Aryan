@@ -14,11 +14,7 @@ import {
   type ThemeColor,
   type ThemeFont,
 } from "@/lib/theme";
-import { ProBadge } from "@/components/common/pro-badge";
-import { PlansModal } from "@/features/billing/components/plans-modal";
-import { useIsPro } from "@/lib/billing/subscription-store";
 import { cn } from "@/lib/utils";
-import { toast } from "sonner";
 import { SettingRow } from "@/question-types/shared/settings";
 import type { Theme } from "@/types/api";
 import { AA_CONTRAST, lowContrast } from "../contrast";
@@ -51,17 +47,7 @@ export default function DesignPanel({
   onChange: (change: Theme) => void;
   onClose: () => void;
 }) {
-  const { isPro } = useIsPro();
-  const [plansOpen, setPlansOpen] = useState(false);
   const current = fullTheme(theme);
-  const guardedChange = (change: Theme) => {
-    if (!isPro) {
-      toast.info("Custom Themes & Brand Colors are Pro-only. Unlock via PhonePe / Paytm!");
-      setPlansOpen(true);
-      return;
-    }
-    onChange(change);
-  };
   const warnings = lowContrast(current);
   const fontId = useId();
   const ref = useRef<HTMLElement>(null);
@@ -81,7 +67,7 @@ export default function DesignPanel({
       className="flex w-72 shrink-0 flex-col overflow-hidden rounded-lg border border-line bg-panel outline-none"
     >
       <div className="flex h-12 shrink-0 items-center justify-between border-b border-line pr-2 pl-4">
-        <div className="flex items-center gap-2"><h2 className="text-sm font-semibold">Design</h2>{!isPro && <ProBadge />}</div>
+        <h2 className="text-sm font-semibold">Design</h2>
         <Button variant="ghost" size="icon" aria-label="Close design" onClick={onClose}>
           <X />
         </Button>
@@ -94,7 +80,7 @@ export default function DesignPanel({
                 <PresetCard
                   {...preset}
                   selected={sameTheme(preset.theme, current)}
-                  onSelect={() => guardedChange(preset.theme)}
+                  onSelect={() => onChange(preset.theme)}
                 />
               </li>
             ))}
@@ -144,13 +130,12 @@ export default function DesignPanel({
             variant="secondary"
             size="sm"
             className="mt-4 w-full"
-            onClick={() => guardedChange(RESET)}
+            onClick={() => onChange(RESET)}
           >
             <RotateCcw /> Reset to default
           </Button>
         </Section>
       </div>
-      <PlansModal open={plansOpen} onClose={() => setPlansOpen(false)} />
     </aside>
   );
 }

@@ -8,7 +8,6 @@ import {
   ChevronUp,
   Compass,
   Edit3,
-  ExternalLink,
   Folder,
   HelpCircle,
   LayoutGrid,
@@ -20,12 +19,9 @@ import {
   Plus,
   Search,
   Send,
-  ShieldCheck,
   Sparkles,
   UserPlus,
   Users,
-  Webhook,
-  Workflow,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -39,19 +35,15 @@ import { AppThemeSwitcher } from "@/components/common/app-theme-switcher";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { exportFormAsPdf } from "@/lib/export-form-pdf";
 import { useAppTheme } from "@/lib/app-theme-store";
-import { ProBadge } from "@/components/common/pro-badge";
-import { useIsPro } from "@/lib/billing/subscription-store";
 import { useT } from "@/lib/i18n/i18n-store";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
-import { PlansModal } from "@/features/billing/components/plans-modal";
 import { api } from "@/lib/api/client";
 import { formQuery, formsQuery, useRenameForm } from "@/lib/api/forms";
 import { DEFAULT_USER, useAuthStore, useHydrated } from "@/lib/auth/auth-store";
 import { LivePreviewModal } from "@/features/builder/components/live-preview-modal";
-import { getActivePlan, useSubscriptionStore } from "@/lib/billing/subscription-store";
 import { showError } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import { useSpeechInput } from "@/lib/voice/use-voice";
@@ -66,31 +58,7 @@ import { FormCard, FormRow, rowGrid } from "./form-item";
 import { RenameDialog } from "./rename-dialog";
 
 type Sort = "updated" | "name";
-type AdminTab =
-  | "forms"
-  | "contacts"
-  | "automations"
-  | "insights"
-  | "pages"
-  | "research"
-  | "accounts";
-
-interface AccountSummary {
-  id: string;
-  name: string;
-  email: string;
-  created_at: string;
-  form_count: number;
-  response_count: number;
-  forms: {
-    id: string;
-    title: string;
-    status: string;
-    slug: string;
-    public_url: string;
-    response_count: number;
-  }[];
-}
+type AdminTab = "forms" | "contacts" | "insights" | "pages" | "research";
 
 const AI_SUGGESTIONS = [
   {
@@ -105,32 +73,18 @@ const AI_SUGGESTIONS = [
   },
 ];
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
-
 export function WorkspaceView() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const hydrated = useHydrated();
   const rawUser = useAuthStore((s) => s.user);
   const user = hydrated ? rawUser : DEFAULT_USER;
-  const login = useAuthStore((s) => s.login);
   const { meta, locale } = useT();
   const { theme } = useAppTheme();
   const activeThemeId = hydrated ? theme.id : "light";
   const appDark = hydrated && theme.isDark;
-  const { isPro, activePlanId } = useIsPro();
-  const activePlan = getActivePlan(activePlanId);
 
   const { data: forms, error, refetch } = useQuery(formsQuery);
-  const { data: allAccounts, refetch: refetchAccounts } = useQuery<AccountSummary[]>({
-    queryKey: ["admin-accounts"],
-    queryFn: async () => {
-      const res = await fetch(`${API_BASE}/admin/accounts`);
-      if (!res.ok) throw new Error("Could not load accounts");
-      return res.json() as Promise<AccountSummary[]>;
-    },
-  });
-
   const create = useCreateForm();
   const rename = useRenameForm();
   const duplicate = useDuplicateForm();
@@ -145,7 +99,6 @@ export function WorkspaceView() {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<Sort>("updated");
 
-  const [plansOpen, setPlansOpen] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [dismissedCards, setDismissedCards] = useState<string[]>([]);
   const [workspaces, setWorkspaces] = useState<string[]>(["My workspace"]);
@@ -164,6 +117,7 @@ export function WorkspaceView() {
   useEffect(() => {
     try {
       const saved = localStorage.getItem(`formflow-ws-notes-${user.email}`);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is client-only
       if (saved) setWorkspaceNotes(saved);
     } catch {
       // ignore
@@ -180,7 +134,7 @@ export function WorkspaceView() {
     toast.success("Workspace notes saved");
   };
 
-  const { listening, start: startVoice, stop: stopVoice } = useSpeechInput((spoken) => {
+  const { listening, toggle: toggleVoice } = useSpeechInput((spoken) => {
     setAiInput((prev) => (prev ? `${prev} ${spoken}` : spoken));
   });
 
@@ -219,7 +173,6 @@ export function WorkspaceView() {
     .sort((a, b) => (sort === "name" ? a.title.localeCompare(b.title) : 0));
 
   const totalResponses = forms?.reduce((sum, f) => sum + (f.response_count ?? 0), 0) ?? 0;
-  const usagePct = Math.min(100, Math.round((totalResponses / activePlan.responseLimit) * 100));
 
   const openWorkspacePreview = async (formId: string) => {
     try {
@@ -238,7 +191,7 @@ export function WorkspaceView() {
         path: { form_id: previewForm.id },
         body: { published: true },
       });
-      setPreviewForm(updated);
+      setPreviewForm({ ...previewForm, ...updated });
       await queryClient.invalidateQueries({ queryKey: formsQuery.queryKey });
       toast.success("Form published! Public link is ready.");
     } catch (err) {
@@ -318,35 +271,20 @@ export function WorkspaceView() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              type="button"
-              onClick={() => setActiveTab("accounts")}
-              className="hidden items-center gap-1.5 rounded-md border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-1 text-xs font-semibold text-[#191919] transition hover:bg-[#F2F2F2] md:inline-flex"
-            >
-              <Users className="size-3.5" /> All Accounts ({allAccounts?.length ?? 1})
-            </button>
-            <Link
-              href={forms?.[0] ? `/forms/${forms[0].id}/connect` : "/account"}
-              className="hidden items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-[#525252] transition hover:bg-[#F5F5F5] lg:inline-flex"
-            >
-              <Webhook className="size-3.5" /> Integrations
-            </Link>
             <Link
               href={forms?.[0] ? `/forms/${forms[0].id}/create` : "/account"}
               className="hidden items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-[#525252] transition hover:bg-[#F5F5F5] lg:inline-flex"
             >
               <Palette className="size-3.5" /> Brand kit
             </Link>
-            <button
-              type="button"
-              onClick={() => setPlansOpen(true)}
-              className="rounded-md bg-[#0D7A5F] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#0A644E]"
+            <Link
+              href="/account"
+              className="hidden items-center gap-1 rounded-md border border-[#E5E5E5] bg-white px-2.5 py-1 text-xs font-medium text-[#191919] transition hover:bg-[#F5F5F5] xl:inline-flex"
             >
-              {isPro ? <span className="inline-flex items-center gap-1">Pro Active <ProBadge label={activePlan.name.toUpperCase()} /></span> : "View plans"}
-            </button>
-            <Link href="/account" className="hidden items-center gap-1 rounded-md border border-[#E5E5E5] bg-white px-2.5 py-1 text-xs font-medium text-[#191919] transition hover:bg-[#F5F5F5] xl:inline-flex">Edit Profile</Link>
+              Edit Profile
+            </Link>
             <AppThemeSwitcher compact />
-            <LanguageSwitcher variant="light" />
+            <LanguageSwitcher />
             <button
               type="button"
               onClick={() =>
@@ -370,11 +308,9 @@ export function WorkspaceView() {
             [
               { id: "forms", label: "Forms", Icon: LayoutTemplate },
               { id: "contacts", label: "Contacts", Icon: Users },
-              { id: "automations", label: "Automations", Icon: Workflow },
               { id: "insights", label: "Insights", Icon: BarChart3, badge: true },
               { id: "pages", label: "Pages", Icon: LayoutGrid },
               { id: "research", label: "Research Flow", Icon: Compass },
-              { id: "accounts", label: "All Accounts", Icon: ShieldCheck },
             ] as const
           ).map(({ id, label, Icon, ...rest }) => {
             const active = activeTab === id;
@@ -382,13 +318,16 @@ export function WorkspaceView() {
               <button
                 key={id}
                 type="button"
-                onClick={() => {
-                  setActiveTab(id);
-                  if (id === "accounts") void refetchAccounts();
-                }}
+                onClick={() => setActiveTab(id)}
                 className={cn(
                   "relative inline-flex shrink-0 items-center gap-1.5 px-3 py-2.5 text-xs font-medium transition",
-                  active ? (appDark ? "font-semibold text-white" : "font-semibold text-[#191919]") : (appDark ? "text-white/65 hover:text-white" : "text-[#737373] hover:text-[#191919]"),
+                  active
+                    ? appDark
+                      ? "font-semibold text-white"
+                      : "font-semibold text-[#191919]"
+                    : appDark
+                      ? "text-white/65 hover:text-white"
+                      : "text-[#737373] hover:text-[#191919]",
                 )}
               >
                 <Icon className="size-3.5" />
@@ -399,7 +338,12 @@ export function WorkspaceView() {
                   </span>
                 )}
                 {active && (
-                  <span className={cn("absolute inset-x-2 bottom-0 h-0.5 rounded-full", appDark ? "bg-[#A855F7]" : "bg-[#191919]")} />
+                  <span
+                    className={cn(
+                      "absolute inset-x-2 bottom-0 h-0.5 rounded-full",
+                      appDark ? "bg-[#A855F7]" : "bg-[#191919]",
+                    )}
+                  />
                 )}
               </button>
             );
@@ -429,7 +373,20 @@ export function WorkspaceView() {
               disabled={create.isPending}
               className="h-10 w-full justify-center rounded-lg bg-[#262627] text-sm font-semibold text-white hover:bg-[#3A3A3C]"
             >
-              <Plus className="size-4" /> {locale === "hi" ? "फ़ॉर्म बनाएं" : locale === "es" ? "Crear formulario" : locale === "fr" ? "Créer" : locale === "de" ? "Erstellen" : locale === "ja" ? "作成" : locale === "ar" ? "إنشاء نموذج" : "Create form"}
+              <Plus className="size-4" />{" "}
+              {locale === "hi"
+                ? "फ़ॉर्म बनाएं"
+                : locale === "es"
+                  ? "Crear formulario"
+                  : locale === "fr"
+                    ? "Créer"
+                    : locale === "de"
+                      ? "Erstellen"
+                      : locale === "ja"
+                        ? "作成"
+                        : locale === "ar"
+                          ? "إنشاء نموذج"
+                          : "Create form"}
             </Button>
 
             <div className="relative">
@@ -470,7 +427,11 @@ export function WorkspaceView() {
                 className="mt-3 flex w-full items-center justify-between px-1 text-xs font-semibold text-[#737373]"
               >
                 <span>Private</span>
-                {privateOpen ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
+                {privateOpen ? (
+                  <ChevronUp className="size-3.5" />
+                ) : (
+                  <ChevronDown className="size-3.5" />
+                )}
               </button>
 
               {privateOpen && (
@@ -499,33 +460,18 @@ export function WorkspaceView() {
             </div>
           </div>
 
-          {/* Bottom Sidebar: Responses Collected + Increase Limit + Ask Formflow AI */}
+          {/* Bottom Sidebar: Responses Collected + Ask Formflow AI */}
           <div className="mt-6 space-y-4 border-t border-[#E5E5E5] pt-4">
             <div>
               <p className="text-xs font-medium text-[#525252]">Responses collected</p>
-              <p className="mt-1 text-sm font-semibold">
-                {totalResponses} / {activePlan.responseLimit.toLocaleString()}
-              </p>
-              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#E5E5E5]">
-                <div
-                  style={{ width: `${usagePct}%` }}
-                  className="h-full rounded-full bg-[#0D7A5F] transition-all duration-500"
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() => setPlansOpen(true)}
-                className="mt-3 w-full rounded-lg border border-[#D4D4D4] bg-white py-1.5 text-xs font-semibold text-[#191919] transition hover:bg-[#F5F5F5]"
-              >
-                Increase response limit
-              </button>
+              <p className="mt-1 text-sm font-semibold">{totalResponses.toLocaleString()}</p>
             </div>
 
             <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-2">
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => (listening ? stopVoice() : startVoice())}
+                  onClick={toggleVoice}
                   title="Dictate form prompt"
                   className={cn(
                     "grid size-7 shrink-0 place-items-center rounded-lg transition",
@@ -540,7 +486,21 @@ export function WorkspaceView() {
                   value={aiInput}
                   onChange={(e) => setAiInput(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && void generateWithAi(aiInput)}
-                  placeholder={locale === "hi" ? "Formflow AI से पूछें" : locale === "es" ? "Pregunta a Formflow IA" : locale === "fr" ? "Demander à l'IA" : locale === "de" ? "Formflow KI fragen" : locale === "ja" ? "AIに質問" : locale === "ar" ? "اسأل Formflow AI" : "Ask Formflow AI"}
+                  placeholder={
+                    locale === "hi"
+                      ? "Formflow AI से पूछें"
+                      : locale === "es"
+                        ? "Pregunta a Formflow IA"
+                        : locale === "fr"
+                          ? "Demander à l'IA"
+                          : locale === "de"
+                            ? "Formflow KI fragen"
+                            : locale === "ja"
+                              ? "AIに質問"
+                              : locale === "ar"
+                                ? "اسأل Formflow AI"
+                                : "Ask Formflow AI"
+                  }
                   className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-[#8A8A8A]"
                 />
                 <button
@@ -558,20 +518,26 @@ export function WorkspaceView() {
         </aside>
 
         {/* Main Workspace Content */}
-        <motion.main key={activeTab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="flex-1 p-4 sm:p-8 text-[#191919]">
+        <motion.main
+          key={activeTab}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2 }}
+          className="flex-1 p-4 text-[#191919] sm:p-8"
+        >
           {activeTab === "forms" && (
             <>
               {/* Top Row: Workspace Title + Invite + Sort + List/Grid */}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileSidebarOpen((o) => !o)}
-              aria-label="Toggle workspace sidebar"
-              className="grid size-8 place-items-center rounded-lg border border-[#E5E5E5] bg-white text-[#191919] md:hidden"
-            >
-              {mobileSidebarOpen ? <X className="size-4" /> : <Menu className="size-4" />}
-            </button>
+                  <button
+                    type="button"
+                    onClick={() => setMobileSidebarOpen((o) => !o)}
+                    aria-label="Toggle workspace sidebar"
+                    className="grid size-8 place-items-center rounded-lg border border-[#E5E5E5] bg-white text-[#191919] md:hidden"
+                  >
+                    {mobileSidebarOpen ? <X className="size-4" /> : <Menu className="size-4" />}
+                  </button>
                   <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
                     {activeWorkspace}
                   </h1>
@@ -625,7 +591,7 @@ export function WorkspaceView() {
               {/* Editable Workspace Notes / Scratchpad */}
               <div className="mt-4 rounded-2xl border border-[#E5E5E5] bg-white px-4 py-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#737373]">
+                  <span className="text-[11px] font-semibold tracking-wider text-[#737373] uppercase">
                     Workspace Notes ({user.email})
                   </span>
                   <button
@@ -708,7 +674,20 @@ export function WorkspaceView() {
                     description="Create your first form from scratch, with AI, or from a template."
                     action={
                       <Button onClick={() => setCreateModalOpen(true)}>
-                        <Plus className="size-4" /> {locale === "hi" ? "फ़ॉर्म बनाएं" : locale === "es" ? "Crear formulario" : locale === "fr" ? "Créer" : locale === "de" ? "Erstellen" : locale === "ja" ? "作成" : locale === "ar" ? "إنشاء نموذج" : "Create form"}
+                        <Plus className="size-4" />{" "}
+                        {locale === "hi"
+                          ? "फ़ॉर्म बनाएं"
+                          : locale === "es"
+                            ? "Crear formulario"
+                            : locale === "fr"
+                              ? "Créer"
+                              : locale === "de"
+                                ? "Erstellen"
+                                : locale === "ja"
+                                  ? "作成"
+                                  : locale === "ar"
+                                    ? "إنشاء نموذج"
+                                    : "Create form"}
                       </Button>
                     }
                   />
@@ -751,110 +730,6 @@ export function WorkspaceView() {
             </>
           )}
 
-          {activeTab === "accounts" && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-xl font-semibold">All Registered Accounts</h2>
-                  <p className="mt-1 text-xs text-[#737373]">
-                    See every account in the database, their forms, public links, and switch into
-                    any account in 1 click.
-                  </p>
-                </div>
-                <Button variant="secondary" size="sm" onClick={() => void refetchAccounts()}>
-                  Refresh list
-                </Button>
-              </div>
-
-              <div className="grid gap-4 md:grid-cols-2">
-                {(allAccounts ?? []).map((acc) => {
-                  const isCurrent = acc.email.toLowerCase() === user.email.toLowerCase();
-                  return (
-                    <div
-                      key={acc.id}
-                      className={cn(
-                        "rounded-2xl border bg-white p-5 transition",
-                        isCurrent ? "border-[#0D7A5F] ring-1 ring-[#0D7A5F]" : "border-[#E5E5E5]",
-                      )}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileSidebarOpen((o) => !o)}
-              aria-label="Toggle workspace sidebar"
-              className="grid size-8 place-items-center rounded-lg border border-[#E5E5E5] bg-white text-[#191919] md:hidden"
-            >
-              {mobileSidebarOpen ? <X className="size-4" /> : <Menu className="size-4" />}
-            </button>
-                          <span className="grid size-10 place-items-center rounded-full bg-[#191919] text-xs font-bold text-white">
-                            {acc.name.slice(0, 2).toUpperCase()}
-                          </span>
-                          <div>
-                            <p className="text-sm font-semibold">{acc.name}</p>
-                            <p className="text-xs text-[#737373]">{acc.email}</p>
-                          </div>
-                        </div>
-                        {isCurrent ? (
-                          <span className="rounded-full bg-[#0D7A5F]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[#0D7A5F]">
-                            Active
-                          </span>
-                        ) : (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              login(acc.email, acc.name);
-                              queryClient.clear();
-                              setActiveTab("forms");
-                              toast.success(`Switched to ${acc.name} (${acc.email})`);
-                            }}
-                          >
-                            Switch account
-                          </Button>
-                        )}
-                      </div>
-
-                      <div className="mt-4 flex gap-4 text-xs text-[#525252]">
-                        <span>
-                          <strong>{acc.form_count}</strong> forms
-                        </span>
-                        <span>
-                          <strong>{acc.response_count}</strong> responses
-                        </span>
-                      </div>
-
-                      {acc.forms.length > 0 && (
-                        <div className="mt-3 space-y-1.5 border-t border-[#F0F0F0] pt-3">
-                          {acc.forms.slice(0, 3).map((f) => (
-                            <div
-                              key={f.id}
-                              className="flex items-center justify-between gap-2 text-xs"
-                            >
-                              <span className="truncate font-medium">{f.title}</span>
-                              {f.status === "published" ? (
-                                <a
-                                  href={`/to/${f.slug}`}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#0D7A5F] hover:underline"
-                                >
-                                  Open <ExternalLink className="size-3" />
-                                </a>
-                              ) : (
-                                <span className="text-[#8A8A8A]">Draft</span>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
           {activeTab === "contacts" && (
             <div className="rounded-2xl border border-[#E5E5E5] bg-white p-6">
               <h2 className="text-lg font-semibold">Contacts &amp; Respondents</h2>
@@ -872,37 +747,11 @@ export function WorkspaceView() {
                   <p className="mt-1 text-2xl font-bold">{forms?.length ?? 0}</p>
                 </div>
                 <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4">
-                  <p className="text-xs text-[#737373]">Plan Quota</p>
+                  <p className="text-xs text-[#737373]">Published Forms</p>
                   <p className="mt-1 text-2xl font-bold">
-                    {activePlan.responseLimit.toLocaleString()}
+                    {forms?.filter((f) => f.status === "published").length ?? 0}
                   </p>
                 </div>
-              </div>
-            </div>
-          )}
-
-          {activeTab === "automations" && (
-            <div className="rounded-2xl border border-[#E5E5E5] bg-white p-6">
-              <h2 className="text-lg font-semibold">Automations &amp; Webhooks</h2>
-              <p className="mt-1 text-xs text-[#737373]">
-                Open any form&apos;s Connect tab to trigger Slack, Google Sheets, Notion, HubSpot, or
-                signed webhooks on every submission.
-              </p>
-              <div className="mt-5 space-y-2.5">
-                {forms?.map((f) => (
-                  <div
-                    key={f.id}
-                    className="flex items-center justify-between rounded-xl border border-[#E5E5E5] p-3.5"
-                  >
-                    <span className="text-sm font-medium">{f.title}</span>
-                    <Link
-                      href={`/forms/${f.id}/connect`}
-                      className="rounded-lg bg-[#262627] px-3 py-1.5 text-xs font-semibold text-white"
-                    >
-                      Configure Connect →
-                    </Link>
-                  </div>
-                ))}
               </div>
             </div>
           )}
@@ -916,9 +765,6 @@ export function WorkspaceView() {
                     Completion rates and response volume across your forms.
                   </p>
                 </div>
-                <span className="rounded-full bg-[#0D7A5F]/12 px-3 py-1 text-xs font-semibold text-[#0D7A5F]">
-                  {activePlan.name} Plan
-                </span>
               </div>
               <div className="mt-5 space-y-2.5">
                 {forms?.map((f) => (
@@ -962,7 +808,9 @@ export function WorkspaceView() {
                       onClick={() => void generateWithAi(tpl.title)}
                       className="flex items-center gap-3 rounded-xl border border-[#E5E5E5] p-4 text-left transition hover:border-[#191919]/30 hover:bg-[#FAFAFA]"
                     >
-                      <span className={cn("grid size-10 place-items-center rounded-xl", tpl.accent)}>
+                      <span
+                        className={cn("grid size-10 place-items-center rounded-xl", tpl.accent)}
+                      >
                         <Icon className="size-5" />
                       </span>
                       <div>
@@ -979,7 +827,6 @@ export function WorkspaceView() {
       </div>
 
       {/* Modals */}
-      <PlansModal open={plansOpen} onClose={() => setPlansOpen(false)} />
 
       {previewForm && (
         <LivePreviewModal

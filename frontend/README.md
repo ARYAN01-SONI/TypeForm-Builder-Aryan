@@ -57,7 +57,7 @@ Route groups `(creator)` and `(public)` sort the routes into folders without cha
 | `/forms/[formId]/*`        | `(creator)/forms/[formId]/layout.tsx`    | Server layout; Client `FormTopBar` (title, tabs, save status, publish) in `Suspense`                                                              |
 | `…/create`                 | `create/page.tsx`                        | Client `Builder` (fallback `BuilderSkeleton`)                                                                                                     |
 | `…/share` · `…/results`    | `share/page.tsx` · `results/page.tsx`    | Client `SharePanel` · `ResultsView`                                                                                                               |
-| `…/workflow` · `…/connect` | `workflow/page.tsx` · `connect/page.tsx` | Server, static `ComingSoon`                                                                                                                       |
+| `…/workflow`               | `workflow/page.tsx`                      | Server page rendering the Client `LogicEditor`                                                                                                    |
 | `/to/[slug]`               | `(public)/to/[slug]/page.tsx`            | **Server** fetches the form (`getPublicForm`) for `generateMetadata` and the page, then renders Client `FormFlow`; `notFound()` → `not-found.tsx` |
 | anything else              | `app/not-found.tsx`                      | Server                                                                                                                                            |
 

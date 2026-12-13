@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  CheckCircle2,
-  Headphones,
-  MessageCircle,
-  Send,
-  Sparkles,
-  User,
-  X,
-} from "lucide-react";
+import { CheckCircle2, Headphones, MessageCircle, Send, Sparkles, User, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
@@ -211,7 +203,13 @@ function generateBotReply(query: string, locale: Locale): { text: string; showEs
     };
   }
 
-  if (q.includes("preview") || q.includes("देख") || q.includes("प्रीव्यू") || q.includes("vorschau") || q.includes("プレビュー")) {
+  if (
+    q.includes("preview") ||
+    q.includes("देख") ||
+    q.includes("प्रीव्यू") ||
+    q.includes("vorschau") ||
+    q.includes("プレビュー")
+  ) {
     return {
       text:
         locale === "hi"
@@ -221,17 +219,31 @@ function generateBotReply(query: string, locale: Locale): { text: string; showEs
     };
   }
 
-  if (q.includes("pay") || q.includes("upi") || q.includes("paytm") || q.includes("phonepe") || q.includes("gpay") || q.includes("plan") || q.includes("पेमेंट")) {
+  if (
+    q.includes("pay") ||
+    q.includes("upi") ||
+    q.includes("paytm") ||
+    q.includes("phonepe") ||
+    q.includes("gpay") ||
+    q.includes("plan") ||
+    q.includes("पेमेंट")
+  ) {
     return {
       text:
         locale === "hi"
-          ? "Workspace में 'View plans' पर क्लिक करके आप Paytm, PhonePe, GPay, UPI QR या Card से पेमेंट कर सकते हैं। फ़ॉर्म के अंदर भी Payment सवाल जोड़ा जा सकता है।"
-          : "Click 'View plans' in Workspace to upgrade using Paytm, PhonePe, GPay, live UPI QR, or Card. You can also add a Payment block inside any form!",
+          ? "Formflow पूरी तरह मुफ़्त है — कोई प्लान या अपग्रेड नहीं। फ़ॉर्म के अंदर Payment सवाल जोड़ा जा सकता है।"
+          : "Formflow is completely free: there are no plans or upgrades. You can add a Payment block inside any form to collect payments from respondents.",
       showEscalate: false,
     };
   }
 
-  if (q.includes("link") || q.includes("public") || q.includes("share") || q.includes("publish") || q.includes("लिंक")) {
+  if (
+    q.includes("link") ||
+    q.includes("public") ||
+    q.includes("share") ||
+    q.includes("publish") ||
+    q.includes("लिंक")
+  ) {
     return {
       text:
         locale === "hi"
@@ -241,7 +253,13 @@ function generateBotReply(query: string, locale: Locale): { text: string; showEs
     };
   }
 
-  if (q.includes("lang") || q.includes("hindi") || q.includes("भाषा") || q.includes("voice") || q.includes("ai")) {
+  if (
+    q.includes("lang") ||
+    q.includes("hindi") ||
+    q.includes("भाषा") ||
+    q.includes("voice") ||
+    q.includes("ai")
+  ) {
     return {
       text:
         locale === "hi"
@@ -282,8 +300,10 @@ export function SupportChatbot() {
   const [submittedTicket, setSubmittedTicket] = useState<SupportTicket | null>(null);
 
   const listRef = useRef<HTMLDivElement>(null);
+  const nextId = useRef(0);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- re-localize the untouched greeting
     setMessages((prev) =>
       prev.length === 1 && prev[0]?.id === "welcome"
         ? [{ id: "welcome", sender: "bot", text: copy.greeting }]
@@ -293,6 +313,7 @@ export function SupportChatbot() {
 
   useEffect(() => {
     if (!hydrated) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- prefill from the persisted profile
     setName(rawUser.name);
     setEmail(rawUser.email);
   }, [hydrated, rawUser.name, rawUser.email]);
@@ -304,10 +325,10 @@ export function SupportChatbot() {
   const sendMessage = (text: string) => {
     const clean = text.trim();
     if (!clean) return;
-    const userMsg: ChatMessage = { id: `u-${Date.now()}`, sender: "user", text: clean };
+    const userMsg: ChatMessage = { id: `u-${nextId.current++}`, sender: "user", text: clean };
     const reply = generateBotReply(clean, locale);
     const botMsg: ChatMessage = {
-      id: `b-${Date.now() + 1}`,
+      id: `b-${nextId.current++}`,
       sender: "bot",
       text: reply.text,
       showEscalate: reply.showEscalate,
@@ -358,7 +379,7 @@ export function SupportChatbot() {
                 </div>
               </div>
               <div className="flex items-center gap-1.5">
-                <LanguageSwitcher variant="dark" />
+                <LanguageSwitcher dark />
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
@@ -377,7 +398,9 @@ export function SupportChatbot() {
                 onClick={() => setTab("ai")}
                 className={cn(
                   "flex items-center justify-center gap-1.5 rounded-lg py-1.5 transition",
-                  tab === "ai" ? "bg-white text-[#5B21B6] shadow-xs" : "text-white/85 hover:text-white",
+                  tab === "ai"
+                    ? "bg-white text-[#5B21B6] shadow-xs"
+                    : "text-white/85 hover:text-white",
                 )}
               >
                 <Sparkles className="size-3.5" /> {copy.tabAi}
@@ -387,7 +410,9 @@ export function SupportChatbot() {
                 onClick={() => setTab("team")}
                 className={cn(
                   "flex items-center justify-center gap-1.5 rounded-lg py-1.5 transition",
-                  tab === "team" ? "bg-white text-[#5B21B6] shadow-xs" : "text-white/85 hover:text-white",
+                  tab === "team"
+                    ? "bg-white text-[#5B21B6] shadow-xs"
+                    : "text-white/85 hover:text-white",
                 )}
               >
                 <Headphones className="size-3.5" /> {copy.tabTeam}
@@ -437,7 +462,14 @@ export function SupportChatbot() {
                     key={chip}
                     type="button"
                     onClick={() => {
-                      if (chip.toLowerCase().includes("team") || chip.includes("टीम") || chip.includes("equipo") || chip.includes("équipe") || chip.includes("チーム") || chip.includes("الفريق")) {
+                      if (
+                        chip.toLowerCase().includes("team") ||
+                        chip.includes("टीम") ||
+                        chip.includes("equipo") ||
+                        chip.includes("équipe") ||
+                        chip.includes("チーム") ||
+                        chip.includes("الفريق")
+                      ) {
                         setTab("team");
                       } else {
                         sendMessage(chip);

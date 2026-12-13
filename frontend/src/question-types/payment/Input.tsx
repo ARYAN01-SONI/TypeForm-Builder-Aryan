@@ -53,7 +53,8 @@ export function PaymentInput({
 
   const openUpiApp = (scheme: "paytmmp" | "phonepe" | "tez") => {
     if (mode !== "live") return;
-    window.location.href = scheme === "tez" ? `tez://upi/pay?${upiQuery}` : `${scheme}://pay?${upiQuery}`;
+    window.location.href =
+      scheme === "tez" ? `tez://upi/pay?${upiQuery}` : `${scheme}://pay?${upiQuery}`;
   };
 
   const formatCard = (val: string) =>
@@ -101,7 +102,7 @@ export function PaymentInput({
       <div className="max-w-lg rounded-xl border border-answer/25 bg-answer/5 p-5 shadow-xs">
         <div className="mb-4 flex items-center justify-between border-b border-answer/15 pb-3">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-question/60">
+            <p className="text-xs font-medium tracking-wider text-question/60 uppercase">
               {description}
             </p>
             <p className="mt-0.5 text-2xl font-bold text-question">
@@ -252,7 +253,9 @@ export function PaymentInput({
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-question/70">Expiry</label>
+                    <label className="mb-1 block text-xs font-medium text-question/70">
+                      Expiry
+                    </label>
                     <input
                       type="text"
                       inputMode="numeric"

@@ -97,7 +97,12 @@ export function buildQuestionsFromPrompt(prompt: string): {
   const title = clean.length > 48 ? `${clean.slice(0, 45)}…` : clean || "AI Generated Form";
   const lower = clean.toLowerCase();
 
-  if (lower.includes("payment") || lower.includes("paytm") || lower.includes("checkout") || lower.includes("ticket")) {
+  if (
+    lower.includes("payment") ||
+    lower.includes("paytm") ||
+    lower.includes("checkout") ||
+    lower.includes("ticket")
+  ) {
     return {
       title,
       questions: [
@@ -107,14 +112,27 @@ export function buildQuestionsFromPrompt(prompt: string): {
       ],
     };
   }
-  if (lower.includes("research") || lower.includes("study") || lower.includes("participant") || lower.includes("classmate")) {
+  if (
+    lower.includes("research") ||
+    lower.includes("study") ||
+    lower.includes("participant") ||
+    lower.includes("classmate")
+  ) {
     return {
       title,
       questions: [
         { type: "short_text", title: "What is your full name or participant ID?", required: true },
         { type: "email", title: "Best email to reach you for the study?", required: true },
-        { type: "multiple_choice", title: "What is your current experience level with this topic?", required: true },
-        { type: "yes_no", title: "Do you consent to participate in this research study?", required: true },
+        {
+          type: "multiple_choice",
+          title: "What is your current experience level with this topic?",
+          required: true,
+        },
+        {
+          type: "yes_no",
+          title: "Do you consent to participate in this research study?",
+          required: true,
+        },
       ],
     };
   }
@@ -123,7 +141,11 @@ export function buildQuestionsFromPrompt(prompt: string): {
     questions: [
       { type: "short_text", title: `Welcome! What's your name?`, required: true },
       { type: "email", title: "What's your email address?", required: true },
-      { type: "rating", title: `How would you rate your experience with ${title}?`, required: true },
+      {
+        type: "rating",
+        title: `How would you rate your experience with ${title}?`,
+        required: true,
+      },
       { type: "long_text", title: "Any additional thoughts or feedback?" },
     ],
   };
@@ -211,7 +233,7 @@ export function CreateFormModal({
 
         {/* Option 1: AI Form Generator */}
         <div className="mt-6 rounded-2xl border border-[#7C3AED]/25 bg-gradient-to-br from-[#7C3AED]/8 to-[#0445AF]/5 p-5">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#7C3AED]">
+          <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-[#7C3AED] uppercase">
             <Sparkles className="size-3.5" /> Create with Formflow AI
           </div>
           <div className="mt-3 flex flex-col gap-2.5 sm:flex-row">
@@ -278,13 +300,13 @@ export function CreateFormModal({
                 onClick={() => void createFromBlueprint(tpl.id, tpl.title, tpl.questions)}
                 className="flex items-center gap-3.5 rounded-2xl border border-line bg-canvas p-4 text-left transition hover:border-ink/25 hover:bg-panel disabled:opacity-60"
               >
-                <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", tpl.accent)}>
+                <span
+                  className={cn("grid size-10 shrink-0 place-items-center rounded-xl", tpl.accent)}
+                >
                   <Icon className="size-5" />
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">
-                    {busy ? "Creating…" : tpl.title}
-                  </p>
+                  <p className="truncate text-sm font-semibold">{busy ? "Creating…" : tpl.title}</p>
                   <p className="truncate text-xs text-ink-muted">{tpl.subtitle}</p>
                 </div>
               </button>

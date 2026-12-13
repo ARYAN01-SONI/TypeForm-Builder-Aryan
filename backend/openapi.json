@@ -1469,6 +1469,62 @@
         }
       }
     },
+    "/api/v1/network-info": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Get Network Info",
+        "description": "Return this machine's local Wi-Fi/LAN IPv4 address so phone QR links work.",
+        "operationId": "get_network_info",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Get Network Info"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -2523,7 +2579,9 @@
           "email",
           "number",
           "yes_no",
-          "rating"
+          "rating",
+          "file_upload",
+          "payment"
         ],
         "title": "QuestionType"
       },

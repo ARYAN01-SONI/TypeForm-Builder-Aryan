@@ -25,7 +25,7 @@ export function PublishControls({ formId }: { formId: string }) {
   return (
     <>
       <Button
-        variant="outline"
+        variant="secondary"
         size="sm"
         onClick={() => {
           exportFormAsPdf(form);
@@ -39,12 +39,13 @@ export function PublishControls({ formId }: { formId: string }) {
 
       {!live && (
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
           disabled={publish.isPending}
           onClick={() =>
             publish.mutate(false, {
-              onSuccess: () => toast.success("Draft saved! You can find it anytime in your Workspace."),
+              onSuccess: () =>
+                toast.success("Draft saved! You can find it anytime in your Workspace."),
             })
           }
           className="gap-1.5"

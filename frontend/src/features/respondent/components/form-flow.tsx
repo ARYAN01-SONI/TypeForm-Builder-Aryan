@@ -55,7 +55,15 @@ const slide = {
   }),
 };
 
-export function FormFlow({ form, previewOnly = false, embedded = false }: { form: PublicForm; previewOnly?: boolean; embedded?: boolean }) {
+export function FormFlow({
+  form,
+  previewOnly = false,
+  embedded = false,
+}: {
+  form: PublicForm;
+  previewOnly?: boolean;
+  embedded?: boolean;
+}) {
   const welcome = form.settings?.welcome_screen;
   const { state, dispatch } = useFormFlow(form, Boolean(welcome?.title?.trim()), previewOnly);
   const { questions, index, direction, status } = state;
@@ -74,9 +82,7 @@ export function FormFlow({ form, previewOnly = false, embedded = false }: { form
     if (status === "done") {
       speakText(form.settings?.thank_you_screen?.title || "Thank you for completing this form!");
     } else if (question) {
-      speakText(
-        `${question.title}${question.description ? `. ${question.description}` : ""}`,
-      );
+      speakText(`${question.title}${question.description ? `. ${question.description}` : ""}`);
     } else if (welcome?.title) {
       speakText(welcome.title);
     }
@@ -158,7 +164,11 @@ export function FormFlow({ form, previewOnly = false, embedded = false }: { form
           ref={main}
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
-          className={embedded ? "relative h-full w-full overflow-hidden bg-form-bg text-question" : "relative h-dvh overflow-hidden bg-form-bg text-question"}
+          className={
+            embedded
+              ? "relative h-full w-full overflow-hidden bg-form-bg text-question"
+              : "relative h-dvh overflow-hidden bg-form-bg text-question"
+          }
         >
           <GlassAmbientOrbs />
           <CursorGlow color="rgba(4, 69, 175, 0.08)" size={460} />
@@ -189,24 +199,23 @@ export function FormFlow({ form, previewOnly = false, embedded = false }: { form
                     }
                     onSubmit={next}
                   />
+                ) : welcome?.title?.trim() ? (
+                  <WelcomeScreen
+                    screen={welcome}
+                    questionCount={questions.length}
+                    titleId={titleId}
+                    onStart={next}
+                  />
                 ) : (
-                  welcome?.title?.trim() ? (
-                    <WelcomeScreen
-                      screen={welcome}
-                      questionCount={questions.length}
-                      titleId={titleId}
-                      onStart={next}
-                    />
-                  ) : (
-                    <div className="mx-auto max-w-md text-center">
-                      <h1 id={titleId} className="text-2xl font-medium">
-                        {form.title || "Untitled form"}
-                      </h1>
-                      <p className="mt-2 text-sm text-question/70">
-                        This form doesn&apos;t have any questions yet. Add a question in the builder to test it here.
-                      </p>
-                    </div>
-                  )
+                  <div className="mx-auto max-w-md text-center">
+                    <h1 id={titleId} className="text-2xl font-medium">
+                      {form.title || "Untitled form"}
+                    </h1>
+                    <p className="mt-2 text-sm text-question/70">
+                      This form doesn&apos;t have any questions yet. Add a question in the builder
+                      to test it here.
+                    </p>
+                  </div>
                 )
               }
             </Slide>
@@ -227,11 +236,9 @@ export function FormFlow({ form, previewOnly = false, embedded = false }: { form
                 ) : (
                   <VolumeX className="size-3.5 text-ink-muted" />
                 )}
-                <span className="hidden sm:inline">
-                  {voiceEnabled ? t.voiceOn : t.voiceOff}
-                </span>
+                <span className="hidden sm:inline">{voiceEnabled ? t.voiceOn : t.voiceOff}</span>
               </button>
-              <LanguageSwitcher variant="light" />
+              <LanguageSwitcher />
             </div>
             {question && (
               <FlowNav

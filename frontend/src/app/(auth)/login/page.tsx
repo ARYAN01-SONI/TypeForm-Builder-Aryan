@@ -39,7 +39,7 @@ export default function LoginPage() {
       loginWithProvider(provider);
       toast.success(`Signed in with ${provider[0]!.toUpperCase()}${provider.slice(1)}`);
       queryClient.clear();
-    router.push("/workspace");
+      router.push("/workspace");
     }, 450);
   };
 
@@ -144,7 +144,7 @@ export default function LoginPage() {
             <div className="mt-6 space-y-2.5">
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 className="h-10 w-full justify-center gap-2.5 font-medium"
                 disabled={loadingProvider !== null}
                 onClick={() => handleOAuth("google")}
@@ -155,7 +155,7 @@ export default function LoginPage() {
               <div className="grid grid-cols-2 gap-2.5">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   className="h-10 justify-center gap-2 font-medium"
                   disabled={loadingProvider !== null}
                   onClick={() => handleOAuth("github")}
@@ -165,7 +165,7 @@ export default function LoginPage() {
                 </Button>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   className="h-10 justify-center gap-2 font-medium"
                   disabled={loadingProvider !== null}
                   onClick={() => handleOAuth("microsoft")}

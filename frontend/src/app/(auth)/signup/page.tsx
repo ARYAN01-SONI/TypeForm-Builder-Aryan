@@ -12,7 +12,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuthStore } from "@/lib/auth/auth-store";
 
-const ROLES = ["Product & Design", "Engineering", "Marketing & Growth", "HR & Recruiting", "Founder"];
+const ROLES = [
+  "Product & Design",
+  "Engineering",
+  "Marketing & Growth",
+  "HR & Recruiting",
+  "Founder",
+];
 
 export default function SignupPage() {
   const router = useRouter();
@@ -43,7 +49,7 @@ export default function SignupPage() {
       loginWithProvider(provider);
       toast.success(`Signed up with ${provider[0]!.toUpperCase()}${provider.slice(1)}`);
       queryClient.clear();
-    router.push("/workspace");
+      router.push("/workspace");
     }, 450);
   };
 
@@ -81,7 +87,7 @@ export default function SignupPage() {
           <ul className="space-y-3 text-sm text-white/85">
             {[
               "Unlimited forms, branching logic & custom themes",
-              "Real-time Slack, Google Sheets, Notion & Webhook sync",
+              "Logic jumps, custom themes & CSV export, all free",
               "Payment collection & drag-and-drop file uploads",
               "Instant CSV export & question-level drop-off analytics",
             ].map((item) => (
@@ -124,7 +130,7 @@ export default function SignupPage() {
               <Button
                 key={provider}
                 type="button"
-                variant="outline"
+                variant="secondary"
                 className="h-10 capitalize"
                 disabled={loadingProvider !== null}
                 onClick={() => handleOAuth(provider)}

@@ -30,7 +30,7 @@ export function BrandMarquee() {
       <div className="mx-auto max-w-6xl px-4 text-center">
         <p
           className={cn(
-            "text-xs font-semibold uppercase tracking-[0.2em]",
+            "text-xs font-semibold tracking-[0.2em] uppercase",
             isLight ? "text-[#191919]/50" : "text-white/45",
           )}
         >

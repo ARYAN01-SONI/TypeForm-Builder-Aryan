@@ -12,13 +12,12 @@ The URLs follow Typeform's own structure, which makes the app feel familiar.
 | `/workspace` | Forms list: create, rename, duplicate, delete, status, response count | Client (TanStack Query) |
 | `/forms/[formId]/create` | **Builder** | Client |
 | `/forms/[formId]/workflow` | **Logic editor** (logic jumps) | Client |
-| `/forms/[formId]/connect` | Integrations placeholder | Static |
 | `/forms/[formId]/share` | Public link, copy button, publish state | Client |
 | `/forms/[formId]/results` | Summary tab + Responses tab | Client |
 | `/to/[slug]` | **Public respondent flow** | Server fetches the form (fast first paint, OG metadata); then client-side interaction |
 
 Route groups keep layouts apart:
-- `(creator)/` gets the app chrome: top bar and the form tabs Create · Workflow · Connect · Share · Results.
+- `(creator)/` gets the app chrome: top bar and the form tabs Create · Workflow · Share · Results.
 - `(public)/` is bare and full-screen, with no creator chrome.
 
 ## Code organisation: feature folders

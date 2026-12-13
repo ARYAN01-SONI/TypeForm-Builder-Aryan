@@ -74,6 +74,7 @@ export function LivePreviewModal({
         })
         .catch(() => setLanUrl(`${loc.origin}${path}`));
     } else {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- window is client-only
       setLanUrl(`${loc.origin}${path}`);
     }
   }, [open, form.slug]);
@@ -83,7 +84,6 @@ export function LivePreviewModal({
   const isPublished = form.status === "published";
   const publicPath = `/to/${form.slug}`;
   const publicForm: PublicForm = {
-    id: form.id,
     title: form.title,
     slug: form.slug,
     theme: form.theme,
@@ -155,7 +155,11 @@ export function LivePreviewModal({
                 }}
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 text-xs font-medium text-white hover:bg-white/20"
               >
-                {copied ? <Check className="size-3.5 text-emerald-400" /> : <Copy className="size-3.5" />}
+                {copied ? (
+                  <Check className="size-3.5 text-emerald-400" />
+                ) : (
+                  <Copy className="size-3.5" />
+                )}
                 {copied ? "Copied" : "Copy Link"}
               </button>
               <a
@@ -200,7 +204,12 @@ export function LivePreviewModal({
           )}
         >
           <PreviewBoundary onReset={() => setPreviewKey((k) => k + 1)}>
-            <FormFlow key={`${form.id}-${previewKey}`} form={publicForm} previewOnly={!isPublished} embedded />
+            <FormFlow
+              key={`${form.id}-${previewKey}`}
+              form={publicForm}
+              previewOnly={!isPublished}
+              embedded
+            />
           </PreviewBoundary>
         </div>
       </div>

@@ -48,7 +48,9 @@ export function LandingNavbar() {
           aria-label="Primary"
           className={cn(
             "hidden items-center gap-5 text-xs font-medium lg:flex",
-            isDark ? "text-white/70 [&_a:hover]:text-white" : "text-[#525255] [&_a:hover]:text-[#191919]",
+            isDark
+              ? "text-white/70 [&_a:hover]:text-white"
+              : "text-[#525255] [&_a:hover]:text-[#191919]",
           )}
         >
           <a href="#video-demo" className="transition">
@@ -173,19 +175,39 @@ export function LandingNavbar() {
             )}
           >
             <nav className="flex flex-col gap-2 text-sm font-medium">
-              <a href="#video-demo" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2 hover:bg-black/5">
+              <a
+                href="#video-demo"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg px-3 py-2 hover:bg-black/5"
+              >
                 {t.navTour}
               </a>
-              <a href="#features" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2 hover:bg-black/5">
+              <a
+                href="#features"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg px-3 py-2 hover:bg-black/5"
+              >
                 {t.navFeatures}
               </a>
-              <a href="#templates" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2 hover:bg-black/5">
+              <a
+                href="#templates"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg px-3 py-2 hover:bg-black/5"
+              >
                 {t.navTemplates}
               </a>
-              <Link href="/account" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2 hover:bg-black/5">
+              <Link
+                href="/account"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg px-3 py-2 hover:bg-black/5"
+              >
                 {t.navLinked}
               </Link>
-              <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2 hover:bg-black/5">
+              <Link
+                href="/login"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg px-3 py-2 hover:bg-black/5"
+              >
                 {t.login}
               </Link>
             </nav>

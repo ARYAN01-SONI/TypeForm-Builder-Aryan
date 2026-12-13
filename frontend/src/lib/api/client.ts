@@ -5,12 +5,14 @@
  *   api.post("/forms/{form_id}/questions", { path: { form_id }, body: { type: "rating" } })
  *   api.url("/forms/{form_id}/responses/export.csv", { path: { form_id } })  // for links
  */
-import { useAuthStore } from "@/lib/auth/auth-store";
+import { DEFAULT_USER, useAuthStore } from "@/lib/auth/auth-store";
 import type { paths } from "@/types/api.generated";
 import { ApiError } from "./errors";
 
 const ENV_API_URL = process.env.NEXT_PUBLIC_API_URL;
+/** The configured API, except that a local default follows the page's LAN host (phone testing). */
 function getApiBaseUrl() {
+  if (ENV_API_URL && !/\/\/(localhost|127\.0\.0\.1)[:/]/.test(ENV_API_URL)) return ENV_API_URL;
   if (typeof window !== "undefined") {
     const host = window.location.hostname;
     if (host && host !== "localhost" && host !== "127.0.0.1") {
@@ -79,7 +81,8 @@ function getAuthHeaders(hasBody: boolean): Record<string, string> {
   if (hasBody) headers["Content-Type"] = "application/json";
   if (typeof window !== "undefined") {
     const user = useAuthStore.getState().user;
-    if (user?.email) headers["X-User-Email"] = user.email;
+    // The built-in demo profile maps to the backend's default (seeded) creator.
+    if (user?.email && user.email !== DEFAULT_USER.email) headers["X-User-Email"] = user.email;
     if (user?.name) headers["X-User-Name"] = user.name;
   }
   return headers;

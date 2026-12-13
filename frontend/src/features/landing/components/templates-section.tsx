@@ -11,7 +11,8 @@ const TEMPLATES = [
     title: "Customer Feedback & NPS",
     category: "Product",
     questions: "6 questions · 1 min",
-    description: "Measure satisfaction with rating scales, conditional follow-ups, and Slack alerts.",
+    description:
+      "Measure satisfaction with rating scales, conditional follow-ups, and Slack alerts.",
     icon: MessageSquareHeart,
     tintLight: "bg-blue-50 text-blue-600",
     tintDark: "bg-blue-500/20 text-sky-300",
@@ -20,7 +21,8 @@ const TEMPLATES = [
     title: "Product Waitlist & Beta",
     category: "Growth",
     questions: "5 questions · 45 sec",
-    description: "Capture qualified signups with email validation, role branching, and Sheets sync.",
+    description:
+      "Capture qualified signups with email validation, role branching, and Sheets sync.",
     icon: Rocket,
     tintLight: "bg-emerald-50 text-emerald-600",
     tintDark: "bg-emerald-500/20 text-emerald-300",
@@ -62,7 +64,7 @@ export function TemplatesSection() {
           <div className="max-w-xl">
             <p
               style={{ color: palette.accent }}
-              className="text-xs font-semibold uppercase tracking-wider"
+              className="text-xs font-semibold tracking-wider uppercase"
             >
               Ready-to-use templates
             </p>

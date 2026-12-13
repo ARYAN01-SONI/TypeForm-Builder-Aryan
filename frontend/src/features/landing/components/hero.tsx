@@ -156,9 +156,7 @@ export function HeroSection() {
 
           <h1 className="mt-6 text-4xl leading-[1.06] font-semibold tracking-tight sm:text-5xl lg:text-[56px]">
             {t.heroTitleStart}
-            <span
-              className={cn("bg-gradient-to-r bg-clip-text text-transparent", palette.pillBg)}
-            >
+            <span className={cn("bg-gradient-to-r bg-clip-text text-transparent", palette.pillBg)}>
               {t.heroTitleAccent}
             </span>
             {t.heroTitleEnd}
@@ -259,7 +257,11 @@ export function HeroSection() {
                   type="button"
                   onClick={() => setVoiceOn((v) => !v)}
                   title={voiceOn ? "Mute voice read-aloud" : "Read questions aloud"}
-                  style={voiceOn ? { backgroundColor: `${palette.accent}22`, color: palette.accent } : undefined}
+                  style={
+                    voiceOn
+                      ? { backgroundColor: `${palette.accent}22`, color: palette.accent }
+                      : undefined
+                  }
                   className={cn(
                     "rounded-full p-1.5 transition",
                     isDark
@@ -313,7 +315,7 @@ export function HeroSection() {
                     >
                       <span>1</span>
                       <ArrowRight className="size-3" />
-                      <span className="uppercase tracking-wider">Quick intro</span>
+                      <span className="tracking-wider uppercase">Quick intro</span>
                     </div>
                     <h2 className="text-2xl font-medium">
                       Hey there! What&apos;s your first name?
@@ -327,7 +329,7 @@ export function HeroSection() {
                         placeholder="Type or click mic to speak..."
                         style={{ color: isDark ? "#fff" : palette.accent }}
                         className={cn(
-                          "w-full border-b-2 bg-transparent pr-11 pb-2 text-xl outline-none transition",
+                          "w-full border-b-2 bg-transparent pr-11 pb-2 text-xl transition outline-none",
                           isDark
                             ? "border-white/25 placeholder:text-white/35 focus:border-white"
                             : "border-black/15 placeholder:text-black/30 focus:border-[#0445AF]",
@@ -381,7 +383,7 @@ export function HeroSection() {
                     >
                       <span>2</span>
                       <ArrowRight className="size-3" />
-                      <span className="uppercase tracking-wider">Use case</span>
+                      <span className="tracking-wider uppercase">Use case</span>
                     </div>
                     <h2 className="text-2xl font-medium">
                       Nice to meet you{name.trim() ? `, ${name.trim()}` : ""}! What are you
@@ -435,7 +437,7 @@ export function HeroSection() {
                     >
                       <span>3</span>
                       <ArrowRight className="size-3" />
-                      <span className="uppercase tracking-wider">Rating</span>
+                      <span className="tracking-wider uppercase">Rating</span>
                     </div>
                     <h2 className="text-2xl font-medium">How smooth does this feel so far?</h2>
                     <div className="flex items-center gap-2.5 pt-1">
@@ -496,8 +498,8 @@ export function HeroSection() {
                         isDark ? "text-white/65" : "text-[#5E5E60]",
                       )}
                     >
-                      That took 8 seconds. Now imagine your own brand, logic jumps, and Slack
-                      alerts wired up here.
+                      That took 8 seconds. Now imagine your own brand, logic jumps, and Slack alerts
+                      wired up here.
                     </p>
                     <div className="mt-5 flex items-center gap-3">
                       <Link

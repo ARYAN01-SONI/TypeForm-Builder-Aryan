@@ -21,10 +21,9 @@ TypeForm-Builder-Aryan/
 │   │   │   │   ├── layout.tsx                   # top bar
 │   │   │   │   ├── workspace/page.tsx
 │   │   │   │   └── forms/[formId]/
-│   │   │   │       ├── layout.tsx               # Create · Workflow · Connect · Share · Results tabs
+│   │   │   │       ├── layout.tsx               # Create · Workflow · Share · Results tabs
 │   │   │   │       ├── create/page.tsx
 │   │   │   │       ├── workflow/page.tsx        # logic editor
-│   │   │   │       ├── connect/page.tsx         # Coming soon
 │   │   │   │       ├── share/page.tsx
 │   │   │   │       └── results/page.tsx
 │   │   │   ├── (public)/to/[slug]/page.tsx      # respondent flow
