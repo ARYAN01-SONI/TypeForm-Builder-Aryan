@@ -24,26 +24,26 @@ uv run alembic upgrade head      # create / migrate app.db
 uv run uvicorn app.main:app --reload --port 8000
 ```
 
-| URL                              | What                                              |
-| -------------------------------- | ------------------------------------------------- |
-| http://localhost:8000/docs       | Swagger UI. You can try every endpoint from here. |
-| http://localhost:8000/health     | Liveness check: `{"status": "ok"}`                |
-| http://localhost:8000/api/v1/... | The API itself                                    |
+| What                                              | Live                                              | Local                            |
+| ------------------------------------------------- | ------------------------------------------------- | -------------------------------- |
+| Swagger UI. You can try every endpoint from here. | https://formflow-api-uuvv.onrender.com/docs       | http://localhost:8000/docs       |
+| Liveness check: `{"status": "ok"}`                | https://formflow-api-uuvv.onrender.com/health     | http://localhost:8000/health     |
+| The API itself                                    | https://formflow-api-uuvv.onrender.com/api/v1/... | http://localhost:8000/api/v1/... |
 
 ### Environment variables
 
 `app/core/config.py` (`Settings`) reads these from the environment or `.env`. Names are case-insensitive. `.env.example` lists all eight; it differs from the code defaults only in `SEED_ON_STARTUP`.
 
-| Variable                | Meaning                                                                                            | Default in `config.py`  | In `.env.example`                          |
-| ----------------------- | -------------------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------ |
-| `DATABASE_URL`          | SQLAlchemy URL of the SQLite file                                                                  | `sqlite:///./app.db`    | same; production: `sqlite:////data/app.db` |
-| `CORS_ORIGINS`          | Comma-separated frontend origins allowed by CORS                                                   | `http://localhost:3000` | same                                       |
-| `PUBLIC_BASE_URL`       | Frontend base URL, used to build share links `{PUBLIC_BASE_URL}/to/{slug}` (trailing `/` stripped) | `http://localhost:3000` | same                                       |
-| `SEED_ON_STARTUP`       | Seed demo data on startup if the database has no users                                             | `false`                 | `true`                                     |
-| `MAX_REQUEST_BYTES`     | Request body limit, enforced by `RequestGuard` (413 above it)                                      | `1000000`               | same                                       |
-| `APP_NAME`              | Title in the OpenAPI schema                                                                        | `Formflow API`          | same                                       |
-| `DEFAULT_CREATOR_NAME`  | Name of the single creator account                                                                 | `Alex Morgan`           | same                                       |
-| `DEFAULT_CREATOR_EMAIL` | Email that identifies that account                                                                 | `creator@formflow.dev`  | same                                       |
+| Variable                | Meaning                                                                                            | Default in `config.py`  | In `.env.example`                                                          |
+| ----------------------- | -------------------------------------------------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------- |
+| `DATABASE_URL`          | SQLAlchemy URL of the SQLite file                                                                  | `sqlite:///./app.db`    | same; with a persistent disk: `sqlite:////data/app.db`                     |
+| `CORS_ORIGINS`          | Comma-separated frontend origins allowed by CORS                                                   | `http://localhost:3000` | same; on Render: `https://formflow-aryan.vercel.app,http://localhost:3000` |
+| `PUBLIC_BASE_URL`       | Frontend base URL, used to build share links `{PUBLIC_BASE_URL}/to/{slug}` (trailing `/` stripped) | `http://localhost:3000` | same; on Render: `https://formflow-aryan.vercel.app`                       |
+| `SEED_ON_STARTUP`       | Seed demo data on startup if the database has no users                                             | `false`                 | `true`                                                                     |
+| `MAX_REQUEST_BYTES`     | Request body limit, enforced by `RequestGuard` (413 above it)                                      | `1000000`               | same                                                                       |
+| `APP_NAME`              | Title in the OpenAPI schema                                                                        | `Formflow API`          | same                                                                       |
+| `DEFAULT_CREATOR_NAME`  | Name of the single creator account                                                                 | `Alex Morgan`           | same                                                                       |
+| `DEFAULT_CREATOR_EMAIL` | Email that identifies that account                                                                 | `creator@formflow.dev`  | same                                                                       |
 
 ### Everyday commands
 

@@ -24,12 +24,12 @@ cp .env.example .env.local   # `make install` at the repo root does this for you
 npm run dev                  # http://localhost:3000 (start the backend on :8000 first)
 ```
 
-`/` redirects to `/workspace`. That redirect is configured in `next.config.ts`, not in a page. Open `/to/feedback` to fill in a seeded form.
+`/` is the landing page and `/workspace` is the builder. Open `/to/feedback` to fill in a seeded form. Live: https://formflow-aryan.vercel.app.
 
-| Variable              | Meaning                                                                            | Default (if unset)             | Example                                      |
-| --------------------- | ---------------------------------------------------------------------------------- | ------------------------------ | -------------------------------------------- |
-| `NEXT_PUBLIC_API_URL` | Backend base URL including `/api/v1`; read in `src/lib/api/client.ts`              | `http://localhost:8000/api/v1` | `https://formflow-api.up.railway.app/api/v1` |
-| `NEXT_PUBLIC_APP_URL` | This app's URL; used as `metadataBase` for OG/Twitter tags in `src/app/layout.tsx` | `http://localhost:3000`        | `https://formflow.vercel.app`                |
+| Variable              | Meaning                                                                            | Default (if unset)             | On Vercel                                       |
+| --------------------- | ---------------------------------------------------------------------------------- | ------------------------------ | ----------------------------------------------- |
+| `NEXT_PUBLIC_API_URL` | Backend base URL including `/api/v1`; read in `src/lib/api/client.ts`              | `http://localhost:8000/api/v1` | `https://formflow-api-uuvv.onrender.com/api/v1` |
+| `NEXT_PUBLIC_APP_URL` | This app's URL; used as `metadataBase` for OG/Twitter tags in `src/app/layout.tsx` | `http://localhost:3000`        | `https://formflow-aryan.vercel.app`             |
 
 `NEXT_PUBLIC_*` values are inlined at **build** time, so you have to rebuild after changing them. Share links are not built here: the backend returns `public_url`, built from its own `PUBLIC_BASE_URL`.
 
@@ -49,17 +49,17 @@ npm run dev                  # http://localhost:3000 (start the backend on :8000
 
 Route groups `(creator)` and `(public)` sort the routes into folders without changing the URLs. Pages are thin **Server Components** that render a feature's **Client Component**. Under `cacheComponents`, anything that reads the URL (`useParams`) sits inside `<Suspense>`, so the static shell can be prerendered and the rest streams in.
 
-| URL                        | File                                     | Server / Client                                                                                                                                   |
-| -------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                        | `next.config.ts` `redirects()`           | 307 to `/workspace`                                                                                                                               |
-| all                        | `app/layout.tsx` → `app/providers.tsx`   | Server root layout (Inter font, metadata) → Client providers: `QueryClient`, `TooltipProvider`, Sonner `Toaster`                                  |
-| `/workspace`               | `(creator)/workspace/page.tsx`           | Server header + Client `WorkspaceView`                                                                                                            |
-| `/forms/[formId]/*`        | `(creator)/forms/[formId]/layout.tsx`    | Server layout; Client `FormTopBar` (title, tabs, save status, publish) in `Suspense`                                                              |
-| `…/create`                 | `create/page.tsx`                        | Client `Builder` (fallback `BuilderSkeleton`)                                                                                                     |
-| `…/share` · `…/results`    | `share/page.tsx` · `results/page.tsx`    | Client `SharePanel` · `ResultsView`                                                                                                               |
-| `…/workflow`               | `workflow/page.tsx`                      | Server page rendering the Client `LogicEditor`                                                                                                    |
-| `/to/[slug]`               | `(public)/to/[slug]/page.tsx`            | **Server** fetches the form (`getPublicForm`) for `generateMetadata` and the page, then renders Client `FormFlow`; `notFound()` → `not-found.tsx` |
-| anything else              | `app/not-found.tsx`                      | Server                                                                                                                                            |
+| URL                     | File                                   | Server / Client                                                                                                                                   |
+| ----------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                     | `next.config.ts` `redirects()`         | 307 to `/workspace`                                                                                                                               |
+| all                     | `app/layout.tsx` → `app/providers.tsx` | Server root layout (Inter font, metadata) → Client providers: `QueryClient`, `TooltipProvider`, Sonner `Toaster`                                  |
+| `/workspace`            | `(creator)/workspace/page.tsx`         | Server header + Client `WorkspaceView`                                                                                                            |
+| `/forms/[formId]/*`     | `(creator)/forms/[formId]/layout.tsx`  | Server layout; Client `FormTopBar` (title, tabs, save status, publish) in `Suspense`                                                              |
+| `…/create`              | `create/page.tsx`                      | Client `Builder` (fallback `BuilderSkeleton`)                                                                                                     |
+| `…/share` · `…/results` | `share/page.tsx` · `results/page.tsx`  | Client `SharePanel` · `ResultsView`                                                                                                               |
+| `…/workflow`            | `workflow/page.tsx`                    | Server page rendering the Client `LogicEditor`                                                                                                    |
+| `/to/[slug]`            | `(public)/to/[slug]/page.tsx`          | **Server** fetches the form (`getPublicForm`) for `generateMetadata` and the page, then renders Client `FormFlow`; `notFound()` → `not-found.tsx` |
+| anything else           | `app/not-found.tsx`                    | Server                                                                                                                                            |
 
 ### Data flow
 

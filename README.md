@@ -113,13 +113,13 @@ make dev       # migrates the DB, then runs the API on :8000 and the web app on 
 
 Other ports: `make dev API_PORT=8010 WEB_PORT=3010`, with `CORS_ORIGINS` / `PUBLIC_BASE_URL` in `backend/.env` and `NEXT_PUBLIC_API_URL` / `NEXT_PUBLIC_APP_URL` in `frontend/.env.local` pointing at the same ports.
 
-| URL | What |
-|-----|------|
-| http://localhost:3000 | Web app (redirects to `/workspace`) |
-| http://localhost:8000/docs | Swagger UI: you can run the whole flow from here |
-| http://localhost:8000/health | Liveness check |
+| What | Live | Local (`make dev`) |
+|------|------|--------------------|
+| Web app (landing page; the builder is at `/workspace`) | https://formflow-aryan.vercel.app | http://localhost:3000 |
+| Swagger UI: you can run the whole flow from here | https://formflow-api-uuvv.onrender.com/docs | http://localhost:8000/docs |
+| Liveness check | https://formflow-api-uuvv.onrender.com/health | http://localhost:8000/health |
 
-On the first start of an empty database (no users yet) the backend seeds demo data, because `SEED_ON_STARTUP=true` in `backend/.env`. Seeded slugs: `feedback` (Customer Feedback Survey, 25 responses; a rating of 1–2 jumps to a follow-up question), `devsummt` (Event Registration, 15 responses, with the "Lavender" theme and a custom thank-you screen) and `ideasbox` ("Product Ideas", a draft). The API serves published forms at `/api/v1/public/forms/{slug}` and returns 404 for the draft. Open http://localhost:3000/to/feedback to fill one in.
+On the first start of an empty database (no users yet) the backend seeds demo data, because `SEED_ON_STARTUP=true` in `backend/.env`. Seeded slugs: `feedback` (Customer Feedback Survey, 25 responses; a rating of 1–2 jumps to a follow-up question), `devsummt` (Event Registration, 15 responses, with the "Lavender" theme and a custom thank-you screen) and `ideasbox` ("Product Ideas", a draft). The API serves published forms at `/api/v1/public/forms/{slug}` and returns 404 for the draft. Open https://formflow-aryan.vercel.app/to/feedback (or http://localhost:3000/to/feedback locally) to fill one in.
 
 ### Everyday commands
 
