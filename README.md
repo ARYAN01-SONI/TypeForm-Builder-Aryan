@@ -194,7 +194,7 @@ Both redeploy automatically on every push to `main`. Vercel sets `NEXT_PUBLIC_AP
 - [x] Deploy on free tiers: the frontend on **Vercel (Hobby)** and the backend on **Render (free web service)**. The free backend has no persistent disk and sleeps when idle, so the demo database is re-seeded on each restart (see [Known limitations](#known-limitations)).
 - [x] Add the live demo URL to this README.
 - [x] Make the GitHub repository public.
-- [ ] Tag `v1.0.0` and create a GitHub release.
+- [x] Tag `v1.0.0` and create a [GitHub release](https://github.com/ARYAN01-SONI/TypeForm-Builder-Aryan/releases/tag/v1.0.0).
 
 ## Known limitations
 
