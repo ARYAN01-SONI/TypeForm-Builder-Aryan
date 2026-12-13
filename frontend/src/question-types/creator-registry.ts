@@ -3,10 +3,12 @@
  * from `registry.ts` so the respondent page only downloads Inputs and schemas.
  */
 import { DropdownSettings } from "./dropdown/Settings";
+import { FileUploadSettings } from "./file-upload/Settings";
 import { LongTextSettings } from "./long-text/Settings";
 import { MultipleChoiceSettings } from "./multiple-choice/Settings";
 import { NumberSettings } from "./number/Settings";
 import { NumberSummaryView } from "./number/Summary";
+import { PaymentSettings } from "./payment/Settings";
 import { RatingSettings } from "./rating/Settings";
 import { RatingSummaryView } from "./rating/Summary";
 import { ChoiceSummaryView } from "./shared/choice-summary";
@@ -37,6 +39,8 @@ const creatorParts = {
   },
   yes_no: { SettingsPanel: null, SummaryView: YesNoSummaryView },
   rating: { SettingsPanel: RatingSettings, SummaryView: RatingSummaryView },
+  file_upload: { SettingsPanel: FileUploadSettings, SummaryView: TextSummaryView },
+  payment: { SettingsPanel: PaymentSettings, SummaryView: TextSummaryView },
 } satisfies Record<QuestionType, AnyCreatorParts>;
 
 export function getCreatorParts(type: QuestionType): AnyCreatorParts {

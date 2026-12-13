@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider, notifyManager } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Toaster } from "sonner";
+import { SupportChatbot } from "@/components/common/support-chatbot";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ApiError } from "@/lib/api/errors";
 
@@ -28,6 +29,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
+      <SupportChatbot />
       <Toaster position="bottom-center" richColors closeButton />
     </QueryClientProvider>
   );

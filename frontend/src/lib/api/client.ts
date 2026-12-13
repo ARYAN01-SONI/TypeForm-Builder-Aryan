@@ -5,10 +5,20 @@
  *   api.post("/forms/{form_id}/questions", { path: { form_id }, body: { type: "rating" } })
  *   api.url("/forms/{form_id}/responses/export.csv", { path: { form_id } })  // for links
  */
+import { useAuthStore } from "@/lib/auth/auth-store";
 import type { paths } from "@/types/api.generated";
 import { ApiError } from "./errors";
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+const ENV_API_URL = process.env.NEXT_PUBLIC_API_URL;
+function getApiBaseUrl() {
+  if (typeof window !== "undefined") {
+    const host = window.location.hostname;
+    if (host && host !== "localhost" && host !== "127.0.0.1") {
+      return `${window.location.protocol}//${host}:8000/api/v1`;
+    }
+  }
+  return ENV_API_URL ?? "http://localhost:8000/api/v1";
+}
 
 type Prefix = "/api/v1";
 type Method = "get" | "post" | "put" | "patch" | "delete";
@@ -61,17 +71,29 @@ function buildUrl(template: string, options: RawOptions = {}) {
   for (const [key, value] of Object.entries(options.query ?? {})) {
     if (value !== undefined) query.set(key, String(value));
   }
-  return `${BASE_URL}${path}${query.size ? `?${query}` : ""}`;
+  return `${getApiBaseUrl()}${path}${query.size ? `?${query}` : ""}`;
+}
+
+function getAuthHeaders(hasBody: boolean): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (hasBody) headers["Content-Type"] = "application/json";
+  if (typeof window !== "undefined") {
+    const user = useAuthStore.getState().user;
+    if (user?.email) headers["X-User-Email"] = user.email;
+    if (user?.name) headers["X-User-Name"] = user.name;
+  }
+  return headers;
 }
 
 async function request(method: Method, template: string, options: RawOptions = {}) {
   const url = buildUrl(template, options);
+  const hasBody = options.body !== undefined;
   let res: Response;
   try {
     res = await fetch(url, {
       method: method.toUpperCase(),
-      headers: options.body === undefined ? undefined : { "Content-Type": "application/json" },
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      headers: getAuthHeaders(hasBody),
+      body: hasBody ? JSON.stringify(options.body) : undefined,
       signal: options.signal,
       keepalive: options.keepalive,
     });

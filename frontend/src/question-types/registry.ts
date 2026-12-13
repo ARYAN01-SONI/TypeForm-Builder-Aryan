@@ -4,9 +4,11 @@
  */
 import { dropdown } from "./dropdown";
 import { email } from "./email";
+import { fileUpload } from "./file-upload";
 import { longText } from "./long-text";
 import { multipleChoice } from "./multiple-choice";
 import { number } from "./number";
+import { payment } from "./payment";
 import { rating } from "./rating";
 import { shortText } from "./short-text";
 import type { QuestionType, QuestionTypeDefinition } from "./types";
@@ -21,6 +23,8 @@ export const questionTypes = {
   dropdown,
   yes_no: yesNo,
   rating,
+  file_upload: fileUpload,
+  payment,
 } satisfies Record<QuestionType, unknown>;
 
 // Each entry has its own value/props types; generic callers (builder canvas, respondent

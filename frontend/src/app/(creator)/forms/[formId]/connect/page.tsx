@@ -1,12 +1,13 @@
-import { Plug } from "lucide-react";
-import { ComingSoon } from "@/components/common/coming-soon";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { ConnectView } from "@/features/connect/components/connect-view";
+
+export const metadata: Metadata = { title: "Connect" };
 
 export default function ConnectPage() {
   return (
-    <ComingSoon
-      icon={Plug}
-      title="Integrations"
-      description="Send new responses to Slack, Google Sheets, webhooks and more."
-    />
+    <Suspense>
+      <ConnectView />
+    </Suspense>
   );
 }

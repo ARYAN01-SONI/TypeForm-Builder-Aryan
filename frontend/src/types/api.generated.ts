@@ -699,7 +699,9 @@ export interface components {
       | "email"
       | "number"
       | "yes_no"
-      | "rating";
+      | "rating"
+      | "file_upload"
+      | "payment";
     /**
      * QuestionUpdate
      * @description Partial update. Omitted fields are left unchanged.

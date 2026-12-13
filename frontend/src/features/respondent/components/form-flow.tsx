@@ -8,8 +8,21 @@ import {
   m,
   useIsPresent,
 } from "framer-motion";
-import { useEffect, useEffectEvent, useId, useRef, type ReactNode, type TouchEvent } from "react";
+import { Volume2, VolumeX } from "lucide-react";
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type TouchEvent,
+} from "react";
+import { CursorGlow, GlassAmbientOrbs } from "@/components/common/cursor-glow";
+import { LanguageSwitcher } from "@/components/common/language-switcher";
+import { useT } from "@/lib/i18n/i18n-store";
 import { themeStyle } from "@/lib/theme";
+import { speakText, stopSpeaking } from "@/lib/voice/use-voice";
 import type { PublicForm } from "@/types/api";
 import { countAnswered, isLastStep, pathOf } from "../flow";
 import { useFormFlow } from "../use-form-flow";
@@ -17,25 +30,59 @@ import { FlowNav, PoweredBy, ProgressBar } from "./flow-chrome";
 import { QuestionStep } from "./question-step";
 import { ThankYouScreen, WelcomeScreen } from "./screens";
 
-// Typeform-like: the old screen slides up and fades out while the next rises from below.
+// Apple-style frosted blur + vertical spring slide transition.
 const ease = [0.22, 1, 0.36, 1] as const;
 const slide = {
-  enter: (direction: number) => ({ y: direction * 100, opacity: 0 }),
-  center: { y: 0, opacity: 1, transition: { duration: 0.4, delay: 0.08, ease } },
-  exit: (direction: number) => ({
-    y: direction * -100,
+  enter: (direction: number) => ({
+    y: direction * 84,
     opacity: 0,
-    transition: { duration: 0.3, ease },
+    scale: 0.98,
+    filter: "blur(8px)",
+  }),
+  center: {
+    y: 0,
+    opacity: 1,
+    scale: 1,
+    filter: "blur(0px)",
+    transition: { duration: 0.42, delay: 0.06, ease },
+  },
+  exit: (direction: number) => ({
+    y: direction * -84,
+    opacity: 0,
+    scale: 0.98,
+    filter: "blur(6px)",
+    transition: { duration: 0.28, ease },
   }),
 };
 
-export function FormFlow({ form }: { form: PublicForm }) {
-  const welcome = form.settings.welcome_screen;
-  const { state, dispatch } = useFormFlow(form, Boolean(welcome?.title?.trim()));
+export function FormFlow({ form, previewOnly = false, embedded = false }: { form: PublicForm; previewOnly?: boolean; embedded?: boolean }) {
+  const welcome = form.settings?.welcome_screen;
+  const { state, dispatch } = useFormFlow(form, Boolean(welcome?.title?.trim()), previewOnly);
   const { questions, index, direction, status } = state;
   const question = status === "done" ? undefined : questions[index];
   const isLast = isLastStep(state);
   const answered = countAnswered(state);
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const { t, meta } = useT();
+
+  // Read current question or welcome/thank-you screen aloud when Voice Mode is enabled.
+  useEffect(() => {
+    if (!voiceEnabled) {
+      stopSpeaking();
+      return;
+    }
+    if (status === "done") {
+      speakText(form.settings?.thank_you_screen?.title || "Thank you for completing this form!");
+    } else if (question) {
+      speakText(
+        `${question.title}${question.description ? `. ${question.description}` : ""}`,
+      );
+    } else if (welcome?.title) {
+      speakText(welcome.title);
+    }
+    return () => stopSpeaking();
+  }, [voiceEnabled, status, question, welcome, form.settings?.thank_you_screen?.title]);
+
   /** Progress counts the questions on the respondent's path, not the whole form. */
   const total = pathOf(state).length;
   const next = () => dispatch({ type: "next" });
@@ -73,7 +120,6 @@ export function FormFlow({ form }: { form: PublicForm }) {
     const gesture = wheel.current;
     if (event.timeStamp - gesture.last > 200) Object.assign(gesture, { sum: 0, done: false });
     gesture.last = event.timeStamp;
-    // A gesture that scrolls something (a long answer, the open list) never changes question.
     gesture.done ||= canScroll(event.target, event.deltaY, main.current);
     if (gesture.done) return;
     gesture.sum += event.deltaY;
@@ -82,14 +128,12 @@ export function FormFlow({ form }: { form: PublicForm }) {
     step(gesture.sum > 0);
   });
 
-  // Not passive, so the check above runs before the browser scrolls anything.
   useEffect(() => {
     const element = main.current;
     element?.addEventListener("wheel", onWheel, { passive: false });
     return () => element?.removeEventListener("wheel", onWheel);
   }, []);
 
-  // A vertical swipe is one step, unless it could scroll something that way.
   const swipe = useRef({ x: 0, y: 0, up: false, down: false });
   const onTouchStart = (event: TouchEvent<HTMLElement>) => {
     const { clientX: x = 0, clientY: y = 0 } = event.touches[0] ?? {};
@@ -106,15 +150,18 @@ export function FormFlow({ form }: { form: PublicForm }) {
   };
 
   return (
-    <LazyMotion features={domAnimation} strict>
+    <LazyMotion features={domAnimation}>
       <MotionConfig reducedMotion="user">
         <main
-          style={themeStyle(form.theme)}
+          dir={meta.dir}
+          style={themeStyle(form.theme ?? {})}
           ref={main}
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
-          className="relative h-dvh overflow-hidden bg-form-bg text-question"
+          className={embedded ? "relative h-full w-full overflow-hidden bg-form-bg text-question" : "relative h-dvh overflow-hidden bg-form-bg text-question"}
         >
+          <GlassAmbientOrbs />
+          <CursorGlow color="rgba(4, 69, 175, 0.08)" size={460} />
           {question && <ProgressBar answered={answered} total={total} />}
           <AnimatePresence initial={false} custom={direction}>
             <Slide
@@ -126,7 +173,7 @@ export function FormFlow({ form }: { form: PublicForm }) {
             >
               {({ live, titleId }) =>
                 status === "done" ? (
-                  <ThankYouScreen screen={form.settings.thank_you_screen} titleId={titleId} />
+                  <ThankYouScreen screen={form.settings?.thank_you_screen} titleId={titleId} />
                 ) : question ? (
                   <QuestionStep
                     question={question}
@@ -135,7 +182,7 @@ export function FormFlow({ form }: { form: PublicForm }) {
                     value={state.answers[question.id]}
                     error={state.errors[question.id]}
                     live={live}
-                    submitLabel={isLast ? "Submit" : "OK"}
+                    submitLabel={isLast ? t.submit : t.ok}
                     pending={status === "submitting"}
                     onChange={(value, options) =>
                       dispatch({ type: "answer", value, advance: options?.submit })
@@ -143,21 +190,49 @@ export function FormFlow({ form }: { form: PublicForm }) {
                     onSubmit={next}
                   />
                 ) : (
-                  welcome && (
+                  welcome?.title?.trim() ? (
                     <WelcomeScreen
                       screen={welcome}
                       questionCount={questions.length}
                       titleId={titleId}
                       onStart={next}
                     />
+                  ) : (
+                    <div className="mx-auto max-w-md text-center">
+                      <h1 id={titleId} className="text-2xl font-medium">
+                        {form.title || "Untitled form"}
+                      </h1>
+                      <p className="mt-2 text-sm text-question/70">
+                        This form doesn&apos;t have any questions yet. Add a question in the builder to test it here.
+                      </p>
+                    </div>
                   )
                 )
               }
             </Slide>
           </AnimatePresence>
-          {/* Solid on phones so it never covers content; floating over the page on larger screens. */}
-          <footer className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-between gap-3 bg-form-bg px-4 py-3 sm:pointer-events-none sm:bg-transparent sm:p-6 sm:*:pointer-events-auto">
-            <PoweredBy />
+          {/* Frosted glass footer bar */}
+          <footer className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-between gap-3 bg-form-bg/75 px-4 py-3 backdrop-blur-xl sm:pointer-events-none sm:bg-transparent sm:p-6 sm:backdrop-blur-none sm:*:pointer-events-auto">
+            <div className="flex flex-wrap items-center gap-2">
+              <PoweredBy />
+              <button
+                type="button"
+                onClick={() => setVoiceEnabled((v) => !v)}
+                aria-pressed={voiceEnabled}
+                title={voiceEnabled ? "Turn off voice read-aloud" : "Read questions aloud"}
+                className="inline-flex h-11 items-center gap-1.5 rounded-md bg-panel/85 px-2.5 text-xs font-medium text-ink shadow ring-1 ring-line backdrop-blur-md transition hover:bg-panel sm:h-8"
+              >
+                {voiceEnabled ? (
+                  <Volume2 className="size-3.5 text-answer" />
+                ) : (
+                  <VolumeX className="size-3.5 text-ink-muted" />
+                )}
+                <span className="hidden sm:inline">
+                  {voiceEnabled ? t.voiceOn : t.voiceOff}
+                </span>
+              </button>
+              <LanguageSwitcher variant="light" />
+            </div>
             {question && (
               <FlowNav
                 answered={answered}
@@ -186,7 +261,6 @@ function Slide({
 }: {
   direction: number;
   ready: boolean;
-  /** A new error refocuses the field (clicking OK leaves focus on a button that goes away). */
   error?: string;
   onArrived: () => void;
   children: (screen: { live: boolean; titleId: string }) => ReactNode;
@@ -196,7 +270,6 @@ function Slide({
   const titleId = useId();
   const ref = useRef<HTMLElement>(null);
 
-  // Arrive anyway if the slide can't run, e.g. in a background tab where animation frames pause.
   const arrive = useEffectEvent(onArrived);
   useEffect(() => {
     if (ready) return;
@@ -204,7 +277,6 @@ function Slide({
     return () => clearTimeout(timer);
   }, [ready]);
 
-  // Once live (or on an error), focus the answer field, or the screen so shortcuts and Enter work.
   useEffect(() => {
     const screen = ref.current;
     if (!live || !screen || screen.contains(document.activeElement)) return;
@@ -228,7 +300,6 @@ function Slide({
       onAnimationComplete={(definition) => definition === "center" && onArrived()}
       className="absolute inset-0 overflow-y-auto outline-none"
     >
-      {/* A fixed top, not centred, so an error or an open list never shifts the question. */}
       <div className="@container px-6 pt-[max(5rem,28dvh)] pb-28 sm:px-10">
         {children({ live, titleId })}
       </div>
@@ -236,19 +307,14 @@ function Slide({
   );
 }
 
-/** ↑/↓ in a text field only change question once the caret is already at the start/end. */
 function caretAtEdge(target: HTMLElement, up: boolean) {
   if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return true;
-  if (target.role === "combobox") return true; // the dropdown handles the arrows it needs
+  if (target.role === "combobox") return true;
   const { selectionStart: start, selectionEnd: end, value } = target;
-  if (start === null) return true; // email fields don't expose the caret
+  if (start === null) return true;
   return up ? end === 0 : start === value.length;
 }
 
-/**
- * Whether a wheel/swipe belongs to something else: an open dropdown, an overflowing list or text
- * field (even at its end), or the screen itself until its edge.
- */
 function canScroll(target: EventTarget | null, delta: number, root: Element | null) {
   if (root?.querySelector('[role="combobox"][aria-expanded="true"]')) return true;
   for (let el = target as Element | null; el && el !== root; el = el.parentElement) {

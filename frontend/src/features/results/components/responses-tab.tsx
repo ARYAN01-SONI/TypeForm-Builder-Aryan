@@ -14,7 +14,11 @@ import { EmptyState } from "@/components/common/empty-state";
 import { TypeBadge } from "@/components/common/type-badge";
 import { Button, buttonClass } from "@/components/ui/button";
 import { api } from "@/lib/api/client";
+import { ProBadge } from "@/components/common/pro-badge";
+import { PlansModal } from "@/features/billing/components/plans-modal";
+import { useIsPro } from "@/lib/billing/subscription-store";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 import { PAGE_SIZE, responsesQuery, useDeleteResponse } from "../api";
 import { formatAnswer, formatDate, questionNumbers } from "../format";
 import { ResponseDrawer } from "./response-drawer";
@@ -25,6 +29,8 @@ const cell = "border-b border-line px-4 py-3";
 export function ResponsesTab({ formId }: { formId: string }) {
   const [page, setPage] = useState(1);
   const [openId, setOpenId] = useState<string | null>(null);
+  const { isPro } = useIsPro();
+  const [plansOpen, setPlansOpen] = useState(false);
   const { data, error, refetch, isPlaceholderData } = useQuery(responsesQuery(formId, page));
   const remove = useDeleteResponse(formId);
   const tableRef = useRef<HTMLDivElement>(null);
@@ -77,12 +83,26 @@ export function ResponsesTab({ formId }: { formId: string }) {
     <>
       <div className="mb-4 flex items-center justify-between gap-4">
         <p className="text-sm text-ink-muted">Select a response to see it in full.</p>
-        <a
-          href={api.url("/forms/{form_id}/responses/export.csv", { path: { form_id: formId } })}
-          className={buttonClass({ variant: "secondary", size: "sm" })}
-        >
-          <Download /> Download CSV
-        </a>
+        {isPro ? (
+          <a
+            href={api.url("/forms/{form_id}/responses/export.csv", { path: { form_id: formId } })}
+            className={buttonClass({ variant: "secondary", size: "sm" })}
+          >
+            <Download /> Download CSV
+          </a>
+        ) : (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              toast.info("CSV Export is a Pro feature. Upgrade via PhonePe / Paytm!");
+              setPlansOpen(true);
+            }}
+            className="gap-1.5"
+          >
+            <Download /> Download CSV <ProBadge />
+          </Button>
+        )}
       </div>
 
       <div
@@ -176,6 +196,7 @@ export function ResponsesTab({ formId }: { formId: string }) {
         ))}
       </nav>
 
+      <PlansModal open={plansOpen} onClose={() => setPlansOpen(false)} />
       <ResponseDrawer
         response={data.items[index]}
         questions={data.questions}

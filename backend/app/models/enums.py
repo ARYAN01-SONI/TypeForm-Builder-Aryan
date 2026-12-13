@@ -17,6 +17,8 @@ class QuestionType(StrEnum):
     NUMBER = "number"
     YES_NO = "yes_no"
     RATING = "rating"
+    FILE_UPLOAD = "file_upload"
+    PAYMENT = "payment"
 
 
 class LogicOp(StrEnum):

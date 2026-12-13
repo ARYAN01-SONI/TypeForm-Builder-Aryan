@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "framer-motion";
 import { QuestionScreen } from "@/components/common/question-screen";
 import { DESCRIPTION_MAX, TITLE_MAX } from "@/lib/constants";
 import { getCreatorParts } from "@/question-types/creator-registry";
@@ -23,7 +24,12 @@ export function Canvas({
   const { Input } = getQuestionType(question.type);
   const { Editor } = getCreatorParts(question.type);
   return (
-    <div className="flex min-h-full items-center px-6 py-12 @lg:px-12 @3xl:px-20">
+    <motion.div
+      initial={{ opacity: 0, y: 16, scale: 0.985, filter: "blur(6px)" }}
+      animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+      className="flex min-h-full items-center px-6 py-12 @lg:px-12 @3xl:px-20"
+    >
       <QuestionScreen
         number={number}
         title={
@@ -61,6 +67,6 @@ export function Canvas({
           />
         )}
       </QuestionScreen>
-    </div>
+    </motion.div>
   );
 }

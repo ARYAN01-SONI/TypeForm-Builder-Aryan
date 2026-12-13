@@ -6,6 +6,10 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { EmptyState } from "@/components/common/empty-state";
+import { ProLockBanner } from "@/components/common/pro-badge";
+import { PlansModal } from "@/features/billing/components/plans-modal";
+import { useIsPro } from "@/lib/billing/subscription-store";
+import { toast } from "sonner";
 import { TypeBadge } from "@/components/common/type-badge";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,6 +39,8 @@ const END_LABEL = "End (thank-you screen)";
 export function LogicEditor() {
   const { formId } = useParams<{ formId: string }>();
   const { data: form, error } = useQuery(formQuery(formId));
+  const { isPro } = useIsPro();
+  const [plansOpen, setPlansOpen] = useState(false);
   const editLogic = useEditLogic(formId);
   useFlushOnLeave();
 
@@ -47,15 +53,28 @@ export function LogicEditor() {
 
   const { questions, logic } = form;
   /** Replaces one question's rules, keeping the whole set in form order. */
-  const setRules = (questionId: string, rules: LogicRule[]) =>
+  const setRules = (questionId: string, rules: LogicRule[]) => {
+    if (!isPro) {
+      toast.info("Conditional Branching Logic is a Pro feature. Upgrade via PhonePe / Paytm!");
+      setPlansOpen(true);
+      return;
+    }
     editLogic(
       questions.flatMap((q) =>
         q.id === questionId ? rules : logic.filter((r) => r.question_id === q.id),
       ),
     );
+  };
 
   return (
     <div className="mx-auto w-full max-w-3xl px-6 py-10">
+      {!isPro && (
+        <ProLockBanner
+          title="Conditional Branching Logic"
+          description="Route respondents dynamically based on their answers. Upgrade to Pro to edit & save logic jumps."
+          onUpgrade={() => setPlansOpen(true)}
+        />
+      )}
       <h1 className="text-2xl font-semibold tracking-tight">Logic</h1>
       <p className="mt-1 text-ink-muted">
         Send people to different questions based on their answers. A question&apos;s rules are
@@ -86,6 +105,7 @@ export function LogicEditor() {
           ))}
         </ol>
       )}
+      <PlansModal open={plansOpen} onClose={() => setPlansOpen(false)} />
     </div>
   );
 }

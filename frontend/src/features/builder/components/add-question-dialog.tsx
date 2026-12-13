@@ -1,8 +1,7 @@
 "use client";
 
-import { CreditCard, Search, Upload, type LucideIcon } from "lucide-react";
+import { Search } from "lucide-react";
 import { useState } from "react";
-import { SoonBadge } from "@/components/common/soon-badge";
 import { TypeBadge } from "@/components/common/type-badge";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -12,20 +11,12 @@ import type { QuestionType } from "@/types/api";
 const GROUPS: {
   label: string;
   types: QuestionType[];
-  comingSoon?: { label: string; icon: LucideIcon }[];
 }[] = [
   { label: "Contact info", types: ["email"] },
   { label: "Text", types: ["short_text", "long_text"] },
   { label: "Choice", types: ["multiple_choice", "dropdown", "yes_no"] },
   { label: "Rating & ranking", types: ["rating"] },
-  {
-    label: "Other",
-    types: ["number"],
-    comingSoon: [
-      { label: "Payment", icon: CreditCard },
-      { label: "File upload", icon: Upload },
-    ],
-  },
+  { label: "Other", types: ["number", "file_upload", "payment"] },
 ];
 
 const tileClass = "flex w-full items-center gap-3 rounded-md px-2 py-2 text-left text-sm";
@@ -47,8 +38,7 @@ export default function AddQuestionDialog({
     // Colour-coded like Typeform's categories: the colour of the group's types.
     color: getQuestionType(group.types[0]!).color,
     types: group.types.filter((type) => matches(getQuestionType(type).label)),
-    comingSoon: group.comingSoon?.filter((item) => matches(item.label)) ?? [],
-  })).filter((group) => group.types.length || group.comingSoon.length);
+  })).filter((group) => group.types.length);
 
   const pick = (type: QuestionType) => {
     onPick(type);
@@ -80,7 +70,7 @@ export default function AddQuestionDialog({
             />
           </div>
         </div>
-        <div className="grid min-h-72 grid-cols-5 gap-4 p-6">
+        <div className="grid min-h-72 grid-cols-2 gap-4 p-6 sm:grid-cols-3 md:grid-cols-5">
           {groups.map((group) => (
             <section key={group.label}>
               <h3
@@ -102,27 +92,11 @@ export default function AddQuestionDialog({
                     </button>
                   </li>
                 ))}
-                {group.comingSoon.map(({ label, icon: Icon }) => (
-                  <li key={label}>
-                    <div
-                      aria-disabled
-                      className={`${tileClass} cursor-not-allowed text-ink-subtle`}
-                    >
-                      <span className="grid size-6 place-items-center rounded bg-canvas">
-                        <Icon className="size-3.5" aria-hidden />
-                      </span>
-                      <span className="flex flex-col items-start gap-0.5">
-                        {label}
-                        <SoonBadge />
-                      </span>
-                    </div>
-                  </li>
-                ))}
               </ul>
             </section>
           ))}
           {groups.length === 0 && (
-            <p className="col-span-5 py-10 text-center text-sm text-ink-muted">
+            <p className="col-span-full py-10 text-center text-sm text-ink-muted">
               No form elements match “{search.trim()}”.
             </p>
           )}

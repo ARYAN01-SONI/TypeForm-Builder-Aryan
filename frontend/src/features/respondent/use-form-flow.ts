@@ -9,11 +9,15 @@ import { flowReducer, initFlow, pathOf, toAnswers } from "./flow";
 /** Long enough to see the picked choice blink, as Typeform does. */
 const AUTO_ADVANCE_MS = 300;
 
-export function useFormFlow(form: PublicForm, welcome: boolean) {
+export function useFormFlow(form: PublicForm, welcome: boolean, previewOnly = false) {
   const [state, dispatch] = useReducer(flowReducer, form, (f) =>
     initFlow(f.questions, f.logic, welcome),
   );
-  const [startedAt] = useState(() => new Date().toISOString());
+  const [startedAt, setStartedAt] = useState("");
+
+  useEffect(() => {
+    setStartedAt(new Date().toISOString());
+  }, []);
 
   useEffect(() => {
     if (!state.autoAdvance) return;
@@ -22,8 +26,13 @@ export function useFormFlow(form: PublicForm, welcome: boolean) {
   }, [state.autoAdvance, state.answers]);
 
   const submit = useEffectEvent(async () => {
+    if (previewOnly) {
+      dispatch({ type: "submitted" });
+      toast.info("Preview completed! Publish the form to save live responses.");
+      return;
+    }
     try {
-      await submitResponse(form.slug, toAnswers(state), startedAt);
+      await submitResponse(form.slug, toAnswers(state), startedAt || new Date().toISOString());
       dispatch({ type: "submitted" });
     } catch (error) {
       const invalid = error instanceof ApiError && error.status === 422 ? error.details : [];

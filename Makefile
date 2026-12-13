@@ -19,8 +19,8 @@ migrate: ## Apply database migrations
 
 dev: migrate ## Run the API on :API_PORT (8000) and the web app on :WEB_PORT (3000); Ctrl+C stops both
 	@trap 'kill 0' INT TERM EXIT; \
-	(cd backend && uv run uvicorn app.main:app --reload --port $(API_PORT)) & \
-	(cd frontend && npm run dev -- --port $(WEB_PORT)) & \
+	(cd backend && uv run uvicorn app.main:app --reload --host 0.0.0.0 --port $(API_PORT)) & \
+	(cd frontend && npm run dev -- -H 0.0.0.0 --port $(WEB_PORT)) & \
 	wait
 
 test: ## Run backend and frontend tests

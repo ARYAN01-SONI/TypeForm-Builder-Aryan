@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
+import { CursorGlow, GlassAmbientOrbs } from "@/components/common/cursor-glow";
 import { EmptyState } from "@/components/common/empty-state";
 import { Button } from "@/components/ui/button";
 import { formQuery } from "@/lib/api/forms";
@@ -76,7 +77,8 @@ export function Builder() {
     editForm({ settings: { thank_you_screen } });
 
   return (
-    <div className="flex min-h-0 flex-1 gap-2 bg-canvas p-2">
+    <div className="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-canvas p-2 lg:flex-row lg:overflow-hidden">
+      <CursorGlow color="rgba(4, 69, 175, 0.08)" size={400} showRing={false} />
       <QuestionList
         formId={formId}
         questions={questions}
@@ -84,15 +86,16 @@ export function Builder() {
         selectedId={thankYou ? THANK_YOU : selected?.id}
         onAdd={openAdd}
       />
-      <section aria-label="Preview" className="flex min-w-0 flex-1 flex-col gap-2">
+      <section aria-label="Preview" className="relative z-10 flex min-w-0 flex-1 flex-col gap-2">
         <DeviceToggle mobile={mobile} onChange={setMobile} />
         <div
           style={themeStyle(theme)}
           className={cn(
-            "@container mx-auto min-h-0 w-full flex-1 overflow-y-auto rounded-lg border border-line bg-form-bg text-question transition-[max-width] duration-300",
+            "@container relative mx-auto min-h-0 w-full flex-1 overflow-y-auto rounded-2xl border border-line bg-form-bg text-question shadow-sm transition-[max-width] duration-300",
             mobile && "max-w-[375px]",
           )}
         >
+          <GlassAmbientOrbs />
           {thankYou ? (
             <ThankYouCanvas screen={settings.thank_you_screen} onEdit={editThankYou} />
           ) : selected ? (

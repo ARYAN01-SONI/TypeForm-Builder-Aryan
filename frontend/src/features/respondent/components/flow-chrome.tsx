@@ -15,7 +15,7 @@ export function ProgressBar({ answered, total }: { answered: number; total: numb
     >
       <div
         className="h-full bg-answer transition-[width] duration-500 ease-out"
-        style={{ width: `${(answered / total) * 100}%` }}
+        style={{ width: `${total > 0 ? (answered / total) * 100 : 0}%` }}
       />
     </div>
   );

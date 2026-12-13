@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.models import Form, User
 from app.services.form_service import FormService
-from app.services.user_service import ensure_default_creator
+from app.services.user_service import ensure_creator_for_email, ensure_default_creator
 
 
 def get_db(request: Request) -> Iterator[Session]:
@@ -27,8 +27,12 @@ DB = Annotated[Session, Depends(get_db)]
 AppSettings = Annotated[Settings, Depends(get_settings)]
 
 
-def get_current_user(db: DB, settings: AppSettings) -> User:
-    """Always the seeded creator. Swap this for real auth later; nothing else changes."""
+def get_current_user(db: DB, settings: AppSettings, request: Request) -> User:
+    """Resolve the active creator from X-User-Email header so each account has its own forms."""
+    email = request.headers.get("x-user-email", "").strip()
+    name = request.headers.get("x-user-name", "").strip()
+    if email:
+        return ensure_creator_for_email(db, settings, email, name or None)
     return ensure_default_creator(db, settings)
 
 
