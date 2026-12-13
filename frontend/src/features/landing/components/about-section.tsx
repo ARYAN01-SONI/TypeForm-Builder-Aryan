@@ -60,7 +60,6 @@ export function AboutSection() {
   useEffect(() => {
     try {
       const saved = localStorage.getItem("formflow-about-creator");
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is client-only
       if (saved) setAbout(JSON.parse(saved) as AboutData);
     } catch {
       // ignore storage errors
@@ -81,7 +80,7 @@ export function AboutSection() {
       id="about"
       className={cn(
         "py-20 transition-colors duration-300 sm:py-24",
-        isLight ? "bg-white text-[#191919]" : "bg-[#0B0B11] text-white",
+        isLight ? "bg-white text-[#191919]" : "bg-[#1D1423] text-white",
       )}
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -92,7 +91,9 @@ export function AboutSection() {
           transition={{ duration: 0.5 }}
           className={cn(
             "relative overflow-hidden rounded-[2.5rem] border p-8 backdrop-blur-xl sm:p-12",
-            isLight ? "border-[#191919]/10 bg-[#FAF8F5] shadow-sm" : "border-white/12 bg-white/5",
+            isLight
+              ? "border-[#191919]/10 bg-[#FAF8F5] shadow-sm"
+              : "border-white/12 bg-white/5",
           )}
         >
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -210,7 +211,10 @@ export function AboutSection() {
                     <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
                       {about.name}
                     </h2>
-                    <p style={{ color: palette.accent }} className="text-sm font-semibold">
+                    <p
+                      style={{ color: palette.accent }}
+                      className="text-sm font-semibold"
+                    >
                       {about.role}
                     </p>
                   </div>
@@ -267,7 +271,7 @@ export function AboutSection() {
                   isLight ? "border-[#191919]/10 bg-white" : "border-white/12 bg-black/35",
                 )}
               >
-                <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wider uppercase opacity-65">
+                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider opacity-65">
                   <Sparkles className="size-3.5" /> Tech Stack &amp; Highlights
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2">

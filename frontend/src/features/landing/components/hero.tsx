@@ -1,534 +1,343 @@
 "use client";
 
-import {
-  AnimatePresence,
-  motion,
-  useMotionValue,
-  useScroll,
-  useSpring,
-  useTransform,
-} from "framer-motion";
+import { motion } from "framer-motion";
 import {
   ArrowRight,
   Check,
-  CheckCircle2,
-  CornerDownLeft,
-  Mic,
-  MicOff,
-  RotateCcw,
+  GitBranch,
+  MessageSquare,
   Sparkles,
-  Star,
-  Volume2,
-  VolumeX,
 } from "lucide-react";
+import { Lora } from "next/font/google";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useT } from "@/lib/i18n/i18n-store";
 import { cn } from "@/lib/utils";
-import { speakText, stopSpeaking, useSpeechInput } from "@/lib/voice/use-voice";
 import { useLandingTheme } from "./landing-theme";
 
-const GOALS = [
-  { key: "A", label: "Customer feedback & NPS" },
-  { key: "B", label: "Product waitlist & lead capture" },
-  { key: "C", label: "User research & onboarding" },
+const lora = Lora({ subsets: ["latin"], weight: ["400", "500"], preload: false });
+
+const CARD_CHOICES = [
+  { key: "A", label: "Power Hour HIIT" },
+  { key: "B", label: "Strength & Core" },
+  { key: "C", label: "AI Lead Capture" },
 ];
 
 export function HeroSection() {
-  const { palette, mode } = useLandingTheme();
-  const { t, meta } = useT();
+  const { mode } = useLandingTheme();
+  const { meta } = useT();
   const isDark = mode === "dark";
 
-  const [step, setStep] = useState(0);
-  const [name, setName] = useState("");
-  const [goal, setGoal] = useState<string | null>(null);
-  const [rating, setRating] = useState<number>(0);
-  const [voiceOn, setVoiceOn] = useState(false);
-
-  const ptrX = useMotionValue(0);
-  const ptrY = useMotionValue(0);
-  const orbX = useSpring(useTransform(ptrX, [-0.5, 0.5], [-28, 28]), {
-    stiffness: 120,
-    damping: 24,
-  });
-  const orbY = useSpring(useTransform(ptrY, [-0.5, 0.5], [-24, 24]), {
-    stiffness: 120,
-    damping: 24,
-  });
-  const cardRotateX = useSpring(useTransform(ptrY, [-0.5, 0.5], [4, -4]), {
-    stiffness: 150,
-    damping: 25,
-  });
-  const cardRotateY = useSpring(useTransform(ptrX, [-0.5, 0.5], [-5, 5]), {
-    stiffness: 150,
-    damping: 25,
-  });
-
-  const { scrollY } = useScroll();
-  const heroScrollY = useTransform(scrollY, [0, 500], [0, 55]);
-
-  useEffect(() => {
-    const onMove = (e: PointerEvent) => {
-      ptrX.set(e.clientX / window.innerWidth - 0.5);
-      ptrY.set(e.clientY / window.innerHeight - 0.5);
-    };
-    window.addEventListener("pointermove", onMove, { passive: true });
-    return () => window.removeEventListener("pointermove", onMove);
-  }, [ptrX, ptrY]);
-
-  const { listening, toggle: toggleMic } = useSpeechInput((text) => setName(text));
-
-  useEffect(() => {
-    if (!voiceOn) {
-      stopSpeaking();
-      return;
-    }
-    const prompts = [
-      "Hey there! What's your first name?",
-      `Nice to meet you${name.trim() ? `, ${name.trim()}` : ""}! What are you building?`,
-      "How smooth does this feel so far?",
-      `Thanks${name.trim() ? `, ${name.trim()}` : ""}! Your form is ready.`,
-    ];
-    speakText(prompts[step] ?? "");
-    return () => stopSpeaking();
-  }, [voiceOn, step, name]);
-
-  const progress = step === 3 ? 100 : Math.round(((step + 1) / 3) * 100);
-
-  const resetDemo = () => {
-    setStep(0);
-    setName("");
-    setGoal(null);
-    setRating(0);
-  };
+  const [selectedChoice, setSelectedChoice] = useState<string>("Power Hour HIIT");
+  const [promptText, setPromptText] = useState(
+    "Build a lead generation form for my business, FitGo.",
+  );
 
   return (
     <section
       dir={meta.dir}
       className={cn(
-        "relative overflow-hidden pt-14 pb-24 transition-colors duration-300 sm:pt-20 sm:pb-32",
-        isDark ? "bg-transparent text-white" : "bg-transparent text-[#191919]",
+        "relative overflow-hidden pt-10 pb-20 transition-colors duration-300 sm:pt-16 sm:pb-28",
+        isDark
+          ? "bg-[radial-gradient(ellipse_90%_55%_at_50%_0%,rgba(139,92,246,0.22),transparent_65%),linear-gradient(180deg,#372738_0%,#251A28_58%,#17101B_100%)] text-white"
+          : "bg-gradient-to-b from-[#F3ECFF] via-[#F9F6FF] to-[#FAF8F5] text-[#191919]",
       )}
     >
-      {/* Cursor-reactive organic rounded aurora blobs */}
+      {/* Subtle animated purple-magenta ambient glow */}
       <motion.div
         aria-hidden
-        style={{ x: orbX, y: orbY, backgroundColor: palette.accent }}
-        className={cn(
-          "pointer-events-none absolute -top-32 left-1/5 size-[480px] rounded-[42%_58%_62%_38%/45%_55%_45%_55%] blur-[110px]",
-          isDark ? "opacity-20" : "opacity-12",
-        )}
-      />
-      <motion.div
-        aria-hidden
-        style={{
-          x: useTransform(orbX, (v) => -v * 1.2),
-          y: useTransform(orbY, (v) => -v * 1.2),
-          backgroundColor: palette.secondary,
+        animate={{
+          scale: [1, 1.08, 1],
+          opacity: [0.45, 0.7, 0.45],
         }}
-        className={cn(
-          "pointer-events-none absolute top-24 right-1/6 size-[420px] rounded-[58%_42%_38%_62%/55%_45%_55%_45%] blur-[110px]",
-          isDark ? "opacity-18" : "opacity-14",
-        )}
+        transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+        className="pointer-events-none absolute top-1/2 left-1/2 h-[420px] w-[780px] -translate-x-1/2 -translate-y-1/4 rounded-full bg-fuchsia-600/15 blur-[130px]"
       />
 
-      <motion.div
-        style={{ y: heroScrollY }}
-        className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[1.05fr_1fr]"
-      >
-        {/* Left Copy */}
-        <motion.div
-          initial={{ opacity: 0, y: 24, filter: "blur(8px)" }}
-          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <span
+      <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
+        {/* Centered Editorial Hero */}
+        <div className="mx-auto max-w-3xl text-center">
+          <motion.p
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              "inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-medium backdrop-blur-xl",
-              isDark
-                ? "border-white/15 bg-white/8 text-white/90"
-                : "border-black/10 bg-white/85 text-[#191919] shadow-2xs",
+              "text-[11px] font-semibold tracking-[0.22em] uppercase",
+              isDark ? "text-white/80" : "text-[#5B21B6]",
             )}
           >
-            <Sparkles className="size-3.5" style={{ color: palette.accent }} />
-            {t.heroBadge}
-          </span>
+            AI FORMS &amp; WORKFLOWS
+          </motion.p>
 
-          <h1 className="mt-6 text-4xl leading-[1.06] font-semibold tracking-tight sm:text-5xl lg:text-[56px]">
-            {t.heroTitleStart}
-            <span className={cn("bg-gradient-to-r bg-clip-text text-transparent", palette.pillBg)}>
-              {t.heroTitleAccent}
-            </span>
-            {t.heroTitleEnd}
-          </h1>
-
-          <p
+          <motion.h1
+            initial={{ opacity: 0, y: 18, filter: "blur(6px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            transition={{ duration: 0.6, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
+            style={{ fontFamily: lora.style.fontFamily }}
             className={cn(
-              "mt-6 max-w-xl text-base leading-relaxed sm:text-lg",
-              isDark ? "text-white/70" : "text-[#525255]",
+              "mt-4 text-4xl leading-[1.05] font-normal tracking-[-0.02em] sm:text-6xl lg:text-[74px]",
+              isDark ? "text-white" : "text-[#191919]",
             )}
           >
-            {t.heroDesc}
-          </p>
+            The form is only
+            <br />
+            the beginning
+          </motion.h1>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3.5">
+          <motion.p
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
+            className={cn(
+              "mx-auto mt-5 max-w-xl text-base leading-relaxed sm:text-lg",
+              isDark ? "text-white/75" : "text-[#191919]/70",
+            )}
+          >
+            Collect, analyze, and act on customer data with the complete platform for AI forms
+            &amp; workflows.
+          </motion.p>
+
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="mt-8 flex flex-wrap items-center justify-center gap-3"
+          >
             <Link
-              href="/workspace"
-              style={{ backgroundColor: palette.accent }}
-              className="inline-flex h-12 items-center gap-2 rounded-full px-7 text-sm font-semibold text-white shadow-lg transition hover:-translate-y-0.5 hover:brightness-110"
+              href="/signup"
+              className={cn(
+                "inline-flex items-center gap-2 rounded-xl px-7 py-3.5 text-sm font-semibold shadow-lg transition hover:scale-[1.03] active:scale-[0.99]",
+                isDark
+                  ? "bg-white text-[#191919] hover:bg-white/95"
+                  : "bg-[#191919] text-white hover:bg-[#333]",
+              )}
             >
-              {t.ctaPrimary} <ArrowRight className="size-4" />
+              Get started—it&apos;s free
             </Link>
             <a
               href="#video-demo"
               className={cn(
-                "inline-flex h-12 items-center gap-2 rounded-full border px-6 text-sm font-medium backdrop-blur-xl transition",
+                "group inline-flex items-center gap-1.5 rounded-xl border px-5 py-3.5 text-sm font-medium transition",
                 isDark
-                  ? "border-white/15 bg-white/8 text-white hover:bg-white/14"
-                  : "border-black/12 bg-white/85 text-[#191919] hover:bg-white",
+                  ? "border-white/18 bg-white/8 text-white/90 hover:bg-white/14"
+                  : "border-[#191919]/15 bg-white/70 text-[#191919] hover:bg-white",
               )}
             >
-              {t.ctaVideo}
+              See it in action{" "}
+              <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
             </a>
-          </div>
+          </motion.div>
+        </div>
 
-          <div
-            className={cn(
-              "mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium",
-              isDark ? "text-white/60" : "text-[#5E5E60]",
-            )}
-          >
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="size-4 text-emerald-500" /> 7+ Global Languages
-            </span>
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="size-4 text-emerald-500" /> Voice &amp; QR Share
-            </span>
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="size-4 text-emerald-500" /> 10+ Question Types
-            </span>
-          </div>
-        </motion.div>
-
-        {/* Right Interactive Live Mini-Typeform (3D Cursor-Tilt Frosted Glass Card) */}
+        {/* 3-Card Product Preview Strip matching real Typeform Hero */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.94, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ duration: 0.65, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-          style={{
-            rotateX: cardRotateX,
-            rotateY: cardRotateY,
-            transformPerspective: 1000,
-          }}
-          className="relative"
+          initial={{ opacity: 0, y: 28 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.65, delay: 0.26, ease: [0.22, 1, 0.36, 1] }}
+          className="mt-14 grid gap-5 md:grid-cols-3"
         >
-          <div
+          {/* Left Card: AI Prompt Builder */}
+          <motion.div
+            whileHover={{ y: -5 }}
+            transition={{ type: "spring", stiffness: 280, damping: 22 }}
             className={cn(
-              "overflow-hidden rounded-[2.25rem] border backdrop-blur-2xl",
+              "group relative overflow-hidden rounded-2xl border p-5 backdrop-blur-xl transition-shadow",
               isDark
-                ? "border-white/18 bg-[#12121A]/80 shadow-[0_32px_80px_-15px_rgba(0,0,0,0.75)]"
-                : "border-white/80 bg-white/80 shadow-[0_28px_70px_-15px_rgba(25,25,25,0.16)]",
+                ? "border-white/15 bg-[#2A1F2E]/85 shadow-[0_24px_60px_-15px_rgba(168,85,247,0.35)]"
+                : "border-[#191919]/10 bg-white/90 shadow-lg",
             )}
           >
-            {/* Window Chrome */}
             <div
-              className={cn(
-                "flex items-center justify-between border-b px-5 py-3.5",
-                isDark ? "border-white/10 bg-white/5" : "border-black/8 bg-[#F4F4F3]/70",
-              )}
-            >
-              <div className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-full bg-[#FF5F56]" />
-                <span className="size-2.5 rounded-full bg-[#FFBD2E]" />
-                <span className="size-2.5 rounded-full bg-[#27C93F]" />
-              </div>
+              aria-hidden
+              className="pointer-events-none absolute -top-12 -right-12 h-36 w-36 rounded-full bg-fuchsia-500/35 blur-2xl transition-transform duration-500 group-hover:scale-125"
+            />
+            <div className="relative flex items-center justify-between">
               <span
                 className={cn(
-                  "rounded-full border px-3.5 py-1 text-[11px] font-medium",
-                  isDark
-                    ? "border-white/10 bg-white/8 text-white/80"
-                    : "border-black/8 bg-white text-[#5E5E60]",
+                  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium",
+                  isDark ? "bg-violet-500/20 text-violet-200" : "bg-violet-100 text-violet-800",
                 )}
               >
-                Live Glass Demo · Voice &amp; Keyboard
+                <Sparkles className="size-3" /> AI Form Creator
               </span>
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setVoiceOn((v) => !v)}
-                  title={voiceOn ? "Mute voice read-aloud" : "Read questions aloud"}
-                  style={
-                    voiceOn
-                      ? { backgroundColor: `${palette.accent}22`, color: palette.accent }
-                      : undefined
-                  }
-                  className={cn(
-                    "rounded-full p-1.5 transition",
-                    isDark
-                      ? "text-white/60 hover:bg-white/10 hover:text-white"
-                      : "text-[#5E5E60] hover:bg-black/5 hover:text-[#191919]",
-                  )}
+              <span className="text-[11px] opacity-55">Step 1</span>
+            </div>
+            <div
+              className={cn(
+                "relative mt-6 rounded-xl border p-3.5",
+                isDark ? "border-white/12 bg-black/25" : "border-black/10 bg-[#FAF8F5]",
+              )}
+            >
+              <textarea
+                value={promptText}
+                onChange={(e) => setPromptText(e.target.value)}
+                rows={2}
+                aria-label="AI form prompt"
+                className={cn(
+                  "w-full resize-none bg-transparent text-sm leading-snug outline-none",
+                  isDark ? "text-white/90" : "text-[#191919]",
+                )}
+              />
+              <div className="mt-3 flex items-center justify-between">
+                <span className="text-[11px] opacity-50">8 question types</span>
+                <Link
+                  href="/workspace"
+                  className="inline-flex items-center gap-1 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-violet-500"
                 >
-                  {voiceOn ? <Volume2 className="size-3.5" /> : <VolumeX className="size-3.5" />}
-                </button>
-                <button
-                  type="button"
-                  onClick={resetDemo}
-                  title="Restart demo"
-                  className={cn(
-                    "rounded-full p-1.5 transition",
-                    isDark
-                      ? "text-white/60 hover:bg-white/10 hover:text-white"
-                      : "text-[#5E5E60] hover:bg-black/5 hover:text-[#191919]",
-                  )}
-                >
-                  <RotateCcw className="size-3.5" />
-                </button>
+                  Generate <ArrowRight className="size-3" />
+                </Link>
               </div>
             </div>
+          </motion.div>
 
-            {/* Progress Bar */}
-            <div className={cn("h-1 w-full", isDark ? "bg-white/10" : "bg-black/6")}>
-              <motion.div
-                className="h-full"
-                style={{ backgroundColor: palette.accent }}
-                animate={{ width: `${progress}%` }}
-                transition={{ duration: 0.35, ease: "easeOut" }}
-              />
-            </div>
+          {/* Center Card: Featured Live Conversational Card */}
+          <motion.div
+            whileHover={{ y: -6 }}
+            transition={{ type: "spring", stiffness: 280, damping: 22 }}
+            className={cn(
+              "group relative overflow-hidden rounded-2xl border p-3 backdrop-blur-xl transition-shadow",
+              isDark
+                ? "border-white/20 bg-[#2C2030]/90 shadow-[0_28px_70px_-12px_rgba(192,132,252,0.45)]"
+                : "border-[#191919]/10 bg-white shadow-xl",
+            )}
+          >
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -top-10 -left-10 h-32 w-32 rounded-full bg-amber-300/25 blur-2xl transition-transform duration-500 group-hover:scale-125"
+            />
+            <div className="relative flex h-full flex-col justify-between rounded-xl bg-gradient-to-br from-[#D4BE46] via-[#C3AC39] to-[#A48D23] p-5 text-[#191919]">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold tracking-tight opacity-85">FitGo</span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-black/10 px-2.5 py-0.5 text-[10px] font-semibold">
+                  <span className="size-1.5 animate-pulse rounded-full bg-emerald-800" />
+                  Live preview
+                </span>
+              </div>
 
-            {/* Question Stage */}
-            <div className="relative min-h-[340px] p-7 sm:p-9">
-              <AnimatePresence mode="wait">
-                {step === 0 && (
-                  <motion.div
-                    key="step-0"
-                    initial={{ opacity: 0, y: 24, filter: "blur(6px)" }}
-                    animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                    exit={{ opacity: 0, y: -24, filter: "blur(6px)" }}
-                    transition={{ duration: 0.3 }}
-                    className="space-y-5"
-                  >
-                    <div
-                      className="flex items-center gap-2 text-xs font-semibold"
-                      style={{ color: palette.accent }}
-                    >
-                      <span>1</span>
-                      <ArrowRight className="size-3" />
-                      <span className="tracking-wider uppercase">Quick intro</span>
-                    </div>
-                    <h2 className="text-2xl font-medium">
-                      Hey there! What&apos;s your first name?
-                    </h2>
-                    <div className="relative flex items-center">
-                      <input
-                        type="text"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        onKeyDown={(e) => e.key === "Enter" && setStep(1)}
-                        placeholder="Type or click mic to speak..."
-                        style={{ color: isDark ? "#fff" : palette.accent }}
-                        className={cn(
-                          "w-full border-b-2 bg-transparent pr-11 pb-2 text-xl transition outline-none",
-                          isDark
-                            ? "border-white/25 placeholder:text-white/35 focus:border-white"
-                            : "border-black/15 placeholder:text-black/30 focus:border-[#0445AF]",
-                        )}
-                      />
-                      <button
+              <div className="my-3">
+                <p className="text-base leading-snug font-semibold">
+                  Try similar HIIT classes:
+                </p>
+                <div className="mt-2.5 space-y-1.5">
+                  {CARD_CHOICES.map((opt) => {
+                    const active = selectedChoice === opt.label;
+                    return (
+                      <motion.button
+                        key={opt.key}
                         type="button"
-                        onClick={toggleMic}
-                        title={listening ? "Stop listening" : "Speak your name"}
-                        style={listening ? { backgroundColor: palette.accent } : undefined}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={() => setSelectedChoice(opt.label)}
                         className={cn(
-                          "absolute right-0 bottom-2 grid size-9 place-items-center rounded-full transition",
-                          listening
-                            ? "animate-pulse text-white ring-4 ring-black/15"
-                            : isDark
-                              ? "text-white/70 hover:bg-white/10"
-                              : "text-[#0445AF]/70 hover:bg-[#0445AF]/10",
+                          "flex w-full items-center justify-between rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium transition",
+                          active
+                            ? "border-[#191919] bg-[#191919] text-white shadow-sm"
+                            : "border-black/15 bg-white/35 text-[#191919] hover:bg-white/55",
                         )}
                       >
-                        {listening ? <MicOff className="size-4" /> : <Mic className="size-4" />}
-                      </button>
-                    </div>
-                    <div className="flex items-center gap-3 pt-2">
-                      <button
-                        type="button"
-                        onClick={() => setStep(1)}
-                        style={{ backgroundColor: palette.accent }}
-                        className="inline-flex items-center gap-1.5 rounded-full px-6 py-2.5 text-sm font-semibold text-white transition hover:brightness-110"
-                      >
-                        {t.ok} <Check className="size-4" />
-                      </button>
-                      <span className={cn("text-xs", isDark ? "text-white/50" : "text-[#7A7A7E]")}>
-                        {t.pressEnter} <CornerDownLeft className="inline size-3" />
-                      </span>
-                    </div>
-                  </motion.div>
-                )}
-
-                {step === 1 && (
-                  <motion.div
-                    key="step-1"
-                    initial={{ opacity: 0, y: 24, filter: "blur(6px)" }}
-                    animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                    exit={{ opacity: 0, y: -24, filter: "blur(6px)" }}
-                    transition={{ duration: 0.3 }}
-                    className="space-y-4"
-                  >
-                    <div
-                      className="flex items-center gap-2 text-xs font-semibold"
-                      style={{ color: palette.accent }}
-                    >
-                      <span>2</span>
-                      <ArrowRight className="size-3" />
-                      <span className="tracking-wider uppercase">Use case</span>
-                    </div>
-                    <h2 className="text-2xl font-medium">
-                      Nice to meet you{name.trim() ? `, ${name.trim()}` : ""}! What are you
-                      building?
-                    </h2>
-                    <div className="space-y-2.5 pt-1">
-                      {GOALS.map((g) => (
-                        <button
-                          key={g.key}
-                          type="button"
-                          onClick={() => {
-                            setGoal(g.label);
-                            setTimeout(() => setStep(2), 220);
-                          }}
-                          className={cn(
-                            "flex w-full items-center gap-3 rounded-full border px-4 py-2.5 text-left text-sm font-medium transition",
-                            goal === g.label
-                              ? isDark
-                                ? "border-white/50 bg-white/18 text-white"
-                                : "border-[#0445AF] bg-[#0445AF]/8 text-[#0445AF]"
-                              : isDark
-                                ? "border-white/12 bg-white/6 text-white/85 hover:border-white/30"
-                                : "border-black/10 bg-white text-[#191919] hover:border-black/30",
-                          )}
-                        >
-                          <span
-                            style={{ backgroundColor: palette.accent }}
-                            className="grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold text-white"
-                          >
-                            {g.key}
+                        <span className="flex items-center gap-2">
+                          <span className="grid size-4 place-items-center rounded bg-black/10 text-[10px] font-bold">
+                            {opt.key}
                           </span>
-                          {g.label}
-                        </button>
-                      ))}
-                    </div>
-                  </motion.div>
-                )}
+                          {opt.label}
+                        </span>
+                        {active && <Check className="size-3" />}
+                      </motion.button>
+                    );
+                  })}
+                </div>
+              </div>
 
-                {step === 2 && (
-                  <motion.div
-                    key="step-2"
-                    initial={{ opacity: 0, y: 24, filter: "blur(6px)" }}
-                    animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                    exit={{ opacity: 0, y: -24, filter: "blur(6px)" }}
-                    transition={{ duration: 0.3 }}
-                    className="space-y-5"
-                  >
-                    <div
-                      className="flex items-center gap-2 text-xs font-semibold"
-                      style={{ color: palette.accent }}
-                    >
-                      <span>3</span>
-                      <ArrowRight className="size-3" />
-                      <span className="tracking-wider uppercase">Rating</span>
-                    </div>
-                    <h2 className="text-2xl font-medium">How smooth does this feel so far?</h2>
-                    <div className="flex items-center gap-2.5 pt-1">
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <button
-                          key={n}
-                          type="button"
-                          onClick={() => setRating(n)}
-                          style={
-                            rating >= n
-                              ? {
-                                  backgroundColor: `${palette.accent}22`,
-                                  borderColor: palette.accent,
-                                  color: palette.accent,
-                                }
-                              : undefined
-                          }
-                          className={cn(
-                            "grid size-12 place-items-center rounded-full border transition hover:scale-105",
-                            rating < n &&
-                              (isDark
-                                ? "border-white/15 bg-white/5 text-white/40"
-                                : "border-black/12 bg-white text-[#9A9A9D]"),
-                          )}
-                        >
-                          <Star className={cn("size-5", rating >= n && "fill-current")} />
-                        </button>
-                      ))}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setStep(3)}
-                      style={{ backgroundColor: palette.accent }}
-                      className="inline-flex items-center gap-1.5 rounded-full px-7 py-2.5 text-sm font-semibold text-white transition hover:brightness-110"
-                    >
-                      {t.submit} <Check className="size-4" />
-                    </button>
-                  </motion.div>
-                )}
-
-                {step === 3 && (
-                  <motion.div
-                    key="step-3"
-                    initial={{ opacity: 0, scale: 0.94, filter: "blur(6px)" }}
-                    animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
-                    transition={{ duration: 0.35 }}
-                    className="flex min-h-[260px] flex-col items-center justify-center text-center"
-                  >
-                    <div className="grid size-16 place-items-center rounded-full bg-emerald-500/20 text-emerald-500">
-                      <CheckCircle2 className="size-8" />
-                    </div>
-                    <h3 className="mt-4 text-2xl font-semibold">
-                      Thanks{name.trim() ? `, ${name.trim()}` : ""}!
-                    </h3>
-                    <p
-                      className={cn(
-                        "mt-1.5 max-w-xs text-sm",
-                        isDark ? "text-white/65" : "text-[#5E5E60]",
-                      )}
-                    >
-                      That took 8 seconds. Now imagine your own brand, logic jumps, and Slack alerts
-                      wired up here.
-                    </p>
-                    <div className="mt-5 flex items-center gap-3">
-                      <Link
-                        href="/workspace"
-                        style={{ backgroundColor: palette.accent }}
-                        className="inline-flex items-center gap-1.5 rounded-full px-6 py-2.5 text-xs font-semibold text-white hover:brightness-110"
-                      >
-                        Build your own <ArrowRight className="size-3.5" />
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={resetDemo}
-                        className={cn(
-                          "rounded-full border px-4 py-2.5 text-xs font-medium",
-                          isDark
-                            ? "border-white/15 bg-white/8 text-white hover:bg-white/15"
-                            : "border-black/12 bg-white text-[#191919] hover:bg-black/4",
-                        )}
-                      >
-                        Replay
-                      </button>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              <div className="flex items-center justify-between pt-1">
+                <span className="text-[11px] font-medium opacity-75">
+                  Selected: {selectedChoice}
+                </span>
+                <Link
+                  href="/to/feedback"
+                  className="inline-flex items-center gap-1 rounded-md bg-[#191919] px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-black"
+                >
+                  Try live <ArrowRight className="size-3" />
+                </Link>
+              </div>
             </div>
-          </div>
+          </motion.div>
+
+          {/* Right Card: Workflow & Logic */}
+          <motion.div
+            whileHover={{ y: -5 }}
+            transition={{ type: "spring", stiffness: 280, damping: 22 }}
+            className={cn(
+              "group relative overflow-hidden rounded-2xl border p-5 backdrop-blur-xl transition-shadow",
+              isDark
+                ? "border-white/15 bg-[#2A1F2E]/85 shadow-[0_24px_60px_-15px_rgba(168,85,247,0.35)]"
+                : "border-[#191919]/10 bg-white/90 shadow-lg",
+            )}
+          >
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -top-12 -right-12 h-40 w-40 rounded-full bg-purple-500/40 blur-2xl transition-transform duration-500 group-hover:scale-125"
+            />
+            <div className="relative flex items-center justify-between">
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium",
+                  isDark ? "bg-fuchsia-500/20 text-fuchsia-200" : "bg-fuchsia-100 text-fuchsia-800",
+                )}
+              >
+                <GitBranch className="size-3" /> Workflow Logic
+              </span>
+              <span className="text-[11px] opacity-55">Automated</span>
+            </div>
+
+            <div className="relative mt-5 space-y-2.5">
+              <motion.div
+                key={selectedChoice}
+                initial={{ opacity: 0.5, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.25 }}
+                className={cn(
+                  "rounded-xl border px-3.5 py-2.5 text-xs",
+                  isDark ? "border-white/12 bg-black/25" : "border-black/10 bg-[#FAF8F5]",
+                )}
+              >
+                <span className="opacity-60">If answer is</span>{" "}
+                <strong className={isDark ? "text-violet-300" : "text-violet-700"}>
+                  {selectedChoice}
+                </strong>
+              </motion.div>
+              <div className="flex justify-center">
+                <span
+                  className={cn(
+                    "h-3 w-px",
+                    isDark ? "bg-white/25" : "bg-black/20",
+                  )}
+                />
+              </div>
+              <div
+                className={cn(
+                  "flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs",
+                  isDark ? "border-white/15 bg-white/8" : "border-black/10 bg-white",
+                )}
+              >
+                <span className="flex items-center gap-2 font-medium">
+                  <MessageSquare
+                    className={cn("size-3.5", isDark ? "text-violet-300" : "text-violet-600")}
+                  />
+                  Send SMS reminder
+                </span>
+                <Link
+                  href="/workspace"
+                  className={cn(
+                    "text-[11px] font-semibold hover:underline",
+                    isDark ? "text-violet-300" : "text-violet-700",
+                  )}
+                >
+                  Open →
+                </Link>
+              </div>
+            </div>
+          </motion.div>
         </motion.div>
-      </motion.div>
+      </div>
     </section>
   );
 }

@@ -1,56 +1,61 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, LayoutGrid, Menu, Moon, Palette, Sun, X } from "lucide-react";
+import { ArrowRight, LogIn, Menu, Moon, Sun, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { Logo } from "@/components/common/logo";
-import { useAuthStore } from "@/lib/auth/auth-store";
+import { useAuthStore, useHydrated } from "@/lib/auth/auth-store";
 import { useT } from "@/lib/i18n/i18n-store";
 import { cn } from "@/lib/utils";
-import { LANDING_PALETTES, useLandingTheme } from "./landing-theme";
+import { useLandingTheme } from "./landing-theme";
 
 export function LandingNavbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const isAuthenticated = useAuthStore((s) => s.user.isAuthenticated);
-  const { palette, setPalette, mode, toggleMode } = useLandingTheme();
+  const hydrated = useHydrated();
+  const rawAuthenticated = useAuthStore((s) => s.user.isAuthenticated);
+  const isAuthenticated = hydrated ? rawAuthenticated : false;
+  const { mode, toggleMode } = useLandingTheme();
   const { t } = useT();
-  const isDark = mode === "dark";
+  const isLight = mode === "light";
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 16);
+    const onScroll = () => setScrolled(window.scrollY > 18);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   return (
-    <header className="sticky top-0 z-50 px-3 pt-3 sm:px-6">
-      <div
-        className={cn(
-          "mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 rounded-full border px-4 transition-all duration-300 sm:px-5",
-          isDark
-            ? scrolled
-              ? "border-white/15 bg-[#0C0C12]/85 text-white shadow-[0_12px_40px_rgba(0,0,0,0.45)] backdrop-blur-2xl"
-              : "border-white/10 bg-[#0C0C12]/60 text-white backdrop-blur-xl"
-            : scrolled
-              ? "border-black/10 bg-white/85 text-[#191919] shadow-[0_12px_36px_rgba(0,0,0,0.08)] backdrop-blur-2xl"
-              : "border-black/8 bg-white/65 text-[#191919] backdrop-blur-xl",
-        )}
-      >
-        <Link href="/" className="shrink-0">
-          <Logo className={isDark ? "text-white [&_span]:text-white" : undefined} />
+    <motion.header
+      initial={{ opacity: 0, y: -12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+      className={cn(
+        "sticky top-0 z-50 transition-all duration-300",
+        scrolled
+          ? isLight
+            ? "border-b border-[#191919]/10 bg-white/85 shadow-xs backdrop-blur-xl"
+            : "border-b border-white/10 bg-[#1B121F]/85 shadow-lg shadow-black/20 backdrop-blur-xl"
+          : "bg-transparent",
+      )}
+    >
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
+        <Link href="/" className="shrink-0 transition-transform hover:scale-[1.02]">
+          <Logo
+            inverted={!isLight}
+            className={cn(isLight ? "text-[#191919]" : "text-white")}
+          />
         </Link>
 
         <nav
-          aria-label="Primary"
           className={cn(
-            "hidden items-center gap-5 text-xs font-medium lg:flex",
-            isDark
-              ? "text-white/70 [&_a:hover]:text-white"
-              : "text-[#525255] [&_a:hover]:text-[#191919]",
+            "hidden items-center gap-7 text-sm font-medium md:flex",
+            isLight
+              ? "text-[#191919]/75 [&>a:hover]:text-[#191919]"
+              : "text-white/75 [&>a:hover]:text-white",
           )}
         >
           <a href="#video-demo" className="transition">
@@ -62,97 +67,91 @@ export function LandingNavbar() {
           <a href="#templates" className="transition">
             {t.navTemplates}
           </a>
-          <Link href="/account" className="transition">
-            {t.navLinked}
-          </Link>
+          <a href="#pricing" className="transition">
+            Pricing
+          </a>
         </nav>
 
-        <div className="flex items-center gap-2">
-          {/* Global Language Switcher */}
-          <LanguageSwitcher dark={isDark} />
+        <div className="flex items-center gap-2.5">
+          <LanguageSwitcher compact dark={!isLight} />
 
-          {/* Light / Dark Mode Toggle */}
           <button
             type="button"
             onClick={toggleMode}
-            aria-label={isDark ? "Switch to Light mode" : "Switch to Dark mode"}
-            title={isDark ? "Light mode" : "Dark mode"}
+            title={isLight ? "Switch to Purple Dark mode" : "Switch to Light mode"}
             className={cn(
-              "grid size-8 place-items-center rounded-full border transition",
-              isDark
-                ? "border-white/15 bg-white/8 text-amber-300 hover:bg-white/15"
-                : "border-black/10 bg-white text-[#191919] hover:bg-black/5",
+              "hidden size-9 place-items-center rounded-full border transition sm:grid",
+              isLight
+                ? "border-[#191919]/15 bg-black/5 text-[#191919] hover:bg-black/10"
+                : "border-white/15 bg-white/8 text-white/85 hover:bg-white/15",
             )}
           >
-            {isDark ? <Sun className="size-3.5" /> : <Moon className="size-3.5" />}
+            {isLight ? <Moon className="size-4" /> : <Sun className="size-4" />}
           </button>
 
-          {/* Accent Color Switcher */}
-          <div
-            className={cn(
-              "hidden items-center gap-1 rounded-full border px-2 py-1 sm:flex",
-              isDark ? "border-white/10 bg-white/5" : "border-black/8 bg-black/4",
-            )}
-            title="Switch accent theme"
-          >
-            <Palette className="mr-0.5 size-3 opacity-60" />
-            {LANDING_PALETTES.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                aria-label={`Switch to ${p.name} theme`}
-                onClick={() => setPalette(p)}
-                style={{ backgroundColor: p.accent }}
-                className={cn(
-                  "size-3.5 rounded-full transition-transform hover:scale-110",
-                  palette.id === p.id
-                    ? isDark
-                      ? "ring-2 ring-white ring-offset-1 ring-offset-[#0C0C12]"
-                      : "ring-2 ring-[#191919] ring-offset-1 ring-offset-white"
-                    : "opacity-65",
-                )}
-              />
-            ))}
-          </div>
-
           {isAuthenticated ? (
-            <Link
-              href="/workspace"
-              style={{ backgroundColor: palette.accent }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold text-white shadow-xs transition hover:brightness-110"
-            >
-              <LayoutGrid className="size-3.5" />
-              <span className="hidden sm:inline">{t.workspace}</span>
-            </Link>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/account"
+                className={cn(
+                  "hidden rounded-xl px-3 py-2 text-xs font-medium transition sm:inline-flex",
+                  isLight
+                    ? "text-[#191919]/80 hover:bg-black/5"
+                    : "text-white/85 hover:bg-white/10",
+                )}
+              >
+                {t.navLinked}
+              </Link>
+              <Link
+                href="/workspace"
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold shadow-sm transition hover:scale-[1.02] sm:text-sm",
+                  isLight
+                    ? "bg-[#191919] text-white hover:bg-[#333]"
+                    : "bg-white text-[#191919] hover:bg-white/90",
+                )}
+              >
+                {t.workspace}
+                <ArrowRight className="size-3.5" />
+              </Link>
+            </div>
           ) : (
-            <>
+            <div className="flex items-center gap-2">
               <Link
                 href="/login"
                 className={cn(
-                  "hidden rounded-full px-3 py-1.5 text-xs font-medium transition sm:inline-flex",
-                  isDark ? "text-white/80 hover:bg-white/10" : "text-[#191919] hover:bg-black/5",
+                  "inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-medium transition sm:text-sm",
+                  isLight
+                    ? "border-[#191919]/15 text-[#191919] hover:bg-black/5"
+                    : "border-white/15 text-white/90 hover:bg-white/10",
                 )}
               >
+                <LogIn className="size-3.5 opacity-75" />
                 {t.login}
               </Link>
               <Link
                 href="/signup"
-                style={{ backgroundColor: palette.accent }}
-                className="inline-flex h-8 items-center gap-1 rounded-full px-3.5 text-xs font-semibold text-white shadow-xs transition hover:brightness-110"
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-xl px-4 py-2 text-xs font-semibold shadow-sm transition hover:scale-[1.02] sm:text-sm",
+                  isLight
+                    ? "bg-[#191919] text-white hover:bg-[#333]"
+                    : "bg-white text-[#191919] hover:bg-white/90",
+                )}
               >
-                {t.getStarted} <ArrowRight className="size-3" />
+                {t.getStarted}
               </Link>
-            </>
+            </div>
           )}
+
           <button
             type="button"
-            onClick={() => setMobileMenuOpen((o) => !o)}
-            aria-label="Toggle navigation menu"
+            aria-label="Toggle menu"
+            onClick={() => setMobileMenuOpen((v) => !v)}
             className={cn(
-              "grid size-8 place-items-center rounded-full border transition lg:hidden",
-              isDark
-                ? "border-white/15 bg-white/8 text-white hover:bg-white/15"
-                : "border-black/10 bg-white text-[#191919] hover:bg-black/5",
+              "grid size-9 place-items-center rounded-full border md:hidden",
+              isLight
+                ? "border-[#191919]/15 text-[#191919]"
+                : "border-white/15 text-white",
             )}
           >
             {mobileMenuOpen ? <X className="size-4" /> : <Menu className="size-4" />}
@@ -163,75 +162,75 @@ export function LandingNavbar() {
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
-            initial={{ opacity: 0, y: -10, scale: 0.98 }}
+            initial={{ opacity: 0, y: -8, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -10, scale: 0.98 }}
+            exit={{ opacity: 0, y: -8, scale: 0.98 }}
             transition={{ duration: 0.2 }}
             className={cn(
-              "mx-auto mt-2 max-w-6xl rounded-2xl border p-4 shadow-xl backdrop-blur-2xl lg:hidden",
-              isDark
-                ? "border-white/15 bg-[#120A24]/95 text-white"
-                : "border-black/10 bg-white/95 text-[#191919]",
+              "mx-4 mt-1 rounded-2xl border p-4 shadow-2xl backdrop-blur-2xl md:hidden",
+              isLight
+                ? "border-[#191919]/10 bg-white/95 text-[#191919]"
+                : "border-white/15 bg-[#231828]/95 text-white",
             )}
           >
-            <nav className="flex flex-col gap-2 text-sm font-medium">
+            <div className="flex flex-col gap-1.5 text-sm font-medium">
               <a
                 href="#video-demo"
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg px-3 py-2 hover:bg-black/5"
+                className="rounded-lg px-3 py-2 hover:bg-white/10"
               >
                 {t.navTour}
               </a>
               <a
                 href="#features"
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg px-3 py-2 hover:bg-black/5"
+                className="rounded-lg px-3 py-2 hover:bg-white/10"
               >
                 {t.navFeatures}
               </a>
               <a
                 href="#templates"
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg px-3 py-2 hover:bg-black/5"
+                className="rounded-lg px-3 py-2 hover:bg-white/10"
               >
                 {t.navTemplates}
               </a>
-              <Link
-                href="/account"
+              <a
+                href="#pricing"
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg px-3 py-2 hover:bg-black/5"
+                className="rounded-lg px-3 py-2 hover:bg-white/10"
               >
-                {t.navLinked}
-              </Link>
+                Pricing
+              </a>
               <Link
                 href="/login"
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg px-3 py-2 hover:bg-black/5"
+                className="rounded-lg px-3 py-2 hover:bg-white/10"
               >
                 {t.login}
               </Link>
-            </nav>
-            <div className="mt-3 flex items-center justify-between border-t border-current/10 pt-3">
-              <span className="text-xs opacity-70">Theme Accent</span>
-              <div className="flex items-center gap-2">
-                {LANDING_PALETTES.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    aria-label={`Switch to ${p.name} theme`}
-                    onClick={() => setPalette(p)}
-                    style={{ backgroundColor: p.accent }}
-                    className={cn(
-                      "size-5 rounded-full transition-transform hover:scale-110",
-                      palette.id === p.id && "ring-2 ring-current ring-offset-2",
-                    )}
-                  />
-                ))}
-              </div>
+              <Link
+                href="/workspace"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg px-3 py-2 hover:bg-white/10"
+              >
+                {t.workspace}
+              </Link>
+            </div>
+            <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3">
+              <span className="text-xs opacity-70">Theme</span>
+              <button
+                type="button"
+                onClick={toggleMode}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1 text-xs font-medium"
+              >
+                {isLight ? <Moon className="size-3.5" /> : <Sun className="size-3.5" />}
+                {isLight ? "Purple Dark" : "Light"}
+              </button>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
-    </header>
+    </motion.header>
   );
 }

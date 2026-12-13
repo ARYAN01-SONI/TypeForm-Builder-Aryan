@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { ArrowRight, CheckCircle2, Lock, Mail, Sparkles } from "lucide-react";
+import { Lora } from "next/font/google";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -11,6 +12,8 @@ import { Logo } from "@/components/common/logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuthStore } from "@/lib/auth/auth-store";
+
+const lora = Lora({ subsets: ["latin"], weight: ["400", "500"], preload: false });
 
 export default function LoginPage() {
   const router = useRouter();
@@ -44,24 +47,20 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
+    <div className="grid min-h-dvh bg-[#17101B] text-white lg:grid-cols-[1.05fr_1fr]">
       {/* Left Brand Showcase */}
-      <div className="relative hidden flex-col justify-between overflow-hidden bg-[#191919] p-10 text-white lg:flex">
+      <div className="relative hidden flex-col justify-between overflow-hidden border-r border-white/10 bg-[radial-gradient(ellipse_90%_60%_at_20%_10%,rgba(168,85,247,0.22),transparent_65%),linear-gradient(180deg,#372738_0%,#251A28_58%,#17101B_100%)] p-10 text-white lg:flex">
         <div
           aria-hidden
-          className="pointer-events-none absolute -top-24 -left-24 size-96 rounded-full bg-[#0445AF]/35 blur-3xl"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-24 -bottom-24 size-96 rounded-full bg-emerald-500/20 blur-3xl"
+          className="pointer-events-none absolute -right-24 -bottom-24 size-96 rounded-full bg-fuchsia-600/20 blur-3xl"
         />
         <div className="relative z-10 flex items-center justify-between">
           <Link href="/" className="text-white">
-            <Logo className="text-white [&_span]:text-white" />
+            <Logo inverted className="text-white" />
           </Link>
           <Link
             href="/"
-            className="rounded-full border border-white/15 px-3.5 py-1.5 text-xs text-white/80 transition hover:bg-white/10"
+            className="rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs text-white/85 transition hover:bg-white/12"
           >
             Back to home
           </Link>
@@ -73,18 +72,21 @@ export default function LoginPage() {
           transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
           className="relative z-10 max-w-md space-y-6"
         >
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/8 px-3 py-1 text-xs font-medium text-white/90">
-            <Sparkles className="size-3.5 text-amber-300" /> Conversational Form Builder
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/8 px-3 py-1 text-xs font-medium text-violet-200">
+            <Sparkles className="size-3.5 text-violet-300" /> AI Forms &amp; Workflows
           </span>
-          <h1 className="text-4xl leading-tight font-semibold tracking-tight">
+          <h1
+            style={{ fontFamily: lora.style.fontFamily }}
+            className="text-4xl leading-tight font-normal tracking-tight sm:text-5xl"
+          >
             Build forms people actually finish.
           </h1>
           <p className="text-base leading-relaxed text-white/70">
-            Design one-question-at-a-time flows, connect Slack &amp; Google Sheets, and track live
-            completion analytics in one workspace.
+            Design one-question-at-a-time flows, connect logic jumps, and track live completion
+            analytics in one workspace.
           </p>
 
-          <div className="rounded-2xl border border-white/12 bg-white/6 p-5 backdrop-blur-sm">
+          <div className="rounded-2xl border border-white/12 bg-[#2A1F2E]/75 p-5 backdrop-blur-md">
             <div className="flex items-center justify-between text-xs text-white/60">
               <span>Live workspace metrics</span>
               <span className="inline-flex items-center gap-1 text-emerald-400">
@@ -114,13 +116,13 @@ export default function LoginPage() {
       </div>
 
       {/* Right Auth Form */}
-      <div className="flex flex-col justify-center bg-panel px-6 py-12 sm:px-12">
-        <div className="mx-auto w-full max-w-sm">
+      <div className="flex flex-col justify-center bg-[#17101B] px-6 py-12 sm:px-12">
+        <div className="mx-auto w-full max-w-sm rounded-2xl border border-white/12 bg-[#221826]/80 p-6 shadow-[0_24px_60px_-15px_rgba(168,85,247,0.25)] backdrop-blur-xl sm:p-7">
           <div className="mb-8 flex items-center justify-between lg:hidden">
             <Link href="/">
-              <Logo />
+              <Logo inverted className="text-white" />
             </Link>
-            <Link href="/signup" className="text-sm font-medium text-answer hover:underline">
+            <Link href="/signup" className="text-sm font-medium text-violet-300 hover:underline">
               Sign up
             </Link>
           </div>
@@ -130,12 +132,12 @@ export default function LoginPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }}
           >
-            <h2 className="text-2xl font-semibold tracking-tight text-ink">
+            <h2 className="text-2xl font-semibold tracking-tight text-white">
               Log in to your workspace
             </h2>
-            <p className="mt-1.5 text-sm text-ink-muted">
+            <p className="mt-1.5 text-sm text-white/65">
               Don&apos;t have an account?{" "}
-              <Link href="/signup" className="font-medium text-answer hover:underline">
+              <Link href="/signup" className="font-medium text-violet-300 hover:underline">
                 Create one free
               </Link>
             </p>
@@ -145,7 +147,7 @@ export default function LoginPage() {
               <Button
                 type="button"
                 variant="secondary"
-                className="h-10 w-full justify-center gap-2.5 font-medium"
+                className="h-10 w-full justify-center gap-2.5 border-white/15 bg-white/8 font-medium text-white hover:bg-white/14"
                 disabled={loadingProvider !== null}
                 onClick={() => handleOAuth("google")}
               >
@@ -156,7 +158,7 @@ export default function LoginPage() {
                 <Button
                   type="button"
                   variant="secondary"
-                  className="h-10 justify-center gap-2 font-medium"
+                  className="h-10 justify-center gap-2 border-white/15 bg-white/8 font-medium text-white hover:bg-white/14"
                   disabled={loadingProvider !== null}
                   onClick={() => handleOAuth("github")}
                 >
@@ -166,7 +168,7 @@ export default function LoginPage() {
                 <Button
                   type="button"
                   variant="secondary"
-                  className="h-10 justify-center gap-2 font-medium"
+                  className="h-10 justify-center gap-2 border-white/15 bg-white/8 font-medium text-white hover:bg-white/14"
                   disabled={loadingProvider !== null}
                   onClick={() => handleOAuth("microsoft")}
                 >
@@ -176,48 +178,53 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <div className="my-6 flex items-center gap-3 text-xs text-ink-subtle">
-              <span className="h-px flex-1 bg-line" />
+            <div className="my-6 flex items-center gap-3 text-[11px] text-white/45">
+              <span className="h-px flex-1 bg-white/12" />
               OR CONTINUE WITH EMAIL
-              <span className="h-px flex-1 bg-line" />
+              <span className="h-px flex-1 bg-white/12" />
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-ink">Email address</label>
+                <label className="mb-1.5 block text-xs font-medium text-white/85">
+                  Email address
+                </label>
                 <div className="relative">
-                  <Mail className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-subtle" />
+                  <Mail className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/45" />
                   <Input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@company.com"
-                    className="h-10 pl-9"
+                    className="h-10 border-white/15 bg-black/25 pl-9 text-white placeholder:text-white/40"
                   />
                 </div>
               </div>
               <div>
                 <div className="mb-1.5 flex items-center justify-between">
-                  <label className="text-xs font-medium text-ink">Password</label>
-                  <Link href="/account" className="text-xs text-answer hover:underline">
+                  <label className="text-xs font-medium text-white/85">Password</label>
+                  <Link href="/account" className="text-xs text-violet-300 hover:underline">
                     Manage linked accounts
                   </Link>
                 </div>
                 <div className="relative">
-                  <Lock className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-subtle" />
+                  <Lock className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/45" />
                   <Input
                     type="password"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
-                    className="h-10 pl-9"
+                    className="h-10 border-white/15 bg-black/25 pl-9 text-white placeholder:text-white/40"
                   />
                 </div>
               </div>
 
-              <Button type="submit" className="h-10 w-full gap-2">
+              <Button
+                type="submit"
+                className="h-10 w-full gap-2 rounded-xl bg-white font-semibold text-[#191919] hover:bg-white/90"
+              >
                 Log in to Formflow <ArrowRight className="size-4" />
               </Button>
             </form>

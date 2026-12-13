@@ -8,7 +8,7 @@ import {
   Palette,
   Sparkles,
   UploadCloud,
-  Download,
+  Webhook,
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -55,7 +55,7 @@ export function BentoShowcase() {
       id="features"
       className={cn(
         "py-20 transition-colors duration-300 sm:py-28",
-        isLight ? "bg-[#FAF8F5] text-[#191919]" : "bg-[#07070B] text-white",
+        isLight ? "bg-[#FAF8F5] text-[#191919]" : "bg-[#17101B] text-white",
       )}
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -89,14 +89,16 @@ export function BentoShowcase() {
             transition={{ duration: 0.5 }}
             className={cn(
               "flex flex-col justify-between rounded-[2.5rem] border p-7 backdrop-blur-xl lg:col-span-7",
-              isLight ? "border-[#191919]/10 bg-white shadow-sm" : "border-white/12 bg-white/5",
+              isLight
+                ? "border-[#191919]/10 bg-white shadow-sm"
+                : "border-white/12 bg-white/5",
             )}
           >
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <span
                   style={{ color: palette.accent }}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider uppercase"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider"
                 >
                   <Palette className="size-3.5" /> Live Brand Themes
                 </span>
@@ -128,7 +130,10 @@ export function BentoShowcase() {
                           : "border-white/15 bg-white/6 text-white/80 hover:bg-white/12",
                     )}
                   >
-                    <span className="size-2.5 rounded-full" style={{ backgroundColor: t.accent }} />
+                    <span
+                      className="size-2.5 rounded-full"
+                      style={{ backgroundColor: t.accent }}
+                    />
                     {t.name}
                   </button>
                 ))}
@@ -142,7 +147,7 @@ export function BentoShowcase() {
               }}
               className="mt-6 rounded-[1.75rem] border border-black/10 p-6 shadow-lg transition-colors duration-300"
             >
-              <p className="text-xs font-semibold tracking-wider uppercase opacity-60">
+              <p className="text-xs font-semibold uppercase tracking-wider opacity-60">
                 Question 02
               </p>
               <p className="mt-2 text-lg font-medium">Which plan fits your team best?</p>
@@ -194,11 +199,16 @@ export function BentoShowcase() {
             )}
           >
             <div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-amber-500 uppercase">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-500">
                 <GitBranch className="size-3.5" /> Conditional Logic
               </span>
               <h3 className="mt-2 text-2xl font-semibold">Smart branching paths</h3>
-              <p className={cn("mt-1.5 text-sm", isLight ? "text-[#191919]/65" : "text-white/65")}>
+              <p
+                className={cn(
+                  "mt-1.5 text-sm",
+                  isLight ? "text-[#191919]/65" : "text-white/65",
+                )}
+              >
                 Route respondents dynamically based on answers—skip irrelevant questions and boost
                 conversions.
               </p>
@@ -246,12 +256,14 @@ export function BentoShowcase() {
             transition={{ duration: 0.5, delay: 0.12 }}
             className={cn(
               "rounded-[2.5rem] border p-7 backdrop-blur-xl lg:col-span-5",
-              isLight ? "border-[#191919]/10 bg-white shadow-sm" : "border-white/12 bg-white/5",
+              isLight
+                ? "border-[#191919]/10 bg-white shadow-sm"
+                : "border-white/12 bg-white/5",
             )}
           >
             <span
               style={{ color: palette.accent }}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider uppercase"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider"
             >
               <BarChart3 className="size-3.5" /> Live Insights
             </span>
@@ -288,7 +300,7 @@ export function BentoShowcase() {
             </div>
           </motion.div>
 
-          {/* Card 4: Payments, Uploads & CSV export */}
+          {/* Card 4: Payments, Uploads & Webhooks */}
           <motion.div
             initial={{ opacity: 0, y: 22 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -302,11 +314,11 @@ export function BentoShowcase() {
             )}
           >
             <div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-emerald-600 uppercase dark:text-emerald-400">
-                <CreditCard className="size-3.5" /> Full-Stack Workflows
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                <Webhook className="size-3.5" /> Full-Stack Workflows
               </span>
               <h3 className="mt-2 text-2xl font-semibold">
-                Payments, file uploads &amp; CSV export
+                Payments, file uploads &amp; 8+ native integrations
               </h3>
               <p
                 className={cn(
@@ -314,7 +326,8 @@ export function BentoShowcase() {
                   isLight ? "text-[#191919]/70" : "text-white/70",
                 )}
               >
-                Collect payments, accept drag-and-drop files, and download every response as a CSV.
+                Zero &ldquo;coming soon&rdquo; dead ends. Collect card payments, accept
+                drag-and-drop files, and fire signed webhooks to Slack, Notion, or Google Sheets.
               </p>
             </div>
             <div className="mt-6 grid gap-3 sm:grid-cols-3">
@@ -326,9 +339,7 @@ export function BentoShowcase() {
               >
                 <CreditCard className="size-5 text-emerald-500" />
                 <p className="mt-2.5 text-sm font-semibold">Payments</p>
-                <p
-                  className={cn("mt-0.5 text-xs", isLight ? "text-[#191919]/60" : "text-white/60")}
-                >
+                <p className={cn("mt-0.5 text-xs", isLight ? "text-[#191919]/60" : "text-white/60")}>
                   Multi-currency checkout
                 </p>
               </div>
@@ -340,9 +351,7 @@ export function BentoShowcase() {
               >
                 <UploadCloud className="size-5 text-sky-500" />
                 <p className="mt-2.5 text-sm font-semibold">File Uploads</p>
-                <p
-                  className={cn("mt-0.5 text-xs", isLight ? "text-[#191919]/60" : "text-white/60")}
-                >
+                <p className={cn("mt-0.5 text-xs", isLight ? "text-[#191919]/60" : "text-white/60")}>
                   Drag &amp; drop with limits
                 </p>
               </div>
@@ -352,12 +361,10 @@ export function BentoShowcase() {
                   isLight ? "border-[#191919]/10 bg-white" : "border-white/10 bg-black/35",
                 )}
               >
-                <Download className="size-5 text-violet-500" />
-                <p className="mt-2.5 text-sm font-semibold">CSV Export</p>
-                <p
-                  className={cn("mt-0.5 text-xs", isLight ? "text-[#191919]/60" : "text-white/60")}
-                >
-                  Every answer, one click
+                <Webhook className="size-5 text-violet-500" />
+                <p className="mt-2.5 text-sm font-semibold">Webhooks</p>
+                <p className={cn("mt-0.5 text-xs", isLight ? "text-[#191919]/60" : "text-white/60")}>
+                  Signed JSON &amp; logs
                 </p>
               </div>
             </div>

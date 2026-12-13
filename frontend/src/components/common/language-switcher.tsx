@@ -7,18 +7,23 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useHydrated } from "@/lib/auth/auth-store";
 import { LOCALES, useI18nStore } from "@/lib/i18n/i18n-store";
 import { cn } from "@/lib/utils";
 
 export function LanguageSwitcher({
   dark = false,
+  compact = false,
   className,
 }: {
   dark?: boolean;
+  compact?: boolean;
   className?: string;
 }) {
-  const locale = useI18nStore((s) => s.locale);
+  const hydrated = useHydrated();
+  const rawLocale = useI18nStore((s) => s.locale);
   const setLocale = useI18nStore((s) => s.setLocale);
+  const locale = hydrated ? rawLocale : "en";
   const current = LOCALES.find((l) => l.code === locale) ?? LOCALES[0]!;
 
   return (
@@ -37,7 +42,7 @@ export function LanguageSwitcher({
         >
           <Globe className="size-3.5 opacity-70" />
           <span>{current.flag}</span>
-          <span className="hidden sm:inline">{current.native}</span>
+          {!compact && <span className="hidden sm:inline">{current.native}</span>}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-44 p-1">

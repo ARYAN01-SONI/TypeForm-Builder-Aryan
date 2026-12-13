@@ -52,14 +52,14 @@ const ThemeCtx = createContext<{
   palette: LandingPalette;
   setPalette: (p: LandingPalette) => void;
 }>({
-  mode: "light",
+  mode: "dark",
   toggleMode: () => {},
   palette: LANDING_PALETTES[0]!,
   setPalette: () => {},
 });
 
 export function LandingThemeProvider({ children }: { children: ReactNode }) {
-  const [mode, setMode] = useState<"light" | "dark">("light");
+  const [mode, setMode] = useState<"light" | "dark">("dark");
   const [palette, setPalette] = useState<LandingPalette>(LANDING_PALETTES[0]!);
   const toggleMode = () => setMode((m) => (m === "light" ? "dark" : "light"));
 

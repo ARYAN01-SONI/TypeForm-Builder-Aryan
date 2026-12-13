@@ -15,7 +15,7 @@ import { WelcomeAndScrollChrome } from "@/features/landing/components/welcome-ba
 export const metadata: Metadata = {
   title: "Formflow — Conversational Forms & Workflow Builder",
   description:
-    "Build conversational forms with Typeform-grade light & dark aurora UI, cursor physics, 7+ languages, voice input, QR sharing, branching logic, custom themes, and CSV export.",
+    "Build conversational forms with Typeform-grade light & dark aurora UI, cursor physics, 7+ languages, voice input, QR sharing, branching logic, payments, and integrations.",
 };
 
 export default function LandingPage() {

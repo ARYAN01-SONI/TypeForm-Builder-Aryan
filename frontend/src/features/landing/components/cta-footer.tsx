@@ -15,7 +15,7 @@ export function CtaFooter() {
     <footer
       className={cn(
         "transition-colors duration-300",
-        isLight ? "bg-white text-[#191919]" : "bg-[#050508] text-white",
+        isLight ? "bg-white text-[#191919]" : "bg-[#130D17] text-white",
       )}
     >
       <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24">
@@ -77,7 +77,7 @@ export function CtaFooter() {
           )}
         >
           <div>
-            <Logo className={isLight ? "" : "text-white [&_span]:text-white"} />
+            <Logo inverted={!isLight} className={isLight ? "text-[#191919]" : "text-white"} />
             <p
               className={cn(
                 "mt-3 text-xs leading-relaxed",
@@ -85,7 +85,7 @@ export function CtaFooter() {
               )}
             >
               Conversational forms, 7+ languages, voice input, QR sharing, conditional branching,
-              custom themes, and CSV export.
+              payments, and real-time integrations.
             </p>
           </div>
           <div>

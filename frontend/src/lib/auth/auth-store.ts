@@ -26,7 +26,7 @@ export const DEFAULT_USER: AuthUser = {
   email: "aryan@formflow.dev",
   role: "Product Engineer",
   workspaceName: "Aryan's Workspace",
-  isAuthenticated: true,
+  isAuthenticated: false,
 };
 
 export const useAuthStore = create<AuthState>()(
