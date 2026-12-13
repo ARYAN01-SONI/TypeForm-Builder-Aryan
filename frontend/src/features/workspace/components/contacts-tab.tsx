@@ -145,7 +145,7 @@ export function ContactsTab({
             api.get("/forms/{form_id}", { path: { form_id: form.id } }),
             api.get("/forms/{form_id}/responses", {
               path: { form_id: form.id },
-              query: { limit: 100 },
+              query: { page: 1, page_size: 100 },
             }),
           ]);
           const emailQIds = new Set(
@@ -182,7 +182,7 @@ export function ContactsTab({
                 source: `Form: ${form.title}`,
                 origin: "form",
                 list: "Form Respondents",
-                createdAt: resp.submitted_at,
+                createdAt: resp.submitted_at ?? resp.started_at,
               });
             }
           }
