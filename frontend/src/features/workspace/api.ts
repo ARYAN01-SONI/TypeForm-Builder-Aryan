@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { api } from "@/lib/api/client";
 import { formQuery, formsQuery } from "@/lib/api/forms";
 import { showError } from "@/lib/notify";
+import { DEFAULT_THEME } from "@/lib/theme";
 import type { FormDetail, FormListItem } from "@/types/api";
 
 const toListItem = (form: FormDetail): FormListItem => ({
@@ -21,7 +22,13 @@ export function useCreateForm() {
   const queryClient = useQueryClient();
   const router = useRouter();
   return useMutation({
-    mutationFn: () => api.post("/forms"),
+    mutationFn: async () => {
+      const form = await api.post("/forms");
+      return api.patch("/forms/{form_id}", {
+        path: { form_id: form.id },
+        body: { theme: DEFAULT_THEME },
+      });
+    },
     onSuccess: (form) => {
       queryClient.setQueryData(formQuery(form.id).queryKey, form);
       queryClient.setQueryData(

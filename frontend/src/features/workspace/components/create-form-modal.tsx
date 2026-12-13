@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api/client";
 import { formQuery, formsQuery } from "@/lib/api/forms";
 import { showError } from "@/lib/notify";
+import { DEFAULT_THEME } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import type { QuestionType } from "@/types/api";
 
@@ -179,7 +180,7 @@ export function CreateFormModal({
       const form = await api.post("/forms");
       await api.patch("/forms/{form_id}", {
         path: { form_id: form.id },
-        body: { title },
+        body: { title, theme: DEFAULT_THEME },
       });
       for (let i = 0; i < questions.length; i++) {
         const q = questions[i]!;

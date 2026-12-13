@@ -2,16 +2,18 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
-import { ArrowRight, CheckCircle2, Lock, Mail, Sparkles } from "lucide-react";
+import { ArrowRight, CheckCircle2, Lock, Mail, Moon, Sparkles, Sun } from "lucide-react";
 import { Lora } from "next/font/google";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { CursorGlow } from "@/components/common/cursor-glow";
 import { Logo } from "@/components/common/logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuthStore } from "@/lib/auth/auth-store";
+import { cn } from "@/lib/utils";
 
 const lora = Lora({ subsets: ["latin"], weight: ["400", "500"], preload: false });
 
@@ -23,6 +25,8 @@ export default function LoginPage() {
   const [email, setEmail] = useState("aryan@formflow.dev");
   const [password, setPassword] = useState("••••••••••••");
   const [loadingProvider, setLoadingProvider] = useState<string | null>(null);
+  const [mode, setMode] = useState<"dark" | "light">("dark");
+  const isDark = mode === "dark";
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -47,20 +51,39 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="grid min-h-dvh bg-[#17101B] text-white lg:grid-cols-[1.05fr_1fr]">
+    <div
+      className={cn(
+        "relative grid min-h-dvh transition-colors duration-300 lg:grid-cols-[1.05fr_1fr]",
+        isDark
+          ? "bg-[radial-gradient(ellipse_90%_55%_at_50%_0%,rgba(139,92,246,0.22),transparent_65%),linear-gradient(180deg,#372738_0%,#251A28_58%,#17101B_100%)] text-white"
+          : "bg-gradient-to-b from-[#F3ECFF] via-[#F9F6FF] to-[#FAF8F5] text-[#191919]",
+      )}
+    >
+      <CursorGlow color={isDark ? "rgba(124, 58, 237, 0.22)" : "rgba(124, 58, 237, 0.12)"} />
+
       {/* Left Brand Showcase */}
-      <div className="relative hidden flex-col justify-between overflow-hidden border-r border-white/10 bg-[radial-gradient(ellipse_90%_60%_at_20%_10%,rgba(168,85,247,0.22),transparent_65%),linear-gradient(180deg,#372738_0%,#251A28_58%,#17101B_100%)] p-10 text-white lg:flex">
+      <div
+        className={cn(
+          "relative hidden flex-col justify-between overflow-hidden border-r p-10 lg:flex",
+          isDark ? "border-white/10" : "border-[#191919]/10",
+        )}
+      >
         <div
           aria-hidden
           className="pointer-events-none absolute -right-24 -bottom-24 size-96 rounded-full bg-fuchsia-600/20 blur-3xl"
         />
         <div className="relative z-10 flex items-center justify-between">
-          <Link href="/" className="text-white">
-            <Logo inverted className="text-white" />
+          <Link href="/">
+            <Logo inverted={isDark} className={isDark ? "text-white" : "text-[#191919]"} />
           </Link>
           <Link
             href="/"
-            className="rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs text-white/85 transition hover:bg-white/12"
+            className={cn(
+              "rounded-full border px-3.5 py-1.5 text-xs transition",
+              isDark
+                ? "border-white/15 bg-white/5 text-white/85 hover:bg-white/12"
+                : "border-[#191919]/15 bg-white/80 text-[#191919] hover:bg-white",
+            )}
           >
             Back to home
           </Link>
@@ -72,8 +95,15 @@ export default function LoginPage() {
           transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
           className="relative z-10 max-w-md space-y-6"
         >
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/8 px-3 py-1 text-xs font-medium text-violet-200">
-            <Sparkles className="size-3.5 text-violet-300" /> AI Forms &amp; Workflows
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium",
+              isDark
+                ? "border-white/15 bg-white/8 text-violet-200"
+                : "border-[#5B21B6]/20 bg-violet-100/80 text-[#5B21B6]",
+            )}
+          >
+            <Sparkles className="size-3.5" /> AI Forms &amp; Workflows
           </span>
           <h1
             style={{ fontFamily: lora.style.fontFamily }}
@@ -81,48 +111,93 @@ export default function LoginPage() {
           >
             Build forms people actually finish.
           </h1>
-          <p className="text-base leading-relaxed text-white/70">
+          <p className={cn("text-base leading-relaxed", isDark ? "text-white/70" : "text-[#191919]/70")}>
             Design one-question-at-a-time flows, connect logic jumps, and track live completion
             analytics in one workspace.
           </p>
 
-          <div className="rounded-2xl border border-white/12 bg-[#2A1F2E]/75 p-5 backdrop-blur-md">
-            <div className="flex items-center justify-between text-xs text-white/60">
+          <div
+            className={cn(
+              "rounded-2xl border p-5 backdrop-blur-md",
+              isDark
+                ? "border-white/12 bg-[#2A1F2E]/75"
+                : "border-[#191919]/10 bg-white/80 shadow-sm",
+            )}
+          >
+            <div
+              className={cn(
+                "flex items-center justify-between text-xs",
+                isDark ? "text-white/60" : "text-[#191919]/60",
+              )}
+            >
               <span>Live workspace metrics</span>
-              <span className="inline-flex items-center gap-1 text-emerald-400">
+              <span className="inline-flex items-center gap-1 text-emerald-500">
                 <CheckCircle2 className="size-3.5" /> Synced
               </span>
             </div>
             <div className="mt-4 grid grid-cols-3 gap-3">
               <div>
                 <p className="text-2xl font-bold">3.2x</p>
-                <p className="text-xs text-white/60">Completion rate</p>
+                <p className={cn("text-xs", isDark ? "text-white/60" : "text-[#191919]/60")}>
+                  Completion rate
+                </p>
               </div>
               <div>
                 <p className="text-2xl font-bold">10+</p>
-                <p className="text-xs text-white/60">Question types</p>
+                <p className={cn("text-xs", isDark ? "text-white/60" : "text-[#191919]/60")}>
+                  Question types
+                </p>
               </div>
               <div>
                 <p className="text-2xl font-bold">&lt; 2m</p>
-                <p className="text-xs text-white/60">To publish</p>
+                <p className={cn("text-xs", isDark ? "text-white/60" : "text-[#191919]/60")}>
+                  To publish
+                </p>
               </div>
             </div>
           </div>
         </motion.div>
 
-        <p className="relative z-10 text-xs text-white/50">
+        <p className={cn("relative z-10 text-xs", isDark ? "text-white/50" : "text-[#191919]/50")}>
           © 2026 Formflow · Crafted for high-converting conversations
         </p>
       </div>
 
       {/* Right Auth Form */}
-      <div className="flex flex-col justify-center bg-[#17101B] px-6 py-12 sm:px-12">
-        <div className="mx-auto w-full max-w-sm rounded-2xl border border-white/12 bg-[#221826]/80 p-6 shadow-[0_24px_60px_-15px_rgba(168,85,247,0.25)] backdrop-blur-xl sm:p-7">
+      <div className="relative z-10 flex flex-col justify-center px-6 py-12 sm:px-12">
+        <button
+          type="button"
+          onClick={() => setMode((m) => (m === "dark" ? "light" : "dark"))}
+          title={isDark ? "Switch to Light mode" : "Switch to Purple Dark mode"}
+          className={cn(
+            "absolute top-5 right-5 grid size-9 place-items-center rounded-full border transition",
+            isDark
+              ? "border-white/15 bg-white/8 text-white/85 hover:bg-white/15"
+              : "border-[#191919]/15 bg-white/80 text-[#191919] hover:bg-white",
+          )}
+        >
+          {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
+        </button>
+
+        <div
+          className={cn(
+            "mx-auto w-full max-w-sm rounded-2xl border p-6 backdrop-blur-xl sm:p-7",
+            isDark
+              ? "border-white/15 bg-[#2A1F2E]/85 shadow-[0_24px_60px_-15px_rgba(168,85,247,0.35)]"
+              : "border-[#191919]/10 bg-white/90 shadow-xl",
+          )}
+        >
           <div className="mb-8 flex items-center justify-between lg:hidden">
             <Link href="/">
-              <Logo inverted className="text-white" />
+              <Logo inverted={isDark} className={isDark ? "text-white" : "text-[#191919]"} />
             </Link>
-            <Link href="/signup" className="text-sm font-medium text-violet-300 hover:underline">
+            <Link
+              href="/signup"
+              className={cn(
+                "text-sm font-medium hover:underline",
+                isDark ? "text-violet-300" : "text-violet-700",
+              )}
+            >
               Sign up
             </Link>
           </div>
@@ -132,12 +207,16 @@ export default function LoginPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }}
           >
-            <h2 className="text-2xl font-semibold tracking-tight text-white">
-              Log in to your workspace
-            </h2>
-            <p className="mt-1.5 text-sm text-white/65">
+            <h2 className="text-2xl font-semibold tracking-tight">Log in to your workspace</h2>
+            <p className={cn("mt-1.5 text-sm", isDark ? "text-white/65" : "text-[#191919]/65")}>
               Don&apos;t have an account?{" "}
-              <Link href="/signup" className="font-medium text-violet-300 hover:underline">
+              <Link
+                href="/signup"
+                className={cn(
+                  "font-medium hover:underline",
+                  isDark ? "text-violet-300" : "text-violet-700",
+                )}
+              >
                 Create one free
               </Link>
             </p>
@@ -147,7 +226,12 @@ export default function LoginPage() {
               <Button
                 type="button"
                 variant="secondary"
-                className="h-10 w-full justify-center gap-2.5 border-white/15 bg-white/8 font-medium text-white hover:bg-white/14"
+                className={cn(
+                  "h-10 w-full justify-center gap-2.5 font-medium",
+                  isDark
+                    ? "border-white/15 bg-white/8 text-white hover:bg-white/14"
+                    : "border-[#191919]/12 bg-[#FAF8F5] text-[#191919] hover:bg-[#191919]/5",
+                )}
                 disabled={loadingProvider !== null}
                 onClick={() => handleOAuth("google")}
               >
@@ -158,7 +242,12 @@ export default function LoginPage() {
                 <Button
                   type="button"
                   variant="secondary"
-                  className="h-10 justify-center gap-2 border-white/15 bg-white/8 font-medium text-white hover:bg-white/14"
+                  className={cn(
+                    "h-10 justify-center gap-2 font-medium",
+                    isDark
+                      ? "border-white/15 bg-white/8 text-white hover:bg-white/14"
+                      : "border-[#191919]/12 bg-[#FAF8F5] text-[#191919] hover:bg-[#191919]/5",
+                  )}
                   disabled={loadingProvider !== null}
                   onClick={() => handleOAuth("github")}
                 >
@@ -168,7 +257,12 @@ export default function LoginPage() {
                 <Button
                   type="button"
                   variant="secondary"
-                  className="h-10 justify-center gap-2 border-white/15 bg-white/8 font-medium text-white hover:bg-white/14"
+                  className={cn(
+                    "h-10 justify-center gap-2 font-medium",
+                    isDark
+                      ? "border-white/15 bg-white/8 text-white hover:bg-white/14"
+                      : "border-[#191919]/12 bg-[#FAF8F5] text-[#191919] hover:bg-[#191919]/5",
+                  )}
                   disabled={loadingProvider !== null}
                   onClick={() => handleOAuth("microsoft")}
                 >
@@ -178,52 +272,100 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <div className="my-6 flex items-center gap-3 text-[11px] text-white/45">
-              <span className="h-px flex-1 bg-white/12" />
+            <div
+              className={cn(
+                "my-6 flex items-center gap-3 text-[11px]",
+                isDark ? "text-white/45" : "text-[#191919]/45",
+              )}
+            >
+              <span className={cn("h-px flex-1", isDark ? "bg-white/12" : "bg-[#191919]/12")} />
               OR CONTINUE WITH EMAIL
-              <span className="h-px flex-1 bg-white/12" />
+              <span className={cn("h-px flex-1", isDark ? "bg-white/12" : "bg-[#191919]/12")} />
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-white/85">
+                <label
+                  className={cn(
+                    "mb-1.5 block text-xs font-medium",
+                    isDark ? "text-white/85" : "text-[#191919]/85",
+                  )}
+                >
                   Email address
                 </label>
                 <div className="relative">
-                  <Mail className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/45" />
+                  <Mail
+                    className={cn(
+                      "pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2",
+                      isDark ? "text-white/45" : "text-[#191919]/45",
+                    )}
+                  />
                   <Input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@company.com"
-                    className="h-10 border-white/15 bg-black/25 pl-9 text-white placeholder:text-white/40"
+                    className={cn(
+                      "h-10 pl-9",
+                      isDark
+                        ? "border-white/15 bg-black/25 text-white placeholder:text-white/40"
+                        : "border-[#191919]/15 bg-white text-[#191919] placeholder:text-[#191919]/40",
+                    )}
                   />
                 </div>
               </div>
               <div>
                 <div className="mb-1.5 flex items-center justify-between">
-                  <label className="text-xs font-medium text-white/85">Password</label>
-                  <Link href="/account" className="text-xs text-violet-300 hover:underline">
+                  <label
+                    className={cn(
+                      "text-xs font-medium",
+                      isDark ? "text-white/85" : "text-[#191919]/85",
+                    )}
+                  >
+                    Password
+                  </label>
+                  <Link
+                    href="/account"
+                    className={cn(
+                      "text-xs hover:underline",
+                      isDark ? "text-violet-300" : "text-violet-700",
+                    )}
+                  >
                     Manage linked accounts
                   </Link>
                 </div>
                 <div className="relative">
-                  <Lock className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/45" />
+                  <Lock
+                    className={cn(
+                      "pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2",
+                      isDark ? "text-white/45" : "text-[#191919]/45",
+                    )}
+                  />
                   <Input
                     type="password"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
-                    className="h-10 border-white/15 bg-black/25 pl-9 text-white placeholder:text-white/40"
+                    className={cn(
+                      "h-10 pl-9",
+                      isDark
+                        ? "border-white/15 bg-black/25 text-white placeholder:text-white/40"
+                        : "border-[#191919]/15 bg-white text-[#191919] placeholder:text-[#191919]/40",
+                    )}
                   />
                 </div>
               </div>
 
               <Button
                 type="submit"
-                className="h-10 w-full gap-2 rounded-xl bg-white font-semibold text-[#191919] hover:bg-white/90"
+                className={cn(
+                  "h-10 w-full gap-2 rounded-xl font-semibold",
+                  isDark
+                    ? "bg-white text-[#191919] hover:bg-white/90"
+                    : "bg-[#191919] text-white hover:bg-[#333]",
+                )}
               >
                 Log in to Formflow <ArrowRight className="size-4" />
               </Button>

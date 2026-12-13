@@ -170,7 +170,7 @@ export function FormFlow({
               : "relative h-dvh overflow-hidden bg-form-bg text-question"
           }
         >
-          <GlassAmbientOrbs />
+          {form.theme?.background_color && form.theme.background_color.toLowerCase() !== "#ffffff" && <GlassAmbientOrbs />}
           <CursorGlow color="rgba(4, 69, 175, 0.08)" size={460} />
           {question && <ProgressBar answered={answered} total={total} />}
           <AnimatePresence initial={false} custom={direction}>

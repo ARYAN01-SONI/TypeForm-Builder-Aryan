@@ -95,7 +95,7 @@ export function Builder() {
             mobile && "max-w-[375px]",
           )}
         >
-          <GlassAmbientOrbs />
+          {theme.background_color && theme.background_color.toLowerCase() !== "#ffffff" && <GlassAmbientOrbs />}
           {thankYou ? (
             <ThankYouCanvas screen={settings.thank_you_screen} onEdit={editThankYou} />
           ) : selected ? (

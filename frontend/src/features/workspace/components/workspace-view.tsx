@@ -39,22 +39,28 @@ import { useT } from "@/lib/i18n/i18n-store";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { api } from "@/lib/api/client";
 import { formQuery, formsQuery, useRenameForm } from "@/lib/api/forms";
 import { DEFAULT_USER, useAuthStore, useHydrated } from "@/lib/auth/auth-store";
 import { LivePreviewModal } from "@/features/builder/components/live-preview-modal";
 import { showError } from "@/lib/notify";
+import { DEFAULT_THEME } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { useSpeechInput } from "@/lib/voice/use-voice";
 import type { FormDetail, FormListItem } from "@/types/api";
 import { useCreateForm, useDeleteForm, useDuplicateForm } from "../api";
-import {
-  CreateFormModal,
-  WORKSPACE_TEMPLATES,
-  buildQuestionsFromPrompt,
-} from "./create-form-modal";
+import { CreateFormModal, buildQuestionsFromPrompt } from "./create-form-modal";
 import { FormCard, FormRow, rowGrid } from "./form-item";
+import { ContactsTab } from "./contacts-tab";
+import { PagesTab, ResearchFlowTab } from "./pages-and-research";
 import { RenameDialog } from "./rename-dialog";
 
 type Sort = "updated" | "name";
@@ -107,6 +113,7 @@ export function WorkspaceView() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [aiInput, setAiInput] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
+  const [orgModal, setOrgModal] = useState<"members" | "billing" | null>(null);
 
   // Editable workspace bio / scratchpad notes
   const [editingNotes, setEditingNotes] = useState(false);
@@ -146,7 +153,7 @@ export function WorkspaceView() {
       const form = await api.post("/forms");
       await api.patch("/forms/{form_id}", {
         path: { form_id: form.id },
-        body: { title: blueprint.title },
+        body: { title: blueprint.title, theme: DEFAULT_THEME },
       });
       for (let i = 0; i < blueprint.questions.length; i++) {
         const q = blueprint.questions[i]!;
@@ -259,15 +266,71 @@ export function WorkspaceView() {
             >
               {mobileSidebarOpen ? <X className="size-4" /> : <Menu className="size-4" />}
             </button>
-            <Link href="/" className="flex items-center gap-2.5">
-              <span className="grid size-7 place-items-center rounded-md bg-[#191919] text-xs font-bold text-white">
-                {(user.name || "F").charAt(0).toUpperCase()}
-              </span>
-              <span className="flex items-center gap-1 text-sm font-semibold">
-                {user.workspaceName || user.name || "My Workspace"}
-                <ChevronDown className="size-3.5 text-[#737373]" />
-              </span>
-            </Link>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className={cn(
+                    "flex items-center gap-2.5 rounded-lg px-1.5 py-1 transition",
+                    appDark ? "hover:bg-white/10" : "hover:bg-[#F5F5F5]",
+                  )}
+                >
+                  <span className="grid size-7 place-items-center rounded-md bg-[#3D6B4F] text-xs font-bold text-white">
+                    {(user.name || "F").charAt(0).toUpperCase()}
+                  </span>
+                  <span className="flex items-center gap-1 text-sm font-semibold">
+                    {user.workspaceName || user.name || "My Workspace"}
+                    <ChevronDown className="size-3.5 opacity-60" />
+                  </span>
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-72 rounded-2xl p-2 shadow-xl">
+                <p className="px-2.5 py-1.5 text-xs font-semibold text-[#191919]">Organization</p>
+                <DropdownMenuItem asChild className="rounded-lg px-2.5 py-2 text-xs text-[#525252]">
+                  <Link href="/account">Admin settings</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() => setOrgModal("members")}
+                  className="rounded-lg px-2.5 py-2 text-xs text-[#525252]"
+                >
+                  Org members
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() => setOrgModal("billing")}
+                  className="rounded-lg px-2.5 py-2 text-xs text-[#525252]"
+                >
+                  Plan &amp; billing
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="rounded-lg px-2.5 py-2 text-xs text-[#525252]">
+                  <Link href="/account">Developer apps</Link>
+                </DropdownMenuItem>
+
+                <DropdownMenuSeparator className="my-2" />
+
+                <p className="px-2.5 py-1 text-xs font-semibold text-[#191919]">
+                  All organizations
+                </p>
+                <DropdownMenuItem
+                  onSelect={() => setActiveTab("forms")}
+                  className="mt-1 flex items-center gap-3 rounded-xl px-2.5 py-2"
+                >
+                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#3D6B4F] text-xs font-bold text-white">
+                    {(user.name || "F").charAt(0).toUpperCase()}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="truncate text-xs font-semibold text-[#191919]">
+                        {user.email.split("@")[0] || user.name}
+                      </span>
+                      <span className="rounded-md border border-[#E5E5E5] bg-[#FAFAFA] px-1.5 py-0.5 text-[10px] font-medium text-[#525252]">
+                        Owner
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#737373]">Free Plan · 1 member</p>
+                  </div>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
@@ -730,31 +793,7 @@ export function WorkspaceView() {
             </>
           )}
 
-          {activeTab === "contacts" && (
-            <div className="rounded-2xl border border-[#E5E5E5] bg-white p-6">
-              <h2 className="text-lg font-semibold">Contacts &amp; Respondents</h2>
-              <p className="mt-1 text-xs text-[#737373]">
-                Contacts are automatically captured whenever a respondent submits an Email or Name
-                block.
-              </p>
-              <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4">
-                  <p className="text-xs text-[#737373]">Total Responses</p>
-                  <p className="mt-1 text-2xl font-bold">{totalResponses}</p>
-                </div>
-                <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4">
-                  <p className="text-xs text-[#737373]">Active Forms</p>
-                  <p className="mt-1 text-2xl font-bold">{forms?.length ?? 0}</p>
-                </div>
-                <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4">
-                  <p className="text-xs text-[#737373]">Published Forms</p>
-                  <p className="mt-1 text-2xl font-bold">
-                    {forms?.filter((f) => f.status === "published").length ?? 0}
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
+          {activeTab === "contacts" && <ContactsTab userEmail={user.email} forms={forms} />}
 
           {activeTab === "insights" && (
             <div className="rounded-2xl border border-[#E5E5E5] bg-white p-6">
@@ -790,38 +829,14 @@ export function WorkspaceView() {
             </div>
           )}
 
-          {(activeTab === "pages" || activeTab === "research") && (
-            <div className="rounded-2xl border border-[#E5E5E5] bg-white p-6">
-              <h2 className="text-lg font-semibold">
-                {activeTab === "pages" ? "Landing & Thank-You Pages" : "Research Flow Templates"}
-              </h2>
-              <p className="mt-1 text-xs text-[#737373]">
-                Launch a proven conversational flow with one click.
-              </p>
-              <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                {WORKSPACE_TEMPLATES.map((tpl) => {
-                  const Icon = tpl.icon;
-                  return (
-                    <button
-                      key={tpl.id}
-                      type="button"
-                      onClick={() => void generateWithAi(tpl.title)}
-                      className="flex items-center gap-3 rounded-xl border border-[#E5E5E5] p-4 text-left transition hover:border-[#191919]/30 hover:bg-[#FAFAFA]"
-                    >
-                      <span
-                        className={cn("grid size-10 place-items-center rounded-xl", tpl.accent)}
-                      >
-                        <Icon className="size-5" />
-                      </span>
-                      <div>
-                        <p className="text-sm font-semibold">{tpl.title}</p>
-                        <p className="text-xs text-[#737373]">{tpl.subtitle}</p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+          {activeTab === "pages" && <PagesTab userEmail={user.email} forms={forms} />}
+          {activeTab === "research" && (
+            <ResearchFlowTab
+              userEmail={user.email}
+              forms={forms}
+              onCreateStudyForm={(prompt) => void generateWithAi(prompt)}
+              busy={aiBusy}
+            />
           )}
         </motion.main>
       </div>
@@ -872,6 +887,79 @@ export function WorkspaceView() {
           setDeleting(null);
         }}
       />
+      {orgModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs">
+          <div className="relative w-full max-w-md rounded-2xl border border-[#E5E5E5] bg-white p-6 text-[#191919] shadow-2xl">
+            <button
+              type="button"
+              onClick={() => setOrgModal(null)}
+              className="absolute top-4 right-4 grid size-8 place-items-center rounded-full text-[#737373] hover:bg-[#F5F5F5]"
+            >
+              <X className="size-4" />
+            </button>
+            {orgModal === "members" ? (
+              <>
+                <h3 className="text-lg font-semibold">Organization members</h3>
+                <p className="mt-1 text-xs text-[#737373]">
+                  People with access to {user.workspaceName || "your workspace"}.
+                </p>
+                <div className="mt-4 flex items-center justify-between rounded-xl border border-[#EFEFEF] bg-[#FAFAFA] p-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="grid size-8 place-items-center rounded-lg bg-[#3D6B4F] text-xs font-bold text-white">
+                      {(user.name || "F").charAt(0).toUpperCase()}
+                    </span>
+                    <div>
+                      <p className="text-xs font-semibold">{user.name}</p>
+                      <p className="text-[11px] text-[#737373]">{user.email}</p>
+                    </div>
+                  </div>
+                  <span className="rounded-md border border-[#E5E5E5] bg-white px-2 py-0.5 text-[11px] font-medium">
+                    Owner
+                  </span>
+                </div>
+                <div className="mt-4 flex justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => {
+                      void navigator.clipboard.writeText(window.location.href);
+                      toast.success("Workspace invite link copied!");
+                    }}
+                  >
+                    Copy invite link
+                  </Button>
+                  <Button type="button" onClick={() => setOrgModal(null)}>
+                    Done
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <h3 className="text-lg font-semibold">Plan &amp; billing</h3>
+                <p className="mt-1 text-xs text-[#737373]">
+                  Current subscription for {user.workspaceName || "your workspace"}.
+                </p>
+                <div className="mt-4 rounded-xl border border-[#EFEFEF] bg-[#FAFAFA] p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold">Free Plan</span>
+                    <span className="rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                      Active
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-[#525252]">
+                    1 member · {forms?.length ?? 0} forms · {totalResponses} responses collected
+                  </p>
+                </div>
+                <div className="mt-4 flex justify-end">
+                  <Button type="button" onClick={() => setOrgModal(null)}>
+                    Close
+                  </Button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

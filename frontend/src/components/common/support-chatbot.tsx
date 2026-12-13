@@ -288,6 +288,7 @@ export function SupportChatbot() {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"ai" | "team">("ai");
   const [input, setInput] = useState("");
+  const [thinking, setThinking] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([
     { id: "welcome", sender: "bot", text: copy.greeting },
   ]);
@@ -322,19 +323,51 @@ export function SupportChatbot() {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, open, tab]);
 
-  const sendMessage = (text: string) => {
+  const sendMessage = async (text: string) => {
     const clean = text.trim();
-    if (!clean) return;
+    if (!clean || thinking) return;
     const userMsg: ChatMessage = { id: `u-${nextId.current++}`, sender: "user", text: clean };
-    const reply = generateBotReply(clean, locale);
-    const botMsg: ChatMessage = {
-      id: `b-${nextId.current++}`,
-      sender: "bot",
-      text: reply.text,
-      showEscalate: reply.showEscalate,
-    };
-    setMessages((prev) => [...prev, userMsg, botMsg]);
+    const historySnapshot = [...messages, userMsg];
+    setMessages(historySnapshot);
     setInput("");
+    setThinking(true);
+
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: clean,
+          history: messages.map((m) => ({ sender: m.sender, text: m.text })),
+          locale,
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { reply?: string | null };
+        if (data.reply) {
+          setMessages((prev) => [
+            ...prev,
+            { id: `b-${nextId.current++}`, sender: "bot", text: data.reply! },
+          ]);
+          return;
+        }
+      }
+    } catch {
+      // fall back to local assistant
+    } finally {
+      setThinking(false);
+    }
+
+    const fallback = generateBotReply(clean, locale);
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `b-${nextId.current++}`,
+        sender: "bot",
+        text: fallback.text,
+        showEscalate: fallback.showEscalate,
+      },
+    ]);
   };
 
   const handleSubmitTicket = (e: FormEvent) => {
@@ -453,6 +486,17 @@ export function SupportChatbot() {
                     )}
                   </div>
                 ))}
+                {thinking && (
+                  <div className="flex items-start">
+                    <div className="rounded-2xl rounded-bl-sm border border-[#EDE9FE] bg-white px-3.5 py-2.5 text-xs text-[#737373] shadow-2xs">
+                      <span className="inline-flex items-center gap-1">
+                        <span className="size-1.5 animate-bounce rounded-full bg-[#7C3AED]" />
+                        <span className="size-1.5 animate-bounce rounded-full bg-[#7C3AED] [animation-delay:120ms]" />
+                        <span className="size-1.5 animate-bounce rounded-full bg-[#7C3AED] [animation-delay:240ms]" />
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Quick Chips */}
@@ -472,7 +516,7 @@ export function SupportChatbot() {
                       ) {
                         setTab("team");
                       } else {
-                        sendMessage(chip);
+                        void sendMessage(chip);
                       }
                     }}
                     className="shrink-0 rounded-full border border-[#DDD6FE] bg-[#F5F3FF] px-2.5 py-1 text-[11px] font-medium text-[#5B21B6] transition hover:bg-[#EDE9FE]"
@@ -486,7 +530,7 @@ export function SupportChatbot() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  sendMessage(input);
+                  void sendMessage(input);
                 }}
                 className="flex items-center gap-2 border-t border-[#E5E5E5] bg-white p-2.5"
               >
@@ -498,7 +542,7 @@ export function SupportChatbot() {
                 />
                 <button
                   type="submit"
-                  disabled={!input.trim()}
+                  disabled={!input.trim() || thinking}
                   aria-label="Send message"
                   className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#7C3AED] text-white transition hover:bg-[#6D28D9] disabled:opacity-40"
                 >
