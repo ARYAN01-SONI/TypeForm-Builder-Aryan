@@ -43,6 +43,6 @@ export function DropdownMenuItem({
   );
 }
 
-export function DropdownMenuSeparator() {
-  return <Menu.Separator className="-mx-1 my-1 h-px bg-line" />;
+export function DropdownMenuSeparator({ className }: { className?: string }) {
+  return <Menu.Separator className={cn("-mx-1 my-1 h-px bg-line", className)} />;
 }

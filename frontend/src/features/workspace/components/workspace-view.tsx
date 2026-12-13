@@ -305,7 +305,7 @@ export function WorkspaceView() {
                   <Link href="/account">Developer apps</Link>
                 </DropdownMenuItem>
 
-                <DropdownMenuSeparator className="my-2" />
+                <DropdownMenuSeparator />
 
                 <p className="px-2.5 py-1 text-xs font-semibold text-[#191919]">
                   All organizations
